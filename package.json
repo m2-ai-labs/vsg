@@ -58,7 +58,7 @@
     "coverage": "node scripts/build-coverage.mjs"
   },
   "dependencies": {
-    "@babel/parser": "7.29.21"
+    "@babel/parser": "8.1.8"
   },
   "publishConfig": {
     "access": "public"
