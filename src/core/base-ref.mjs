@@ -22,7 +22,9 @@ export function resolveBase(repo, { flag, config } = {}) {
   const top = git(repo, ['rev-parse', '--show-toplevel']);
   if (top === null || !top) return { sha: null, why: 'the directory is not a git repository' };
   let same = false;
-  try { same = norm(fs.realpathSync(top)) === norm(fs.realpathSync(repo)); } catch { /* compared below */ }
+  // The native form, on both sides: git answers with the long folder name, and only the native call turns a Windows short name
+  // (RUNNER~1) into it.
+  try { same = norm(fs.realpathSync.native(top)) === norm(fs.realpathSync.native(repo)); } catch { /* compared below */ }
   if (!same) return { sha: null, why: 'the scanned directory is not the root of its git repository' };
   const explicit = flag ?? config?.baseRef;
   if (explicit) {

@@ -2,6 +2,7 @@
 // creates origin/HEAD, so the acceptance review used to say "no base ref" while dep-change found the main baseline.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { reviewItems, resolveBaseRef } from '../src/core/accept.mjs';
 import { DEFAULT_BASES, resolveBase } from '../src/core/base-ref.mjs';
@@ -68,4 +69,20 @@ test('no base: each cause is named, and the review item says why instead of gues
   gitBase(outer);
   writeFiles(outer, { 'inner/a.txt': 'x' });
   assert.match(resolveBase(path.join(outer, 'inner')).why, /not the root of its git repository/);
+});
+
+/** The Windows short (8.3) spelling of a folder, or null when the drive does not make short names. */
+function shortSpelling(folder) {
+  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', `"for %I in ("${folder}") do @echo %~sI"`], { encoding: 'utf8', windowsVerbatimArguments: true });
+  const short = r.stdout?.trim();
+  return short && short.toLowerCase() !== folder.toLowerCase() ? short : null;
+}
+
+test('a repository given by its Windows short name is still the root of its git repository', { skip: process.platform !== 'win32' && 'Windows short names only' }, (t) => {
+  const repo = repoOf({ 'long folder name for a short one/README.md': 'x' });
+  const project = path.join(repo, 'long folder name for a short one');
+  const baseSha = gitBase(project);
+  const short = shortSpelling(project);
+  if (!short) return t.skip('this drive does not make short names');
+  assert.equal(resolveBase(short).sha, baseSha, resolveBase(short).why);
 });
