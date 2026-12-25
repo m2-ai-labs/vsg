@@ -2,19 +2,26 @@
 
 VSG is a security checker for apps and websites built with AI coding tools. It is for people who are not security experts: it reads your project, explains the problems it finds in plain words and tells you how to fix them.
 
-This is version `2.0.0-alpha.1`, an early version that is not yet on npm (the public package store).
+This is version `2.0.0-alpha.1`, an early (alpha) version. It is on npm (the public package store) under the tag `next`, so include `@next` when you get it from there.
 
 ## Try it
 
 You need [Node.js](https://nodejs.org/) 22.13 or newer. Node.js is the program that runs VSG.
 
-Once it is published, run this in your app's folder:
+Run this in your app's folder:
 
 ```
-npx @m2-ai/vsg scan
+npx @m2-ai/vsg@next scan
 ```
 
-Today, run it from a copy of this repository:
+To keep it in your project instead:
+
+```
+npm install --save-dev @m2-ai/vsg@next
+npx vsg scan
+```
+
+Or run it from a copy of this repository:
 
 ```
 npm ci
@@ -71,7 +78,7 @@ To check your fixes, run the same command again with `--compare <folder of the e
 
 ## Three levels
 
-The commands below are written as `vsg`. From a copy of this repository, type `node bin/vsg.mjs` instead.
+The commands below are written as `vsg`. With npx, type `npx @m2-ai/vsg@next` instead. From a copy of this repository, type `node bin/vsg.mjs`.
 
 | Level | What you run | What you need |
 | --- | --- | --- |

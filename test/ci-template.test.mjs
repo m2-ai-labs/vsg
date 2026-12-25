@@ -50,7 +50,8 @@ test('no secret or environment is needed; every checkout sets persist-credential
 
 test('vsg comes from a configurable repository at a pinned commit; the tools directory is cached; scan on PR/push, deep and url on schedule', () => {
   assert.match(text, /^ {2}VSG_REPOSITORY: m2-ai-labs\/vsg$/m);
-  assert.match(text, /^ {2}VSG_REF: '[0-9a-f]{40}' # TODO/m);
+  assert.match(text, /^ {2}VSG_REF: '[0-9a-f]{40}' # .*update it deliberately/m);
+  assert.doesNotMatch(text, /VSG_REF: '0{40}'/, 'the ref is a real commit');
   assert.match(text, /repository: \$\{\{ env\.VSG_REPOSITORY \}\}/);
   assert.match(text, /ref: \$\{\{ env\.VSG_REF \}\}/);
   assert.ok(text.includes('actions/cache@') && text.includes('path: .vsg-tools') && text.includes('VSG_TOOLS_DIR'));

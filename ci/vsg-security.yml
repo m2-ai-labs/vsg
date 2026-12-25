@@ -7,7 +7,7 @@
 # --extended adds the checks that use the scanners "vsg setup" downloads. They send package names and versions to public package
 # services, and the weekly job asks a key's provider whether a found key still works (add --no-validate to stop that).
 #
-# BEFORE YOU USE IT, fill in the two values under "env" below.
+# BEFORE YOU USE IT, check the two values under "env" below.
 #   VSG_REPOSITORY: the GitHub repository that holds vsg, as owner/name.
 #   VSG_REF:        the full 40-character commit SHA of vsg to run. Update it deliberately; never use a branch or tag.
 # There is nothing else to set up. The vsg repository is public, so this file needs no secret and no environment, and no secret of yours is
@@ -39,7 +39,7 @@ permissions:
 
 env:
   VSG_REPOSITORY: m2-ai-labs/vsg
-  VSG_REF: '0000000000000000000000000000000000000000' # TODO: replace with the full commit SHA of vsg to run
+  VSG_REF: '5bb56a1fdd246b06cf04784fbaa9f16dda85bd3f' # a tested commit of vsg: update it deliberately, never to a branch or tag
 
 jobs:
   scan:

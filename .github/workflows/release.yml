@@ -5,7 +5,7 @@
 # carries an edited copy of this file skips them.
 #
 # NOT YET ENABLED. Nothing is published until all of this is done:
-#   1. package.json no longer says "private": true and has "repository", "files" and "publishConfig".
+#   1. package.json no longer says "private": true and has "repository", "files" and "publishConfig" (done).
 #   2. Every action stays pinned to a full commit SHA (done; checked 2026-12-23).
 #   3. The first version has been published by hand, and on npmjs.com a Trusted Publisher is set for this repository with the
 #      workflow filename release.yml and the environment npm. No npm token is stored anywhere.
