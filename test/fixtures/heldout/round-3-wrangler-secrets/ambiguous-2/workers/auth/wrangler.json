@@ -1,0 +1,13 @@
+{
+  "name": "auth",
+  "main": "index.js",
+  "compatibility_date": "2026-01-10",
+  "env": {
+    "staging": {
+      "vars": {
+        "REGION": "weur",
+        "SESSION_SECRET": "7fQp2LxV9mZc4RtB8nWk3JhD6sGy1AeU"
+      }
+    }
+  }
+}

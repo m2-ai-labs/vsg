@@ -1,0 +1,30 @@
+{
+  "name": "trivy",
+  "version": "0.75.0",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/aquasecurity/trivy",
+  "releaseUrl": "https://github.com/aquasecurity/trivy/releases/tag/v0.75.0",
+  "checksumsUrl": "https://github.com/aquasecurity/trivy/releases/download/v0.75.0/trivy_0.75.0_checksums.txt",
+  "checksumNote": "SHA-256 values cross-checked against the upstream trivy_0.75.0_checksums.txt. Release v0.75.0 (published 2026-10-01, immutable) is after the March 2026 compromise (v0.69.4; Docker images 0.69.5-0.69.6). Upstream also publishes trivy_0.75.0_checksums.txt.sigstore.json and per-asset .sigstore.json bundles; vsg does not verify the bundles itself.",
+  "platforms": {
+    "win32-x64": {
+      "url": "https://github.com/aquasecurity/trivy/releases/download/v0.75.0/trivy_0.75.0_windows-64bit.zip",
+      "sha256": "4e43bd71a30f51aee39525f60f2b47043af77eb8df8fe082aae4372b69c6660f",
+      "archive": "zip",
+      "bin": "trivy.exe"
+    },
+    "linux-x64": {
+      "url": "https://github.com/aquasecurity/trivy/releases/download/v0.75.0/trivy_0.75.0_Linux-64bit.tar.gz",
+      "sha256": "c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f",
+      "archive": "tar.gz",
+      "bin": "trivy"
+    }
+  },
+  "verify": {
+    "args": [
+      "--version"
+    ],
+    "expect": "0.75.0"
+  },
+  "timeoutSec": 600
+}

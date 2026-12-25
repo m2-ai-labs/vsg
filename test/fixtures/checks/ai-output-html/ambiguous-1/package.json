@@ -1,0 +1,9 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "react": "^1.0.0",
+    "ai": "^1.0.0",
+    "mystery-markdown": "^1.0.0"
+  }
+}

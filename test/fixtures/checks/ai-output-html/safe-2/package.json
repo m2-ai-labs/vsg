@@ -1,0 +1,13 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "react": "^1.0.0",
+    "ai": "^1.0.0",
+    "marked": "^1.0.0",
+    "dompurify": "^1.0.0",
+    "react-markdown": "^1.0.0",
+    "rehype-raw": "^1.0.0",
+    "rehype-sanitize": "^1.0.0"
+  }
+}

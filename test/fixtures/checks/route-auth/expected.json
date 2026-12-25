@@ -1,0 +1,120 @@
+{
+  "check": "route-auth",
+  "rules": [
+    "nextjs-route-write-no-auth",
+    "nextjs-route-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "App Router: delete with no check, sign-in result thrown away, GET that writes",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/posts/[id]/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/profile/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/cleanup/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Pages API: the POST branch checks the caller, the DELETE branch does not",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "pages/api/items.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "write in a helper file, open email relay, handler inside a project wrapper that does not check",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/orders/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/mail/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/wipe/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "sign-in checked directly or through a helper; a read-only GET",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "cron secret, HMAC signature, svix signature; an unsigned Stripe webhook is left to the stripe-webhook check",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "auth callback that exchanges a code, waitlist POST, ready-made next-auth handlers, Auth.js wrapper with req.auth test",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "no check in the handler, but middleware covers the path",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "app/api/things/route.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "unreadable guard from a package, unreadable wrapper, write picked at run time",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "app/api/a/route.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "app/api/b/route.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "pages/api/c.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "the user id filters the delete but is never tested",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "app/api/cart/route.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

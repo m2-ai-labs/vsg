@@ -1,0 +1,9 @@
+{
+  "name": "fx-vite-login",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "vite": "6.0.0",
+    "react": "19.0.0"
+  }
+}

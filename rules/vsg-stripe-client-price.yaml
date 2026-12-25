@@ -1,0 +1,51 @@
+rules:
+  - id: vsg-stripe-client-price
+    languages: [typescript, javascript]
+    mode: taint
+    severity: ERROR
+    message: >-
+      A price or amount taken from the request (body, JSON, form data or query string) reaches a Stripe charge. The browser controls those values, so anyone can pay 1 cent for any product.
+      Look the price up on the server from a product ID the client sends (your database or a Stripe Price ID you define), and never use a client-sent amount.
+    metadata:
+      vsg-blocking: true
+      vsg-title: Client-supplied price reaches a Stripe charge
+      vsg-fix: Accept only a product or plan identifier from the client, look the price up on the server (your database or a Stripe Price ID you control), and pass that server-side value to Stripe.
+      cwe: "CWE-602: Client-Side Enforcement of Server-Side Security"
+      owasp: "A06:2025 - Insecure Design"
+      category: security
+      confidence: HIGH
+      technology: [nextjs, stripe]
+    options:
+      taint_assume_safe_indexes: true
+    pattern-sources:
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+      - pattern: $REQ.nextUrl.searchParams
+      - pattern: new URL($REQ.url).searchParams
+    pattern-sanitizers:
+      - pattern: await $DB.$M.findUnique(...)
+      - pattern: await $DB.$M.findUniqueOrThrow(...)
+      - pattern: await $DB.$M.findFirst(...)
+      - pattern: await $DB.$M.findFirstOrThrow(...)
+      - pattern: await $DB.$M.findMany(...)
+      - pattern: await $DB.$M.findOne(...)
+      - pattern: await $DB.$M.findById(...)
+      - pattern: await $SB.from(...).select(...)...
+      - pattern: await $STRIPE.prices.retrieve(...)
+      - pattern: await $STRIPE.products.retrieve(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-inside: $STRIPE.checkout.sessions.create(...)
+          - pattern-either:
+              - pattern: |
+                  {..., unit_amount: $SINK, ...}
+              - pattern: |
+                  {..., amount: $SINK, ...}
+          - focus-metavariable: $SINK
+      - patterns:
+          - pattern-inside: $STRIPE.paymentIntents.create(...)
+          - pattern: |
+              {..., amount: $SINK, ...}
+          - focus-metavariable: $SINK

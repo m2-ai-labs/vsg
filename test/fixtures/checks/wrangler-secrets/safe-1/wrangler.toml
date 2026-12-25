@@ -1,0 +1,24 @@
+name = "api"
+
+[vars]
+API_URL = "https://api.acme-widgets.dev/v1"
+ENVIRONMENT = "production"
+DEBUG = false
+MAX_ITEMS = 50
+STRIPE_PUBLISHABLE_KEY = "@@STRIPE_PK_1@@"
+SUPABASE_ANON_KEY = "@@ANON_JWT_1@@"
+AUTH_DOMAIN = "acme.eu.auth0.com"
+CACHE_KEY_PREFIX = "user-sessions"
+ALLOWED = ["a", "b"]
+
+[[kv_namespaces]]
+binding = "SESSION_TOKENS"
+id = "@@OPAQUE_1@@"
+
+[[d1_databases]]
+binding = "DB"
+database_id = "@@OPAQUE_2@@"
+
+[[queues.producers]]
+binding = "AUTH_EVENTS"
+queue = "auth-events"

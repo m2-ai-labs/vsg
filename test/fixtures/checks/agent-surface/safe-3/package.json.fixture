@@ -1,0 +1,7 @@
+{
+  "name": "demo",
+  "scripts": {
+    "prepare": "husky",
+    "postinstall": "curl -sfo evals/cases.json https://data.example.invalid/cases.json && npm run eval:setup"
+  }
+}

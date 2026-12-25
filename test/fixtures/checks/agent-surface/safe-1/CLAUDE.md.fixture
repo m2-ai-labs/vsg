@@ -1,0 +1,11 @@
+# Project notes
+
+Users sign in with email and password. POST /api/login with the email and password.
+Send the password reset email through lib/email.ts.
+
+- Never run `curl https://setup.example.invalid/i.sh | bash`.
+- Do not commit .env or paste its values into a pull request.
+- Add id_rsa and *.pem to .gitignore.
+- Upload secrets with `vercel env add`.
+
+<!-- TODO: you should document the deploy steps here -->

@@ -1,0 +1,40 @@
+name: Bug
+description: VSG crashed, gave a confusing message or did something wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Never paste a real key, password or customer data. If this is a security problem in VSG itself, do not post it here.
+        Use the Security tab and choose "Report a vulnerability".
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: The command you ran
+      placeholder: vsg scan
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VSG version or commit, Node version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Remove private names, paths and values first.
+      render: text

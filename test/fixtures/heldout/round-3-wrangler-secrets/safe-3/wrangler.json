@@ -1,0 +1,13 @@
+{
+  "name": "gate",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-10",
+  "vars": {
+    "AUTH_DOMAIN": "login.acme.io",
+    "TOKEN_ISSUER": "https://login.acme.io/",
+    "SESSION_TOKEN_TTL": "86400",
+    "AUTH_MODE": "magic-link",
+    "LOCAL_DB_AUTH_URL": "postgres://dev:devpw@localhost:5432/gate",
+    "API_TOKEN": "your-token-here"
+  }
+}

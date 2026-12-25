@@ -1,0 +1,36 @@
+{
+  "check": "stripe-webhook",
+  "rules": [
+    "stripe-webhook-no-signature",
+    "stripe-webhook-unverified"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 1: Pages Router handler as a default-exported const, local helper through the @/ alias, no verification anywhere",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "pages/api/billing/events.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "safe",
+      "note": "Safe items 1 and 2: verification inside a relative-import helper, plus a checkout route that handles no events",
+      "expect": []
+    },
+    "variant-3": {
+      "kind": "vulnerable",
+      "note": "Ambiguous item 1: verification present, but an else branch assigns the parsed raw body to the same event variable Changed by the final review: a signature check the environment or request can skip fails open and blocks.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/webhooks/stripe/route.ts",
+          "unverified": false
+        }
+      ]
+    }
+  }
+}

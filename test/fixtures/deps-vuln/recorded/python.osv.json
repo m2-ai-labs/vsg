@@ -1,0 +1,726 @@
+{
+ "results": [
+  {
+   "source": {
+    "path": "{{REPO}}/requirements.txt",
+    "type": "lockfile"
+   },
+   "packages": [
+    {
+     "package": {
+      "name": "flask",
+      "version": "2.0",
+      "ecosystem": "PyPI"
+     },
+     "groups": [
+      {
+       "ids": [
+        "PYSEC-2023-62",
+        "GHSA-m2qf-hxjv-5gpq"
+       ],
+       "aliases": [
+        "CVE-2023-30861",
+        "GHSA-m2qf-hxjv-5gpq",
+        "PYSEC-2023-62"
+       ],
+       "max_severity": "8.7"
+      },
+      {
+       "ids": [
+        "PYSEC-2026-2151",
+        "GHSA-68rp-wp8r-4726"
+       ],
+       "aliases": [
+        "CVE-2026-27205",
+        "GHSA-68rp-wp8r-4726",
+        "PYSEC-2026-2151"
+       ],
+       "max_severity": "4.3"
+      }
+     ],
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "flask",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "70f906c51ce49c485f1d355703e9cc3386b1cc2b"
+            },
+            {
+             "fixed": "afd63b16170b7c047f5758eb910c416511e9c965"
+            }
+           ],
+           "repo": "https://github.com/pallets/flask",
+           "type": "GIT"
+          },
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.2.5"
+            },
+            {
+             "introduced": "2.3.0"
+            },
+            {
+             "fixed": "2.3.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-30861",
+        "GHSA-m2qf-hxjv-5gpq"
+       ],
+       "id": "PYSEC-2023-62",
+       "modified": "2023-11-08T04:12:28.231927Z",
+       "published": "2023-05-02T18:15:00Z",
+       "references": [
+        {
+         "type": "FIX",
+         "url": "https://github.com/pallets/flask/commit/70f906c51ce49c485f1d355703e9cc3386b1cc2b"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/pallets/flask/releases/tag/2.3.2"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/pallets/flask/releases/tag/2.2.5"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://github.com/pallets/flask/security/advisories/GHSA-m2qf-hxjv-5gpq"
+        }
+       ],
+       "schema_version": "1.7.3"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "flask",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-27205",
+        "GHSA-68rp-wp8r-4726"
+       ],
+       "id": "PYSEC-2026-2151",
+       "modified": "2026-07-13T07:15:25.033843440Z",
+       "published": "2026-02-21T06:17:00.910Z",
+       "references": [
+        {
+         "type": "ADVISORY",
+         "url": "https://github.com/pallets/flask/releases/tag/3.1.3"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://github.com/pallets/flask/security/advisories/GHSA-68rp-wp8r-4726"
+        },
+        {
+         "type": "FIX",
+         "url": "https://github.com/pallets/flask/commit/089cb86dd22bff589a4eafb7ab8e42dc357623b4"
+        }
+       ],
+       "schema_version": "1.7.5",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:N/A:N",
+         "type": "CVSS_V3"
+        }
+       ]
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "flask",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "3.1.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-27205",
+        "PYSEC-2026-2151"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-524"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-02-19T20:45:41Z",
+        "nvd_published_at": "2026-02-21T06:17:00Z",
+        "severity": "LOW"
+       },
+       "id": "GHSA-68rp-wp8r-4726",
+       "modified": "2026-09-10T03:49:54.354981590Z",
+       "published": "2026-02-19T20:45:41Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/pallets/flask/security/advisories/GHSA-68rp-wp8r-4726"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27205"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/pallets/flask/commit/089cb86dd22bff589a4eafb7ab8e42dc357623b4"
+        },
+        {
+         "type": "PACKAGE",
+         "url": "https://github.com/pallets/flask"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+         "type": "CVSS_V4"
+        }
+       ],
+       "summary": "Flask session does not add `Vary: Cookie` header when accessed in some ways"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "flask",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "2.3.0"
+            },
+            {
+             "fixed": "2.3.2"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "flask",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.2.5"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2023-30861",
+        "PYSEC-2023-62"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-539"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2023-05-01T19:22:20Z",
+        "nvd_published_at": "2023-05-02T18:15:52Z",
+        "severity": "HIGH"
+       },
+       "id": "GHSA-m2qf-hxjv-5gpq",
+       "modified": "2026-09-10T03:50:01.763387498Z",
+       "published": "2023-05-01T19:22:20Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/pallets/flask/security/advisories/GHSA-m2qf-hxjv-5gpq"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-30861"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/pallets/flask/commit/70f906c51ce49c485f1d355703e9cc3386b1cc2b"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/pallets/flask/commit/afd63b16170b7c047f5758eb910c416511e9c965"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+         "type": "CVSS_V3"
+        },
+        {
+         "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+         "type": "CVSS_V4"
+        }
+       ],
+       "summary": "Flask vulnerable to possible disclosure of permanent session cookie due to missing Vary: Cookie header"
+      }
+     ]
+    },
+    {
+     "package": {
+      "name": "requests",
+      "version": "2.31.0",
+      "ecosystem": "PyPI"
+     },
+     "groups": [
+      {
+       "ids": [
+        "PYSEC-2026-1872",
+        "GHSA-9hjg-9r4m-mvj7"
+       ],
+       "aliases": [
+        "CVE-2024-47081",
+        "GHSA-9hjg-9r4m-mvj7",
+        "PYSEC-2026-1872"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "ids": [
+        "PYSEC-2026-1873",
+        "GHSA-9wx4-h78v-vm56"
+       ],
+       "aliases": [
+        "CVE-2024-35195",
+        "GHSA-9wx4-h78v-vm56",
+        "PYSEC-2026-1873"
+       ],
+       "max_severity": "5.6"
+      },
+      {
+       "ids": [
+        "PYSEC-2026-2275",
+        "GHSA-gc5v-m9x4-r6x2"
+       ],
+       "aliases": [
+        "CVE-2026-25645",
+        "GHSA-gc5v-m9x4-r6x2",
+        "PYSEC-2026-2275"
+       ],
+       "max_severity": "5.5"
+      }
+     ],
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-47081",
+        "GHSA-9hjg-9r4m-mvj7"
+       ],
+       "id": "PYSEC-2026-1872",
+       "modified": "2026-07-07T17:47:00.332079836Z",
+       "published": "2026-07-07T16:02:54.151964Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-47081"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/pull/6965"
+        },
+        {
+         "type": "FIX",
+         "url": "https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef"
+        }
+       ],
+       "schema_version": "1.7.5",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Requests vulnerable to .netrc credentials leak via malicious URLs"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-35195",
+        "GHSA-9wx4-h78v-vm56"
+       ],
+       "id": "PYSEC-2026-1873",
+       "modified": "2026-07-07T17:46:36.762141019Z",
+       "published": "2026-07-07T11:45:42.890131Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-35195"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/pull/6655"
+        },
+        {
+         "type": "FIX",
+         "url": "https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac"
+        }
+       ],
+       "schema_version": "1.7.5",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:H/I:H/A:N",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Requests `Session` object does not verify requests after making first request with verify=False"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.33.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-25645",
+        "GHSA-gc5v-m9x4-r6x2"
+       ],
+       "id": "PYSEC-2026-2275",
+       "modified": "2026-07-13T07:15:43.964902190Z",
+       "published": "2026-03-25T17:16:52.970Z",
+       "references": [
+        {
+         "type": "ADVISORY",
+         "url": "https://github.com/psf/requests/releases/tag/v2.33.0"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2"
+        },
+        {
+         "type": "FIX",
+         "url": "https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7"
+        }
+       ],
+       "schema_version": "1.7.5",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N",
+         "type": "CVSS_V3"
+        }
+       ]
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.4"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-47081",
+        "PYSEC-2026-1872"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-522"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2025-06-09T19:06:08Z",
+        "nvd_published_at": "2025-06-09T18:15:24Z",
+        "severity": "MODERATE"
+       },
+       "id": "GHSA-9hjg-9r4m-mvj7",
+       "modified": "2026-09-10T03:50:25.139398550Z",
+       "published": "2025-06-09T19:06:08Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-47081"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/pull/6965"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Requests vulnerable to .netrc credentials leak via malicious URLs"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.32.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2024-35195",
+        "PYSEC-2026-1873"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-670"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2024-05-20T20:15:00Z",
+        "nvd_published_at": "2024-05-20T21:15:09Z",
+        "severity": "MODERATE"
+       },
+       "id": "GHSA-9wx4-h78v-vm56",
+       "modified": "2026-09-10T03:50:13.740879755Z",
+       "published": "2024-05-20T20:15:00Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-35195"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/pull/6655"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:H/I:H/A:N",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Requests `Session` object does not verify requests after making first request with verify=False"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            },
+            {
+             "fixed": "2.33.0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-25645",
+        "PYSEC-2026-2275"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-377"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-03-25T16:56:28Z",
+        "nvd_published_at": "2026-03-25T17:16:52Z",
+        "severity": "MODERATE"
+       },
+       "id": "GHSA-gc5v-m9x4-r6x2",
+       "modified": "2026-09-10T03:50:39.207922076Z",
+       "published": "2026-03-25T16:56:28Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-25645"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7"
+        },
+        {
+         "type": "PACKAGE",
+         "url": "https://github.com/psf/requests"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:N/I:H/A:N",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Requests has Insecure Temp File Reuse in its extract_zipped_paths() utility function"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

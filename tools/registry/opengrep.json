@@ -1,0 +1,28 @@
+{
+  "name": "opengrep",
+  "version": "1.30.0",
+  "license": "LGPL-2.1",
+  "homepage": "https://github.com/opengrep/opengrep",
+  "releaseUrl": "https://github.com/opengrep/opengrep/releases/tag/v1.30.0",
+  "platforms": {
+    "win32-x64": {
+      "url": "https://github.com/opengrep/opengrep/releases/download/v1.30.0/opengrep_windows_x86.exe",
+      "sha256": "b5cf4f8fe9f44e030aab2d579d96bd395c139db1f1ba66633676ff4d5ebc7c39",
+      "archive": "none",
+      "bin": "opengrep.exe"
+    },
+    "linux-x64": {
+      "url": "https://github.com/opengrep/opengrep/releases/download/v1.30.0/opengrep_manylinux_x86",
+      "sha256": "35779bdd72e92129c8df2a77f0c55e8c08356801ea92591ef32108d6b28d564c",
+      "archive": "none",
+      "bin": "opengrep"
+    }
+  },
+  "verify": {
+    "args": [
+      "--version"
+    ],
+    "expect": "1.30.0"
+  },
+  "timeoutSec": 900
+}

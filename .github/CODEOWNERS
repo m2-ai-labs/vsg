@@ -1,0 +1,9 @@
+# Who is asked to review. The maintainers team of the m2-ai-labs organization.
+*                        @m2-ai-labs/maintainers
+
+# Changes here affect what VSG reports, or what runs with repository permissions.
+/src/core/gate.mjs       @m2-ai-labs/maintainers
+/docs/check-contract.md  @m2-ai-labs/maintainers
+/docs/live-contract.md   @m2-ai-labs/maintainers
+/docs/review-contract.md @m2-ai-labs/maintainers
+/.github/                @m2-ai-labs/maintainers

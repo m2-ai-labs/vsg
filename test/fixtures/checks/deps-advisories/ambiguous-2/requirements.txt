@@ -1,0 +1,2 @@
+--extra-index-url https://pypi.zzcorp.example/simple
+-r internal.txt

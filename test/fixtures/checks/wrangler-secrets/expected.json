@@ -1,0 +1,117 @@
+{
+  "check": "wrangler-secrets",
+  "materialize": true,
+  "rules": [
+    "wrangler-secret-in-vars",
+    "wrangler-dev-vars-committed",
+    "wrangler-vars-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "provider keys under vars and under an environment in wrangler.toml",
+      "expect": [
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "wrangler.toml",
+          "unverified": false
+        },
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "wrangler.toml",
+          "unverified": false
+        },
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "wrangler.toml",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "JSON with comments, an inline TOML table and a private key block",
+      "expect": [
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "wrangler.jsonc",
+          "unverified": false
+        },
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "wrangler.jsonc",
+          "unverified": false
+        },
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "workers/mail/wrangler.toml",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "a .dev.vars file with real keys and no .gitignore rule for it",
+      "expect": [
+        {
+          "ruleId": "wrangler-dev-vars-committed",
+          "file": ".dev.vars",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": ".gitignore covers .dev.vars but not the production variant",
+      "expect": [
+        {
+          "ruleId": "wrangler-dev-vars-committed",
+          "file": ".dev.vars.production",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "public values, publishable keys, bindings, booleans and numbers",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "an ignored .dev.vars and an example file with placeholders",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "placeholder values under vars",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "secret-like names holding long values that match no provider",
+      "expect": [
+        {
+          "ruleId": "wrangler-vars-unverified",
+          "file": "wrangler.toml",
+          "unverified": true
+        },
+        {
+          "ruleId": "wrangler-vars-unverified",
+          "file": "wrangler.toml",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "a .dev.vars that would be committed, holding only values VSG cannot classify",
+      "expect": [
+        {
+          "ruleId": "wrangler-vars-unverified",
+          "file": ".dev.vars",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,36 @@
+rules:
+  - id: vsg-nosql-where-injection
+    languages: [typescript, javascript]
+    mode: taint
+    severity: ERROR
+    message: >-
+      A MongoDB or Mongoose $where expression is built from request data. $where runs a string of JavaScript inside the database, so an attacker who controls part of the string can read other users' documents, change the query logic, or hang the database with an infinite loop.
+      Query with plain field filters (find({ product: id })) and operators instead of $where, and validate the type of every value taken from the request.
+    metadata:
+      vsg-blocking: true
+      vsg-title: NoSQL injection through a $where expression built from request data
+      vsg-fix: "Replace the $where string with a normal filter such as collection.find({ product: id }) (or an aggregation with $expr), and validate the request value (type and length) before using it. Never concatenate request data into a $where string or function."
+      cwe: "CWE-943: Improper Neutralization of Special Elements in Data Query Logic"
+      owasp: "A05:2025 - Injection"
+      category: security
+      confidence: HIGH
+      technology: [mongodb, mongoose, express, nodejs]
+    pattern-sources:
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: $REQ.headers
+      - pattern: $REQ.cookies
+    pattern-sanitizers:
+      - pattern: parseInt(...)
+      - pattern: Number(...)
+      - pattern: parseFloat(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: |
+                  { ..., $where: $SINK, ... }
+              - pattern: |
+                  { ..., "$where": $SINK, ... }
+              - pattern: $Q.$where($SINK)
+          - focus-metavariable: $SINK

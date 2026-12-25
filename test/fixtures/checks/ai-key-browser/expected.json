@@ -1,0 +1,194 @@
+{
+  "check": "ai-key-browser",
+  "rules": [
+    "ai-key-in-browser",
+    "ai-key-browser-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vite: OpenAI client with a VITE_ key and dangerouslyAllowBrowser",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "src/lib/openai.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Next.js: 'use client' component, lib helper two imports away, key from a variable; plus a direct fetch to Anthropic in a component",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "lib/claude.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "components/Summarize.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Expo: fetch and axios to providers from app screens, key in a config module and in the Google URL",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "app/index.tsx",
+          "unverified": false
+        },
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "services/gemini.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "Pages Router page with a literal key in GoogleGenerativeAI, and a hook using createOpenAI",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "pages/gen.tsx",
+          "unverified": false
+        },
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "hooks/useModel.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Keys only in a route handler, a server action, a server-only module and a Supabase function; the page uses useChat",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Bring your own key: the key is typed by the user (component state, form field, localStorage)",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "A local model server, a call to the app own endpoint, a type-only import and a public model list",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "Express server next to a Vite front end: the key stays in the server folder and server entry",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Shared module with no server-only, imported only by a route today",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "lib/openai.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "The key arrives as a prop and as a function parameter VSG cannot trace",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "components/Ask.tsx",
+          "unverified": true
+        },
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "lib/ask.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "A browser client pointed at another host: maybe the project own proxy",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/ai.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "Store, prop and parameter shapes that fall back to a key from the environment",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "src/Chat.tsx",
+          "unverified": false
+        },
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "src/Panel.tsx",
+          "unverified": false
+        },
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "src/make.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-5": {
+      "kind": "safe",
+      "note": "Own key beside a store, a prop and a parameter: localStorage, IndexedDB, an input and a form field",
+      "expect": []
+    },
+    "ambiguous-4": {
+      "kind": "ambiguous",
+      "note": "Keys from a store selector, a context and a custom hook",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/Chat.tsx",
+          "unverified": true
+        },
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/Side.tsx",
+          "unverified": true
+        },
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/Top.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-5": {
+      "kind": "ambiguous",
+      "note": "Keys from a prop, from parameters (one named like a user key) and from a fetch",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/Panel.tsx",
+          "unverified": true
+        },
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/make.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/token.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  // VS Code uses "servers"
+  "servers": {
+    "docs": { "type": "http", "url": "http://docs.example.test/mcp" }
+  }
+}

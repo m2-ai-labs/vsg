@@ -1,0 +1,39 @@
+name: False positive
+description: VSG reported a problem in code that is safe.
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you. False alarms matter a lot. Never paste a real key, password or customer data."
+  - type: input
+    id: rule
+    attributes:
+      label: Check or rule id
+      description: It is in the report, for example stripe-client-price.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code that shows it
+      description: Only code you are allowed to share. A few lines written for this report are best.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this code is safe
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: What VSG said
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: VSG version or commit
+    validations:
+      required: true

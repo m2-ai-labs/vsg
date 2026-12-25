@@ -1,0 +1,139 @@
+{
+ "results": [
+  {
+   "source": {
+    "path": "{{REPO}}/package-lock.json",
+    "type": "lockfile"
+   },
+   "packages": [
+    {
+     "package": {
+      "name": "plain-crypto-js",
+      "version": "4.2.1",
+      "ecosystem": "npm"
+     },
+     "groups": [
+      {
+       "ids": [
+        "MAL-2026-2306"
+       ],
+       "aliases": [
+        "GHSA-2x9r-6wxq-hrr7",
+        "MAL-2026-2306"
+       ],
+       "max_severity": ""
+      }
+     ],
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "plain-crypto-js",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "GHSA-2x9r-6wxq-hrr7"
+       ],
+       "database_specific": {
+        "iocs": {
+         "domains": [
+          "sfrclak.com"
+         ],
+         "ips": [
+          "142.11.206.73"
+         ],
+         "urls": [
+          "http://sfrclak.com:8000/6202033"
+         ]
+        },
+        "malicious-packages-origins": [
+         {
+          "import_time": "2026-03-31T03:10:11.820465764Z",
+          "modified_time": "2026-03-31T02:07:58Z",
+          "sha256": "f18d90df82216aedaaeca02607816457cfe0df4bc89bf292a4d7f3549e912d8c",
+          "source": "amazon-inspector",
+          "versions": [
+           "4.2.1"
+          ]
+         },
+         {
+          "id": "GHSA-2x9r-6wxq-hrr7",
+          "import_time": "2026-03-31T05:01:44.102600102Z",
+          "modified_time": "2026-03-31T04:26:59Z",
+          "ranges": [
+           {
+            "events": [
+             {
+              "introduced": "0"
+             }
+            ],
+            "type": "SEMVER"
+           }
+          ],
+          "sha256": "4dfdc3dd18fb6fe824f34c663d26a2f7225e65a4b858a6f3ed6620a7a725c861",
+          "source": "ghsa-malware",
+          "versions": [
+           "0.0.1-security"
+          ]
+         },
+         {
+          "import_time": "2026-03-31T04:54:39.34361Z",
+          "modified_time": "2026-03-31T04:54:28Z",
+          "ranges": [
+           {
+            "events": [
+             {
+              "introduced": "0"
+             }
+            ],
+            "type": "SEMVER"
+           }
+          ],
+          "sha256": "f29920f3d0ab4a3f8114bb0291487157d1ba45400f5edb8483c74928dfc63a1e",
+          "source": "google-open-source-security",
+          "versions": [
+           "4.2.0",
+           "4.2.1"
+          ]
+         }
+        ]
+       },
+       "id": "MAL-2026-2306",
+       "modified": "2026-03-31T05:33:43.274496Z",
+       "published": "2026-03-31T02:07:58Z",
+       "references": [
+        {
+         "type": "ADVISORY",
+         "url": "https://github.com/advisories/GHSA-2x9r-6wxq-hrr7"
+        },
+        {
+         "type": "ARTICLE",
+         "url": "https://www.stepsecurity.io/blog/axios-compromised-on-npm-malicious-versions-drop-remote-access-trojan"
+        },
+        {
+         "type": "REPORT",
+         "url": "https://github.com/axios/axios/issues/10604"
+        }
+       ],
+       "schema_version": "1.7.5",
+       "summary": "Malicious code in plain-crypto-js (npm)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "bakery-orders",
+  "private": true,
+  "dependencies": { "next": "^15.1.0", "react": "^19.0.0", "@supabase/supabase-js": "^2.47.0" }
+}

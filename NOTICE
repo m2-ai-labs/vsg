@@ -1,0 +1,14 @@
+Vibe Security Gate
+Copyright 2026 M2 AI, LLC
+
+The original VSG code, checks, playbooks and rules are licensed under
+Apache-2.0; see LICENSE.
+
+VSG depends on the packages listed in THIRD-PARTY.md, which keep their own
+licenses. The optional tools that `vsg setup` downloads for `--extended`
+checks (scanners, rule collections, databases and container images) are not
+part of VSG, are not redistributed with it and keep their own licenses.
+
+The Apache-2.0 grant covers this software only. It does not grant access to
+any hosted service, or the right to use the names Vibe Security Gate, VSG,
+M2 AI or Lattice, or their logos, except to say where the software comes from.

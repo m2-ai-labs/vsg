@@ -1,0 +1,20 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .: {}
+
+  apps/web:
+    dependencies:
+      ember-forms:
+        specifier: 1.2.0
+        version: 1.2.0
+
+packages:
+
+  ember-forms@1.2.0:
+    resolution: {integrity: sha512-fake}
+
+snapshots:
+
+  ember-forms@1.2.0: {}

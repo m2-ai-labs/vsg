@@ -1,0 +1,8 @@
+{
+  // worker settings
+  "name": "api",
+  "vars": {
+    "DATABASE_URL": "@@URL_PASSWORD_1@@",
+  },
+  "env": { "staging": { "vars": { "SIGNING": "@@PRIVATE_KEY_ESCAPED_1@@" } } }
+}

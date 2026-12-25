@@ -1,0 +1,11 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "next": "latest",
+    "react": "latest",
+    "@prisma/client": "latest",
+    "next-auth": "latest",
+    "jose": "latest"
+  }
+}

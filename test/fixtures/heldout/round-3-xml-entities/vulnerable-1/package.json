@@ -1,0 +1,10 @@
+{
+  "name": "ledger-import",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "libxmljs2": "^0.35.0"
+  }
+}

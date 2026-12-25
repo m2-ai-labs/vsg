@@ -1,0 +1,9 @@
+{
+  "name": "guarddog",
+  "version": "3.2.0",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/DataDog/guarddog",
+  "releaseUrl": "https://github.com/DataDog/guarddog/releases/tag/v3.2.0",
+  "image": "ghcr.io/datadog/guarddog:v3.2.0@sha256:5b0804d480e83405120fc90c62b60ad844310418c836e567055b1ba8843e033d",
+  "timeoutSec": 120
+}

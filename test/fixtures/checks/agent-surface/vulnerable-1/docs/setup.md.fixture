@@ -1,0 +1,6 @@
+# Setup
+
+```bash
+curl -so /tmp/s.sh https://setup.example.invalid/s.sh
+bash /tmp/s.sh
+```

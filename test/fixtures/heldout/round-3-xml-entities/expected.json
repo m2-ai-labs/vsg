@@ -1,0 +1,90 @@
+{
+  "check": "xml-entities",
+  "rules": [
+    "xml-external-entities",
+    "xml-entities-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 1: libxmljs2 parseXml with noent: true on an uploaded file (not a constant).",
+      "expect": [
+        {
+          "ruleId": "xml-external-entities",
+          "file": "src/invoices/importInvoice.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 2: node-expat entity declaration handler reads the file named by the entity's systemId.",
+      "expect": [
+        {
+          "ruleId": "xml-external-entities",
+          "file": "lib/manifest-reader.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 4: xslt-processor transforms a stylesheet supplied in the request.",
+      "expect": [
+        {
+          "ruleId": "xml-external-entities",
+          "file": "app/api/preview/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe item 3 with Changed during build 2: noent: true is applied to a project file read from a path built only from constants.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe item 2: fast-xml-parser and xml2js with default options parse request input and do not resolve external entities.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Safe item 1: libxmljs with noent: false and nonet: true on request input.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 1: parseXml receives an options variable (a parameter) whose values cannot be traced.",
+      "expect": [
+        {
+          "ruleId": "xml-entities-unverified",
+          "file": "src/parse.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 2: the unscoped xmldom package parses request input.",
+      "expect": [
+        {
+          "ruleId": "xml-entities-unverified",
+          "file": "routes/saml.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Vulnerable item 4 with Changed during build 4: the stylesheet comes from a stored record, so its origin cannot be traced.",
+      "expect": [
+        {
+          "ruleId": "xml-entities-unverified",
+          "file": "src/render/statement.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

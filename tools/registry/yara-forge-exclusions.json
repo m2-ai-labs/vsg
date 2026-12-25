@@ -1,0 +1,14 @@
+{
+  "forgeVersion": "20260927",
+  "yaraXVersion": "1.21.0",
+  "package": "core",
+  "total": 5110,
+  "compiled": 5109,
+  "note": "All rules in the YARA Forge core package compile under YARA-X 1.21.0 (RISK-006). The one exclusion is a safety-policy exclusion, not a compile failure. Any other rule that fails to compile is dropped at first use and reported in the check evidence (forge.dropped).",
+  "excluded": [
+    {
+      "rule": "TRELLIX_ARC_Malw_Eicar",
+      "reason": "contains the EICAR test string; excluded by vsg safety policy"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "check": "public-cache-private",
+  "rules": [
+    "public-cache-on-private-response",
+    "public-cache-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "App Router handler reads the Supabase user and answers with public s-maxage",
+      "expect": [
+        {
+          "ruleId": "public-cache-on-private-response",
+          "file": "app/api/orders/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Pages Router getServerSideProps reads the session and sets a public header",
+      "expect": [
+        {
+          "ruleId": "public-cache-on-private-response",
+          "file": "pages/dashboard.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Handler reads the Authorization header and sets the header through a shared constant and helper",
+      "expect": [
+        {
+          "ruleId": "public-cache-on-private-response",
+          "file": "src/app/api/me/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "Pages API handler reads the session cookie and lets the CDN keep the answer",
+      "expect": [
+        {
+          "ruleId": "public-cache-on-private-response",
+          "file": "pages/api/profile.js",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Private routes use private, no-store; the public catalog route does not read the session",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Static site on Vercel with long caching for assets only",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Public caching only on the signed-out branch, private for members; a catch-all header rule sets no-store",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "Netlify site with a public rule for the blog, which nobody signs in to",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "A header rule with a lookahead pattern on a project that has signed-in pages",
+      "expect": [
+        {
+          "ruleId": "public-cache-unverified",
+          "file": "next.config.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "A public response built with a helper that is not in the repository",
+      "expect": [
+        {
+          "ruleId": "public-cache-unverified",
+          "file": "app/api/stats/route.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "A header rule that only applies under a has condition",
+      "expect": [
+        {
+          "ruleId": "public-cache-unverified",
+          "file": "vercel.json",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

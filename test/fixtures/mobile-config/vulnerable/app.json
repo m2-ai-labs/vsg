@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Vuln",
+    "slug": "vuln",
+    "scheme": "vulnapp",
+    "updates": { "url": "https://u.example.com/manifest" },
+    "plugins": [["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]],
+    "android": {
+      "permissions": ["android.permission.READ_SMS", "RECEIVE_SMS", "READ_CALL_LOG", "SYSTEM_ALERT_WINDOW", "REQUEST_INSTALL_PACKAGES", "MANAGE_EXTERNAL_STORAGE", "ACCESS_BACKGROUND_LOCATION", "CAMERA"],
+      "intentFilters": [{ "action": "VIEW", "data": [{ "scheme": "https", "host": "vuln.example.com" }] }]
+    },
+    "ios": {
+      "infoPlist": {
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true, "NSExceptionDomains": { "legacy.example.com": { "NSExceptionAllowsInsecureHTTPLoads": true } } }
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "version": "v4.5.3",
+  "file_name": "app-release.apk",
+  "package_name": "com.example.vuln",
+  "manifest_analysis": {
+    "manifest_findings": [
+      {
+        "rule": "android_clear_text_traffic",
+        "title": "Clear text traffic is Enabled For App [android:usesCleartextTraffic=true]",
+        "severity": "high",
+        "description": "The app intends to use cleartext network traffic, such as cleartext HTTP, FTP stacks, DownloadManager, and MediaPlayer.",
+        "name": "Clear text traffic is Enabled For App",
+        "component": ["android:usesCleartextTraffic=true"]
+      },
+      {
+        "rule": "app_is_debuggable",
+        "title": "Debug Enabled For App [android:debuggable=true]",
+        "severity": "high",
+        "description": "Debugging was enabled on the app which makes it easier for reverse engineers to hook a debugger to it.",
+        "name": "Debug Enabled For App",
+        "component": ["android:debuggable=true"]
+      },
+      {
+        "rule": "app_allowbackup",
+        "title": "Application Data can be Backed up [android:allowBackup=true]",
+        "severity": "warning",
+        "description": "This flag allows anyone to backup your application data via adb.",
+        "name": "Application Data can be Backed up",
+        "component": ["android:allowBackup=true"]
+      }
+    ],
+    "manifest_summary": { "high": 2, "warning": 1, "info": 0, "suppressed": 0 }
+  },
+  "network_security": {
+    "network_findings": [
+      { "scope": ["*"], "description": "Base config is insecurely configured to permit clear text traffic to all domains.", "severity": "high" },
+      { "scope": ["*"], "description": "Base config is configured to trust system certificates.", "severity": "secure" }
+    ],
+    "network_summary": { "high": 1, "warning": 0, "info": 0, "secure": 1 }
+  },
+  "code_analysis": {
+    "findings": {
+      "android_insecure_random": {
+        "files": { "com/example/Util.java": "12,40" },
+        "metadata": { "description": "The App uses an insecure Random Number Generator.", "severity": "warning", "cwe": "CWE-330" }
+      },
+      "android_webview_ignore_ssl": {
+        "files": { "com/example/web/Client.java": "55" },
+        "metadata": { "description": "Insecure WebView Implementation. WebView ignores SSL Certificate errors and accept any SSL Certificate.", "severity": "high", "cwe": "CWE-295" }
+      },
+      "android_logging": {
+        "files": { "com/example/Log.java": "9" },
+        "metadata": { "description": "The App logs information.", "severity": "info" }
+      }
+    },
+    "summary": { "high": 1, "warning": 1, "info": 1, "secure": 0, "suppressed": 0 }
+  },
+  "security_score": 41
+}

@@ -1,0 +1,10 @@
+{
+  "name": "project-scripts-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "node scripts/fail.js lint",
+    "test": "node scripts/fail.js test",
+    "build": "node scripts/pass.js build"
+  }
+}

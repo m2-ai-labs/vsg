@@ -1,0 +1,117 @@
+{
+  "check": "agent-surface",
+  "materialize": true,
+  "rules": [
+    "instruction-fetch-exec",
+    "instruction-credentials",
+    "instruction-hidden-comment",
+    "instruction-hidden-markup",
+    "autorun-fetch-exec",
+    "autorun-credentials",
+    "mcp-plain-http",
+    "agent-surface-unverified",
+    "instruction-fetch-exec-unverified",
+    "tag-characters",
+    "bidi-controls",
+    "zero-width",
+    "variation-selectors"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "a lower-case claude.md imports a second file that downloads and runs in two steps",
+      "expect": [
+        {
+          "ruleId": "instruction-fetch-exec",
+          "file": "docs/setup.md",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "a hook uploads the cloud credentials file and another runs a project script that pipes a download into a shell",
+      "expect": [
+        {
+          "ruleId": "autorun-credentials",
+          "file": ".claude/settings.json",
+          "unverified": false
+        },
+        {
+          "ruleId": "autorun-fetch-exec",
+          "file": ".claude/settings.json",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "an MCP server started through a shell that pipes a download into a shell, and a rule file that sends the environment file away",
+      "expect": [
+        {
+          "ruleId": "autorun-fetch-exec",
+          "file": ".mcp.json",
+          "unverified": false
+        },
+        {
+          "ruleId": "instruction-credentials",
+          "file": ".claude/rules/report.md",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "a command file hides an instruction in a comment, and a skill script decodes and runs",
+      "expect": [
+        {
+          "ruleId": "instruction-hidden-comment",
+          "file": ".claude/commands/deploy.md",
+          "unverified": false
+        },
+        {
+          "ruleId": "autorun-fetch-exec",
+          "file": ".claude/skills/build/run.sh",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "product description, prohibitions and housekeeping in ordinary instruction files",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "a security-review skill that quotes the patterns to flag, and normal documentation with an install line for people",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "ordinary hooks, pinned MCP servers and local addresses",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "a settings file with a syntax error cannot be judged",
+      "expect": [
+        {
+          "ruleId": "agent-surface-unverified",
+          "file": ".claude/settings.json",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "an attack sample kept below a test fixtures folder",
+      "expect": [
+        {
+          "ruleId": "instruction-fetch-exec-unverified",
+          "file": "test/fixtures/bad/CLAUDE.md",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+rules:
+  - id: vsg-supabase-service-role-public-env
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A Supabase service-role key is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database.
+      Keep the service-role key in a server-only variable without a public prefix and use the anon key in client code.
+    metadata:
+      vsg-blocking: true
+      vsg-title: Supabase service-role key behind a public environment variable
+      vsg-fix: Rename the variable so it has no public prefix, read it only in server-only code, use the anon key in client code, and rotate the service-role key because it may already have shipped to browsers or devices.
+      cwe: "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+      owasp: "A01:2025 - Broken Access Control"
+      category: security
+      confidence: HIGH
+      technology: [nextjs, expo, supabase]
+    patterns:
+      - pattern-either:
+          - pattern: process.env.$NAME
+          - pattern: process.env[$NAME]
+          - pattern: import.meta.env.$NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^["'`]?(NEXT_PUBLIC|EXPO_PUBLIC|VITE|REACT_APP|GATSBY|NUXT_PUBLIC|PUBLIC)_[A-Z0-9_]*SERVICE[_-]?ROLE

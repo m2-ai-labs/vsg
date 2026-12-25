@@ -1,0 +1,13 @@
+{
+  "name": "shop-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ai": "^4.0.0",
+    "@ai-sdk/react": "^1.0.0",
+    "@acme-fake/remote-config": "^1.0.0"
+  }
+}

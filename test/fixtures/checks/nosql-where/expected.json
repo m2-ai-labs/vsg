@@ -1,0 +1,31 @@
+{
+  "check": "nosql-where",
+  "rules": ["nosql-where-injection", "nosql-operator-injection", "nosql-unverified"],
+  "cases": {
+    "vulnerable-1": { "kind": "vulnerable", "note": "JSON body straight into a Mongoose login filter; $where built from a search parameter", "expect": [
+      { "ruleId": "nosql-operator-injection", "file": "app/api/login/route.ts", "unverified": false },
+      { "ruleId": "nosql-where-injection", "file": "app/api/search/route.ts", "unverified": false } ] },
+    "vulnerable-2": { "kind": "vulnerable", "note": "Express: whole body and whole query as the filter, reset token taken as it is", "expect": [
+      { "ruleId": "nosql-operator-injection", "file": "server.js", "unverified": false },
+      { "ruleId": "nosql-operator-injection", "file": "server.js", "unverified": false },
+      { "ruleId": "nosql-operator-injection", "file": "server.js", "unverified": false } ] },
+    "vulnerable-3": { "kind": "vulnerable", "note": "Pages API: a body field as the whole delete filter, the query spread into find", "expect": [
+      { "ruleId": "nosql-operator-injection", "file": "pages/api/items.ts", "unverified": false },
+      { "ruleId": "nosql-operator-injection", "file": "pages/api/items.ts", "unverified": false } ] },
+    "vulnerable-4": { "kind": "vulnerable", "note": "server actions: untyped-at-run-time arguments as credentials, $function body built from an argument", "expect": [
+      { "ruleId": "nosql-operator-injection", "file": "app/actions.ts", "unverified": false },
+      { "ruleId": "nosql-where-injection", "file": "app/actions.ts", "unverified": false } ] },
+    "vulnerable-5": { "kind": "vulnerable", "note": "the whole request body spread into a Prisma where", "expect": [
+      { "ruleId": "nosql-operator-injection", "file": "app/api/posts/route.ts", "unverified": false } ] },
+    "safe-1": { "kind": "safe", "note": "zod parse, typeof guard, String(), template, toString()", "expect": [] },
+    "safe-2": { "kind": "safe", "note": "express-mongo-sanitize middleware, ObjectId, Number, constant $where", "expect": [] },
+    "safe-3": { "kind": "safe", "note": "route params, page searchParams, Next query strings, session values, Array.find", "expect": [] },
+    "safe-4": { "kind": "safe", "note": "FormData values, string methods, $eq, a field the Mongoose schema declares as String", "expect": [] },
+    "ambiguous-1": { "kind": "ambiguous", "note": "a body field filters a field that is not a credential", "expect": [
+      { "ruleId": "nosql-unverified", "file": "routes/search.js", "unverified": true } ] },
+    "ambiguous-2": { "kind": "ambiguous", "note": "$where from a value VSG cannot trace", "expect": [
+      { "ruleId": "nosql-unverified", "file": "app/api/scripts/route.ts", "unverified": true } ] },
+    "ambiguous-3": { "kind": "ambiguous", "note": "filter built by a project helper from the body", "expect": [
+      { "ruleId": "nosql-unverified", "file": "app/api/users/route.ts", "unverified": true } ] }
+  }
+}

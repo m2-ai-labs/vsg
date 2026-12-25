@@ -1,0 +1,10 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "vue": "^1.0.0",
+    "ai": "^1.0.0",
+    "@ai-sdk/vue": "^1.0.0",
+    "marked": "^1.0.0"
+  }
+}

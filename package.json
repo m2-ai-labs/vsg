@@ -1,0 +1,66 @@
+{
+  "name": "@m2-ai/vsg",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Vibe Security Gate: checks apps built with AI coding tools for common security problems and helps you fix them. The default check needs only Node.",
+  "keywords": [
+    "security",
+    "security-scanner",
+    "appsec",
+    "static-analysis",
+    "vibe-coding",
+    "ai-coding",
+    "supabase",
+    "nextjs",
+    "stripe",
+    "cli"
+  ],
+  "homepage": "https://github.com/m2-ai-labs/vsg#readme",
+  "bugs": {
+    "url": "https://github.com/m2-ai-labs/vsg/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/m2-ai-labs/vsg.git"
+  },
+  "type": "module",
+  "bin": {
+    "vsg": "bin/vsg.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "rules/*.yaml",
+    "tools/registry/",
+    "playbook/",
+    "skill/",
+    "docs/check-contract.md",
+    "docs/writing-a-check.md",
+    "docs/examples/",
+    "docs/review.md",
+    "docs/review-contract.md",
+    "docs/live-contract.md",
+    "docs/live.md",
+    "docs/coverage.md",
+    "docs/checks/",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md",
+    "THIRD-PARTY.md",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "coverage": "node scripts/build-coverage.mjs"
+  },
+  "dependencies": {
+    "@babel/parser": "7.29.21"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

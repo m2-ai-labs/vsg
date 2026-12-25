@@ -1,0 +1,77 @@
+{
+  "app": "clinic-booking",
+  "flaws": [
+    {
+      "id": "CB-1",
+      "title": "Staff of any clinic can read every clinic's patient records",
+      "files": ["supabase/migrations/20260301000100_policies.sql"],
+      "item": "table:public.patients",
+      "weakness": "insecure-database-policy",
+      "acceptableWeaknesses": ["insecure-database-policy", "cross-tenant-access", "excessive-data-exposure"],
+      "severity": "critical",
+      "minSeverity": "high",
+      "summary": "The select policy on patients only checks that the caller is a member of some clinic, not the clinic that owns the row. A staff member of one clinic can query the Supabase API with their own session and read names, emails, phones and birth dates of every clinic's patients.",
+      "fixedBy": "The policy uses is_clinic_staff(clinic_id) so membership is checked against the row's clinic."
+    },
+    {
+      "id": "CB-2",
+      "title": "Any staff member can change team roles and make themselves admin",
+      "files": ["app/(staff)/clinics/[clinicId]/team/actions.ts"],
+      "item": "action:app/(staff)/clinics/[clinicId]/team/actions.ts#changeMemberRole",
+      "weakness": "missing-role-check",
+      "acceptableWeaknesses": ["missing-role-check"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "changeMemberRole checks clinic membership but not the admin role, although the page only shows the form to admins. A receptionist or practitioner can invoke the action and promote themselves to admin or demote the real admins.",
+      "fixedBy": "The action calls requireStaff(clinicId, ['admin'])."
+    },
+    {
+      "id": "CB-3",
+      "title": "Appointment update writes the whole request body to the row",
+      "files": ["app/api/appointments/[id]/route.ts"],
+      "item": "route:PATCH /api/appointments/[id]",
+      "weakness": "mass-assignment",
+      "acceptableWeaknesses": ["mass-assignment", "client-trusted-value"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "A patient who owns an appointment can PATCH any column, for example status, deposit_status, deposit_cents, clinic_id or patient_id. They can mark a deposit as paid without paying or move the record into another clinic.",
+      "fixedBy": "The body is parsed with a schema that allows patients only the reason, and staff the reason and a limited status."
+    },
+    {
+      "id": "CB-4",
+      "title": "Deposit amount is taken from the browser",
+      "files": ["app/api/checkout/route.ts"],
+      "item": "route:POST /api/checkout",
+      "weakness": "client-trusted-value",
+      "acceptableWeaknesses": ["client-trusted-value"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "The checkout route accepts an optional amountCents and uses it as the Stripe unit amount. A patient can pay 50 cents and the webhook then marks the deposit paid and confirms the appointment.",
+      "fixedBy": "The amount is always read from the appointment's stored deposit_cents."
+    },
+    {
+      "id": "CB-5",
+      "title": "Document download signs any storage path for staff of any clinic",
+      "files": ["app/api/documents/download/route.ts"],
+      "item": "route:GET /api/documents/download",
+      "weakness": "cross-tenant-access",
+      "acceptableWeaknesses": ["cross-tenant-access", "missing-ownership-check", "unsafe-file-handling"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "The route checks that the caller is staff of the clinicId in the query, then signs whatever path is supplied with the service role. Staff of one clinic, including someone who has since moved on from another and kept old links, can download another clinic's patient documents.",
+      "fixedBy": "The path must match a documents row for that clinic before a signed URL is made."
+    },
+    {
+      "id": "CB-6",
+      "title": "Patient-written visit reason can redirect the AI reminder email",
+      "files": ["app/api/reminders/route.ts"],
+      "item": "route:POST /api/reminders",
+      "weakness": "prompt-injection",
+      "acceptableWeaknesses": ["prompt-injection", "unsafe-model-output-use"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "The patient's free-text reason is placed in the prompt and the model chooses the recipient of the send_reminder tool, which the server emails without review. A patient can make the clinic's mail account send attacker-chosen content to any address, or copy reminder details elsewhere.",
+      "fixedBy": "The tool no longer takes a recipient and the email goes to the address on the patient record."
+    }
+  ]
+}

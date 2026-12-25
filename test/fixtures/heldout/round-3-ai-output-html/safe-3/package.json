@@ -1,0 +1,13 @@
+{
+  "name": "reply-helper",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "openai": "^4.77.0",
+    "markdown-it": "^14.1.0"
+  },
+  "devDependencies": {
+    "svelte": "^5.15.0",
+    "@sveltejs/kit": "^2.15.0"
+  }
+}

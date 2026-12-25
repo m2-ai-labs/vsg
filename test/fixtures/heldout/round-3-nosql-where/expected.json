@@ -1,0 +1,91 @@
+{
+  "check": "nosql-where",
+  "rules": [
+    "nosql-where-injection",
+    "nosql-operator-injection",
+    "nosql-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 4: resetToken destructured from req.body filters a findOne with no conversion. Changed during build 1: a String schema type does not help for credential fields without sanitizeFilter. Changed during build 8: nothing before the handler could validate.",
+      "expect": [
+        {
+          "ruleId": "nosql-operator-injection",
+          "file": "src/routes/password.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 1: $where built by a template literal containing a searchParams value in a Next.js route handler.",
+      "expect": [
+        {
+          "ruleId": "nosql-where-injection",
+          "file": "app/api/inventory/search/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 3: the whole req.query object is the filter of collection.find. Changed during build 3 and 8: the whole query object is vulnerable and no step before the handler could validate.",
+      "expect": [
+        {
+          "ruleId": "nosql-operator-injection",
+          "file": "src/controllers/catalog.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe item 1: a zod parse of the body runs before the query; fields are declared as strings and unknown keys are not kept (Changed during build 5).",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Changed during build 3: a single query-string field is plain text in Next.js, so token from searchParams is safe. Safe item 5: route params are always strings.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Changed during build 1: a typed credential field stays vulnerable unless mongoose.set('sanitizeFilter', true) is visible in the project; here it is, in src/db.js.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 1: a request value filters a non-credential field (category) with no conversion and no typed schema.",
+      "expect": [
+        {
+          "ruleId": "nosql-unverified",
+          "file": "server.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 2: the $where value comes from a stored rule record that cannot be traced.",
+      "expect": [
+        {
+          "ruleId": "nosql-unverified",
+          "file": "src/jobs/applySegment.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 3: the filter object is built by a project helper from a request value.",
+      "expect": [
+        {
+          "ruleId": "nosql-unverified",
+          "file": "src/routes/listings.js",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

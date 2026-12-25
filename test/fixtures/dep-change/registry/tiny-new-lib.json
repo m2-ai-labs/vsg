@@ -1,0 +1,22 @@
+{
+  "name": "tiny-new-lib",
+  "dist-tags": {
+    "latest": "1.0.0"
+  },
+  "time": {
+    "created": "@ago:5d",
+    "1.0.0": "@ago:5d"
+  },
+  "versions": {
+    "1.0.0": {
+      "name": "tiny-new-lib",
+      "version": "1.0.0",
+      "scripts": {
+        "test": "node test.js"
+      },
+      "_npmUser": {
+        "name": "newbie"
+      }
+    }
+  }
+}

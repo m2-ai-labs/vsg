@@ -1,0 +1,8 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "stripe": "latest",
+    "@supabase/supabase-js": "latest"
+  }
+}

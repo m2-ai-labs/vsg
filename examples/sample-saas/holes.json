@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "title": "Supabase service-role key behind a public environment name",
+    "files": [".env.example", "lib/supabase/admin.ts"],
+    "stage1Rule": "public-env-secret"
+  },
+  {
+    "id": 2,
+    "title": "Customer invoices table without row-level security",
+    "files": ["supabase/migrations/20260101000000_initial_schema.sql"],
+    "stage1Rule": "supabase-rls-disabled"
+  },
+  {
+    "id": 3,
+    "title": "Stripe webhook that never verifies the signature",
+    "files": ["app/api/webhooks/stripe/route.ts"],
+    "stage1Rule": "stripe-webhook-no-signature"
+  },
+  {
+    "id": 4,
+    "title": "Server action that writes data with no sign-in check",
+    "files": ["app/(dashboard)/settings/actions.ts"],
+    "stage1Rule": "nextjs-action-write-no-auth"
+  },
+  {
+    "id": 5,
+    "title": "Invoice endpoint returns any customer's invoice by ID",
+    "files": ["app/api/invoices/[id]/route.ts"],
+    "stage1Rule": null
+  },
+  {
+    "id": 6,
+    "title": "Source maps and an environment file served publicly",
+    "files": ["next.config.mjs", "public/.env"],
+    "stage1Rule": null
+  }
+]

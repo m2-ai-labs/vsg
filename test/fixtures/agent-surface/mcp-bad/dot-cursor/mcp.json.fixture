@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "fetcher": { "command": "uvx", "args": ["mcp-server-fetch"] }
+  }
+}

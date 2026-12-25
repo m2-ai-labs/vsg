@@ -1,0 +1,3 @@
+--extra-index-url https://pypi.internal.example/simple
+secret-billing==1.0.0
+loose-lib>=2

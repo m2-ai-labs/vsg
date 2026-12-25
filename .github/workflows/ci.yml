@@ -1,0 +1,73 @@
+# Tests every pull request and every push to main, and checks the sign-off (DCO) on pull requests.
+#
+# Every action is pinned to a full 40-character commit SHA (checked against the action repositories on 2026-12-23).
+# Keep it that way: never use a tag or a branch. Dependabot proposes updates.
+#
+# Pull requests from forks run with a read-only token and no secrets. Keep the "pull_request" trigger. Never use
+# "pull_request_target" here: it would give code from a fork access to the repository.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+
+  dco:
+    name: dco
+    # Dependabot signs off with a different address than it commits with, so its own pull requests are skipped.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit has a Signed-off-by line from its author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          commits=$(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA")
+          missing=0
+          for commit in $commits; do
+            author=$(git log -1 --format='%ae' "$commit")
+            signoffs=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$commit")
+            if [[ "${signoffs,,}" != *"<${author,,}>"* ]]; then
+              echo "Commit $commit has no Signed-off-by line with its author's email address."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Fix: git rebase --signoff $BASE_SHA && git push --force-with-lease"
+            echo "See CONTRIBUTING.md, 'Sign your commits'."
+            exit 1
+          fi

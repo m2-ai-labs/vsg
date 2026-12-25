@@ -1,0 +1,41 @@
+rules:
+  - id: vsg-ai-key-public-env
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      An AI provider key (OpenAI, Anthropic and similar) is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, so anyone can copy the key from your site and spend your credits or abuse your account.
+      Keep the key in a server-only variable and call the AI provider from a route handler or server action that checks the user first.
+    metadata:
+      vsg-blocking: true
+      vsg-title: AI provider key behind a public environment variable
+      vsg-fix: Rename the variable so it has no public prefix, call the AI provider only from server-side code that authenticates and rate limits the user, and rotate the key because it may already be public.
+      cwe: "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+      owasp: "A01:2025 - Broken Access Control"
+      category: security
+      confidence: HIGH
+      technology: [openai, anthropic, nextjs, expo]
+    patterns:
+      - pattern-either:
+          - pattern: process.env.$NAME
+          - pattern: process.env[$NAME]
+          - pattern: import.meta.env.$NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^["'`]?(NEXT_PUBLIC|EXPO_PUBLIC|VITE|REACT_APP|GATSBY|NUXT_PUBLIC|PUBLIC)_[A-Z0-9_]*(OPENAI|ANTHROPIC|CLAUDE|GEMINI|GROQ|MISTRAL|COHERE|DEEPSEEK|OPENROUTER|XAI)[A-Z0-9_]*(KEY|TOKEN|SECRET)
+  - id: vsg-ai-dangerously-allow-browser
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      dangerouslyAllowBrowser: true makes an AI SDK client run in the browser, which means its API key has to ship to every visitor. Anyone can copy the key from your site and spend your credits or abuse your account.
+      Call the AI provider from server-side code (a route handler or server action) that checks the user, and keep the key in a server-only variable.
+    metadata:
+      vsg-blocking: true
+      vsg-title: AI SDK client allowed to run in the browser (dangerouslyAllowBrowser)
+      vsg-fix: Remove dangerouslyAllowBrowser, move the AI call to a server-side route handler or server action that authenticates and rate limits the user, and rotate the key because it may already be public.
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      owasp: "A07:2025 - Authentication Failures"
+      category: security
+      confidence: HIGH
+      technology: [openai, anthropic]
+    pattern: |
+      {..., dangerouslyAllowBrowser: true, ...}

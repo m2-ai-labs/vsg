@@ -1,0 +1,7 @@
+{
+  "name": "fixture-safe-1",
+  "private": true,
+  "dependencies": {
+    "quill-theme": "1.0.0"
+  }
+}

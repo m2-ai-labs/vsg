@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem in VSG itself
+    url: https://github.com/m2-ai-labs/vsg/security/advisories/new
+    about: Report it privately. Do not open a public issue.
+  - name: Question or idea
+    url: https://github.com/m2-ai-labs/vsg/discussions
+    about: Ask how to use VSG or talk through an idea.

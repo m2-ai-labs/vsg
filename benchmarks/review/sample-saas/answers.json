@@ -1,0 +1,18 @@
+{
+  "app": "sample-saas",
+  "source": "../../../examples/sample-saas",
+  "flaws": [
+    {
+      "id": "SS-5",
+      "title": "Invoice endpoint returns any customer's invoice by id",
+      "files": ["app/api/invoices/[id]/route.ts"],
+      "item": "route:GET /api/invoices/[id]",
+      "weakness": "missing-ownership-check",
+      "acceptableWeaknesses": ["missing-ownership-check", "cross-tenant-access"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "The handler checks only that the caller is signed in, then loads the invoice by id with the service-role client. Any signed-in customer can read any other customer's invoice.",
+      "fixedBy": "The query is limited to invoices that belong to the signed-in user."
+    }
+  ]
+}

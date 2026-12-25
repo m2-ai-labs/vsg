@@ -1,0 +1,27 @@
+rules:
+  - id: vsg-supabase-service-role-in-client
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A Supabase service-role key is referenced in a "use client" file. Client components are bundled and sent to every visitor, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database.
+      Use the anon key in the browser and keep the service-role key in server-only code (route handlers, server actions, server components).
+    metadata:
+      vsg-blocking: true
+      vsg-title: Supabase service-role key referenced in client code
+      vsg-fix: Remove the service-role key from this client file, use the anon key with Row Level Security in the browser, move privileged work to a server-only route handler or server action, and rotate the service-role key because it may already have shipped to browsers.
+      cwe: "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+      owasp: "A01:2025 - Broken Access Control"
+      category: security
+      confidence: HIGH
+      technology: [nextjs, supabase]
+    patterns:
+      - pattern-inside: |
+          "use client"
+          ...
+      - pattern-either:
+          - pattern: process.env.$NAME
+          - pattern: process.env[$NAME]
+          - pattern: import.meta.env.$NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*service[_-]?role

@@ -1,0 +1,405 @@
+{
+  "check": "env-exposure",
+  "rules": [
+    "public-env-secret",
+    "public-env-unverified",
+    "env-example-secret"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "service-role key behind NEXT_PUBLIC_, defined in .env.example and read in code: one finding",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "a password behind VITE_, referenced only in code",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "src/Login.jsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "two Expo public names with secret words: one finding per name",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "src/api.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "src/sign.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "public-by-design keys behind public names",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "privileged variables with no public prefix",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "public names with no secret word and no private value",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "public token read in code with no definition",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": "lib/client.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "public auth key defined empty and referenced: one item",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": ".env.example",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "public credential with a placeholder value",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": ".env.example",
+          "unverified": true
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "real-shaped private values in a local env file (git would ignore it), one under an innocent name",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "innocent public names holding a database address with a password, a redis password and a Stripe live key",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "env-example-secret",
+          "file": ".env.example",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-6": {
+      "kind": "vulnerable",
+      "note": "secret names behind REACT_APP_, NUXT_PUBLIC_, GATSBY_ and PUBLIC_ (SvelteKit import)",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "src/cra.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "src/nuxt.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "src/gatsby.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "src/kit.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-7": {
+      "kind": "vulnerable",
+      "note": "next.config env passes a server secret by name and another by value to the browser; a URL and a yes/no test are fine",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.mjs",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.mjs",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-8": {
+      "kind": "vulnerable",
+      "note": "names that only ever hold secrets, with placeholders only",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "descriptive names and harmless values that mention password, private, auth, token or key",
+      "expect": []
+    },
+    "safe-5": {
+      "kind": "safe",
+      "note": "a guard script that refuses bad variables, a list of forbidden names and a document that mentions one",
+      "expect": []
+    },
+    "safe-6": {
+      "kind": "safe",
+      "note": "key-like names whose values are recognizably public",
+      "expect": []
+    },
+    "ambiguous-4": {
+      "kind": "ambiguous",
+      "note": "an admin key under a public name with no value to read",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": "lib/admin.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-5": {
+      "kind": "ambiguous",
+      "note": "a suspicious name that is not secret-only, with a long unrecognized value",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": ".env.local",
+          "unverified": true
+        }
+      ]
+    },
+    "vulnerable-9": {
+      "kind": "vulnerable",
+      "note": "real-shaped keys in an example file under server names",
+      "expect": [
+        {
+          "ruleId": "env-example-secret",
+          "file": ".env.example",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-11": {
+      "kind": "vulnerable",
+      "note": "a public name filled from a secret variable, a Vite define and a Dockerfile",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "vite.config.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "Dockerfile",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-12": {
+      "kind": "vulnerable",
+      "note": "Next.js settings that copy server values: shorthand env, publicRuntimeConfig, assignment and DefinePlugin",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.mjs",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.mjs",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.mjs",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.mjs",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-13": {
+      "kind": "vulnerable",
+      "note": "the whole of process.env handed to the browser",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-14": {
+      "kind": "vulnerable",
+      "note": "Expo extra, Nuxt runtimeConfig.public and a changed Vite envPrefix",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "mobile/app.config.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "site/nuxt.config.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": "spa/vite.config.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-15": {
+      "kind": "vulnerable",
+      "note": "keys of other providers and chat webhooks behind innocent public names",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.local",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-7": {
+      "kind": "safe",
+      "note": "switches, limits and labels that only mention secrets",
+      "expect": []
+    },
+    "safe-8": {
+      "kind": "safe",
+      "note": "committed development env files with throwaway values and public values",
+      "expect": []
+    },
+    "safe-9": {
+      "kind": "safe",
+      "note": "build settings that copy only harmless values",
+      "expect": []
+    },
+    "ambiguous-6": {
+      "kind": "ambiguous",
+      "note": "a spread into the env block that cannot be followed",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": "next.config.mjs",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

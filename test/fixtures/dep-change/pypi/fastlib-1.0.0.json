@@ -1,0 +1,16 @@
+{
+  "info": {
+    "name": "fastlib",
+    "version": "1.0.0",
+    "requires_dist": [
+      "requests>=2",
+      "colorama; extra == 'color'"
+    ]
+  },
+  "urls": [
+    {
+      "upload_time_iso_8601": "@ago:200d",
+      "yanked": false
+    }
+  ]
+}

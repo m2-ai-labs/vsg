@@ -1,0 +1,91 @@
+{
+  "check": "unsafe-html",
+  "rules": [
+    "unsafe-html-sink",
+    "angular-sanitizer-bypass",
+    "unsafe-html-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 1: Vue route.query (Changed during build) reaches v-html with no sanitizer, through a computed string.",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "src/views/SearchResults.vue",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 1: a postMessage event's data is assigned to innerHTML with no sanitizer.",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "src/components/PreviewPane.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 3: Angular bypassSecurityTrustHtml called with a value read from location.search (address bar), severity high, confidence high.",
+      "expect": [
+        {
+          "ruleId": "angular-sanitizer-bypass",
+          "file": "src/app/promo/promo-banner.component.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "JSON in a script: JSON.stringify output holding address-bar text has < escaped afterwards, which the spec calls safe.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe item 1 and Escaping functions: the address-bar value passes through a project function replacing <, >, & and both quotes before {@html}.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Markdown libraries table: markdown-it with html unset is safe when converting stored text.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 1: a raw HTML sink fed by a prop that cannot be traced.",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "src/components/RichBlock.jsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 2: the sink is fed by a project function that hands the text to an unknown package, so it cannot be read as a sanitizer.",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "src/SignatureCard.jsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Route parameters the page limits: params.city reaches a JSON-LD sink unescaped, but notFound() runs first in a branch depending on a lookup with that parameter.",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "app/cities/[city]/page.tsx",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

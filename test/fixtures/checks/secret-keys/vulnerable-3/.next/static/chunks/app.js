@@ -1,0 +1,1 @@
+@@PADDING_1@@var k="@@STRIPE_LIVE_1@@";@@PADDING_2@@

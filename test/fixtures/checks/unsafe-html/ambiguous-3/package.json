@@ -1,0 +1,7 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "svelte": "^1.0.0"
+  }
+}

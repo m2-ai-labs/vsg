@@ -1,0 +1,9 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "next": "latest",
+    "hono": "latest",
+    "stripe": "latest"
+  }
+}

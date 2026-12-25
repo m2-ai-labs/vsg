@@ -1,0 +1,23 @@
+rules:
+  - id: vsg-angular-sanitizer-bypass
+    languages: [typescript]
+    severity: WARNING
+    message: >-
+      DomSanitizer.bypassSecurityTrustHtml, bypassSecurityTrustScript, bypassSecurityTrustUrl and bypassSecurityTrustResourceUrl switch off Angular's built-in cross-site scripting protection for the value you pass in. Here the value is not a string literal, so if any part of it comes from a URL parameter, an API response or user input, an attacker can run script in your users' browsers.
+      Bind the value normally and let Angular sanitize it, or run it through a sanitizer such as DOMPurify before marking it trusted.
+    metadata:
+      vsg-title: Angular sanitizer bypass on a non-constant value
+      vsg-fix: Remove the bypassSecurityTrust call and bind the value normally so Angular sanitizes it. If real HTML is needed, pass it through DOMPurify.sanitize() first and only then call bypassSecurityTrustHtml.
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+      owasp: "A05:2025 - Injection"
+      category: security
+      confidence: MEDIUM
+      technology: [angular]
+    patterns:
+      - pattern-either:
+          - pattern: $S.bypassSecurityTrustHtml($ARG)
+          - pattern: $S.bypassSecurityTrustScript($ARG)
+          - pattern: $S.bypassSecurityTrustUrl($ARG)
+          - pattern: $S.bypassSecurityTrustResourceUrl($ARG)
+      - pattern-not: $S.$F("...")
+      - pattern-not: $S.$F(DOMPurify.sanitize(...))

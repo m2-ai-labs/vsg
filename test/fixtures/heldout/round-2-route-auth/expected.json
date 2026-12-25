@@ -1,0 +1,90 @@
+{
+  "check": "route-auth",
+  "rules": [
+    "nextjs-route-write-no-auth",
+    "nextjs-route-unverified"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Items: Candidates (Pages, method branches), Vulnerable 1. The DELETE branch removes any booking with no check, while the PATCH branch is checked. Sibling handler is checked.",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "pages/api/bookings/[id].js",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 3, Candidates (GET that writes). The wrapper only catches errors, so anyone can delete any account's alert settings by email.",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "src/app/api/unsubscribe/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-3": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 2, 1; write and email in a helper. getUser is called but never tested, so anyone can create invites and send email.",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/(app)/api/invites/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-4": {
+      "kind": "safe",
+      "note": "Items: Safe 1 (Webhook verify, bearer secret comparison), re-export. A Clerk webhook verified with Svix and a cron purge guarded by CRON_SECRET.",
+      "expect": []
+    },
+    "variant-5": {
+      "kind": "safe",
+      "note": "Items: Safe 2, 5, ready-made handlers. Auth.js handlers export, an auth() wrapper that tests req.auth, and a read-only GET.",
+      "expect": []
+    },
+    "variant-6": {
+      "kind": "safe",
+      "note": "Items: Safe 4 (auth callback, single contact-form insert), Pages Router under src.",
+      "expect": []
+    },
+    "variant-7": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 2, Safe 3. The handler has no check of its own; middleware with sign-in code matches /api/.",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "app/api/notes/[id]/route.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-8": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 1. The write follows a call to protectRoute from a package VSG cannot read.",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "app/api/products/route.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-9": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 3. The handler is wrapped by a package function that cannot be resolved.",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "src/app/api/links/route.js",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

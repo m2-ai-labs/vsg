@@ -1,0 +1,14 @@
+{
+  "name": "insight-report",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ai": "^4.0.0",
+    "@ai-sdk/openai": "^1.0.0",
+    "markdown-it": "^14.1.0",
+    "@acme-fake/settings": "^1.0.0"
+  }
+}

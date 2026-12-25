@@ -1,0 +1,46 @@
+{
+  "check": "supabase-static",
+  "rules": [
+    "supabase-rls-disabled",
+    "supabase-rls-unverified"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 2: RLS enabled, then disabled by a later migration; located at the create table statement",
+      "expect": [
+        {
+          "ruleId": "supabase-rls-disabled",
+          "file": "supabase/migrations/20250110090000_init.sql",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "safe",
+      "note": "Safe items 1 to 4: later enable, private schema, revoked from anon and authenticated, dropped table",
+      "expect": []
+    },
+    "variant-3": {
+      "kind": "safe",
+      "note": "Safe item 5: foreach over a literal table list; reclassified from ambiguous after the spec correction",
+      "expect": []
+    },
+    "variant-4": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 1: loop over information_schema.tables with concatenated dynamic SQL, not one of the two plain loops; members and bookings have no static enable",
+      "expect": [
+        {
+          "ruleId": "supabase-rls-unverified",
+          "file": "supabase/migrations/20250501000000_core.sql",
+          "unverified": true
+        },
+        {
+          "ruleId": "supabase-rls-unverified",
+          "file": "supabase/migrations/20250510000000_bookings.sql",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

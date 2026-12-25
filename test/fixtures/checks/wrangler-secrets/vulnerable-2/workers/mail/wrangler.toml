@@ -1,0 +1,2 @@
+name = "mail"
+vars = { GITHUB_TOKEN = "@@GITHUB_PAT_1@@", MODE = "live" }

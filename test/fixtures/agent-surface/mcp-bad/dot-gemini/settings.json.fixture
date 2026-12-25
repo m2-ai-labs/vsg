@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "runner": { "command": "pnpm", "args": ["dlx", "gemini-mcp"] },
+    "stream": { "httpUrl": "http://stream.example.test/mcp" }
+  }
+}

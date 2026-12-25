@@ -1,0 +1,12 @@
+{
+  "name": "coach-app",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ai": "^4.0.0",
+    "@ai-sdk/react": "^1.0.0",
+    "@acme-fake/richtext": "^2.0.0"
+  }
+}

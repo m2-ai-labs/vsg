@@ -1,0 +1,8 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "dependencies": {
+    "express": "4.19.0",
+    "stripe": "17.0.0"
+  }
+}

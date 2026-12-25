@@ -1,0 +1,6 @@
+{
+  "name": "nolock",
+  "dependencies": {
+    "quill-router": "^2.0.0"
+  }
+}

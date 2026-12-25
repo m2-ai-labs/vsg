@@ -1,0 +1,14 @@
+{
+  "info": {
+    "name": "freshdep",
+    "version": "0.1.0"
+  },
+  "releases": {
+    "0.1.0": [
+      {
+        "upload_time_iso_8601": "@ago:2d",
+        "yanked": false
+      }
+    ]
+  }
+}

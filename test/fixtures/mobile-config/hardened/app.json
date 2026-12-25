@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Hard",
+    "slug": "hard",
+    "updates": { "url": "https://u.example.com/manifest", "codeSigningCertificate": "./code-signing/certificate.pem", "codeSigningMetadata": { "keyid": "main", "alg": "rsa-v1_5-sha256" } },
+    "plugins": [["expo-build-properties", { "android": { "usesCleartextTraffic": false } }]],
+    "android": { "permissions": ["CAMERA", "ACCESS_FINE_LOCATION"] },
+    "ios": { "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": false } } }
+  }
+}

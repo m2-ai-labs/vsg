@@ -1,0 +1,1 @@
+{ "name": "vulnerable-2-app", "private": true, "dependencies": { "express": "4.19.0", "libxmljs": "1.0.0" } }

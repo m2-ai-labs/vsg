@@ -1,0 +1,49 @@
+{
+  "lints": [
+    {
+      "name": "rls_disabled_in_public",
+      "title": "RLS Disabled in Public",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": ["SECURITY"],
+      "description": "Detects cases where row level security (RLS) has not been enabled on tables in schemas exposed to PostgREST",
+      "detail": "Table `public.profiles` is public, but RLS has not been enabled.",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0013_rls_disabled_in_public",
+      "metadata": { "name": "profiles", "type": "table", "schema": "public" },
+      "cache_key": "rls_disabled_in_public_public_profiles"
+    },
+    {
+      "name": "function_search_path_mutable",
+      "title": "Function Search Path Mutable",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": ["SECURITY"],
+      "description": "Detects functions where the search_path parameter is not set.",
+      "detail": "Function `public.touch_updated_at` has a role mutable search_path",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable",
+      "metadata": { "name": "touch_updated_at", "type": "function", "schema": "public" },
+      "cache_key": "function_search_path_mutable_public_touch_updated_at_abc123"
+    },
+    {
+      "name": "rls_enabled_no_policy",
+      "title": "RLS Enabled No Policy",
+      "level": "INFO",
+      "facing": "EXTERNAL",
+      "categories": ["SECURITY"],
+      "description": "Detects cases where RLS has been enabled on a table but no RLS policies have been created.",
+      "detail": "Table `public.audit_log` has RLS enabled, but no policies exist",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy",
+      "metadata": { "name": "audit_log", "type": "table", "schema": "public" },
+      "cache_key": "rls_enabled_no_policy_public_audit_log"
+    },
+    {
+      "name": "brand_new_lint",
+      "title": "A lint added after this fixture was recorded",
+      "level": "CRITICAL",
+      "detail": "Unknown level values must not crash the import.",
+      "metadata": { "unexpected": ["shape"] }
+    },
+    "not an object",
+    { "title": "no name" }
+  ]
+}

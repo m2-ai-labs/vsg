@@ -1,0 +1,94 @@
+{
+  "check": "turnstile-server",
+  "nonBlocking": true,
+  "rules": [
+    "captcha-not-verified-on-server",
+    "captcha-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 1 'The project renders a widget and no server code calls a verify endpoint or helper'.",
+      "expect": [
+        {
+          "ruleId": "captcha-not-verified-on-server",
+          "file": "components/ContactForm.tsx",
+          "unverified": false,
+          "severity": "medium"
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 2 'Server code calls the verify endpoint but never tests the result (success read and ignored)'. Widget is a g-recaptcha element.",
+      "expect": [
+        {
+          "ruleId": "captcha-not-verified-on-server",
+          "file": "server.js",
+          "unverified": false,
+          "severity": "medium"
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 3 'The verify call is made from browser code'.",
+      "expect": [
+        {
+          "ruleId": "captcha-not-verified-on-server",
+          "file": "src/Register.jsx",
+          "unverified": false,
+          "severity": "medium"
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe 1 'A widget plus a server verify call with a tested result in a route handler'; the call is in a helper module one import away.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe 2 'Supabase Auth with captchaToken passed to signUp'.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Safe 2 'Netlify Forms' delegation; the correction says Netlify's built-in verification covers reCAPTCHA, and this widget is reCAPTCHA with no server code of its own.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 1 'A widget whose token is posted to an external URL or to a backend outside this repository'.",
+      "expect": [
+        {
+          "ruleId": "captcha-unverified",
+          "file": "components/ContactForm.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Changed during build: 'A Turnstile or hCaptcha widget on a Netlify form with no server verification of your own is \"could not verify\"'.",
+      "expect": [
+        {
+          "ruleId": "captcha-unverified",
+          "file": "site/index.html",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Changed during build: 'A server route that returns the provider's answer to the browser is \"could not verify\"'.",
+      "expect": [
+        {
+          "ruleId": "captcha-unverified",
+          "file": "components/Gate.tsx",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

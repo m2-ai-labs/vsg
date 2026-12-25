@@ -1,0 +1,111 @@
+{
+  "check": "turnstile-server",
+  "rules": [
+    "captcha-not-verified-on-server",
+    "captcha-unverified"
+  ],
+  "nonBlocking": true,
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "The widget is shown and the route never calls the verify endpoint",
+      "expect": [
+        {
+          "ruleId": "captcha-not-verified-on-server",
+          "file": "components/contact-form.tsx",
+          "unverified": false,
+          "severity": "medium"
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "The verify endpoint is called and its answer is only logged",
+      "expect": [
+        {
+          "ruleId": "captcha-not-verified-on-server",
+          "file": "app/api/contact/route.ts",
+          "unverified": false,
+          "severity": "medium"
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "A Vite app verifies the token in the browser",
+      "expect": [
+        {
+          "ruleId": "captcha-not-verified-on-server",
+          "file": "src/Signup.jsx",
+          "unverified": false,
+          "severity": "medium"
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "Plain HTML page with the reCAPTCHA script and element, and an Express handler that ignores the token",
+      "expect": [
+        {
+          "ruleId": "captcha-not-verified-on-server",
+          "file": "public/index.html",
+          "unverified": false,
+          "severity": "medium"
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "A server action verifies through a helper and stops when it fails",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Supabase Auth checks the token itself",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "reCAPTCHA v3 score tested on the server in a Pages API route",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "A Cloudflare Pages style edge function verifies with axios and throws on failure",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "The form posts the token to a backend outside this repository",
+      "expect": [
+        {
+          "ruleId": "captcha-unverified",
+          "file": "components/contact-form.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "The handler hands the token to a helper that is not in the repository",
+      "expect": [
+        {
+          "ruleId": "captcha-unverified",
+          "file": "components/contact-form.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "A verify helper exists but nothing in the repository calls it",
+      "expect": [
+        {
+          "ruleId": "captcha-unverified",
+          "file": "components/contact-form.tsx",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

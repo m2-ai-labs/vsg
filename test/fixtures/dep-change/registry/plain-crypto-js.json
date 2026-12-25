@@ -1,0 +1,27 @@
+{
+  "name": "plain-crypto-js",
+  "dist-tags": {
+    "latest": "4.2.1"
+  },
+  "time": {
+    "created": "@ago:30h",
+    "modified": "@ago:30h",
+    "4.2.1": "@ago:30h"
+  },
+  "versions": {
+    "4.2.1": {
+      "name": "plain-crypto-js",
+      "version": "4.2.1",
+      "scripts": {
+        "postinstall": "node setup.js"
+      },
+      "_npmUser": {
+        "name": "fresh-account",
+        "email": "fresh@example.com"
+      },
+      "dist": {
+        "tarball": "x"
+      }
+    }
+  }
+}

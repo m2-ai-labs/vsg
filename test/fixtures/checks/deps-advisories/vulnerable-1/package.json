@@ -1,0 +1,7 @@
+{
+  "name": "fixture-vulnerable-1",
+  "private": true,
+  "dependencies": {
+    "quill-router": "2.0.0"
+  }
+}

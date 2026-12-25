@@ -1,0 +1,2 @@
+STRIPE_SECRET_KEY=your-stripe-secret-key
+DATABASE_URL=postgres://user:password@localhost:5432/db

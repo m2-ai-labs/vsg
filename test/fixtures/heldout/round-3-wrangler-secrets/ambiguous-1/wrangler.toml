@@ -1,0 +1,6 @@
+name = "hooks"
+main = "src/index.js"
+compatibility_date = "2026-01-10"
+
+[vars]
+INTERNAL_API_TOKEN = "q8Zr4Lm2Vx9Tb7Nc3Hd6Kp1Ws5Yf"

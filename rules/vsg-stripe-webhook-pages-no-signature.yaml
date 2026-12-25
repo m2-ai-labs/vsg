@@ -1,0 +1,51 @@
+rules:
+  - id: vsg-stripe-webhook-pages-no-signature
+    languages: [typescript, javascript]
+    severity: ERROR
+    # Test code posts hand-made events on purpose; it is not a deployed webhook.
+    paths:
+      exclude: ["*.test.*", "*.spec.*", "__tests__", "test", "tests"]
+    message: >-
+      This Stripe webhook API route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake "checkout.session.completed" event to this URL and get paid features, refunds or account changes for free.
+      Read the raw body (disable the body parser), verify it with stripe.webhooks.constructEvent(rawBody, signature, webhookSecret), and return 400 when verification throws.
+    metadata:
+      vsg-blocking: true
+      vsg-title: Stripe webhook does not verify the signature
+      vsg-fix: Disable the body parser for this route, read the raw body, then call stripe.webhooks.constructEvent(rawBody, req.headers["stripe-signature"], process.env.STRIPE_WEBHOOK_SECRET) inside try/catch and respond 400 on failure. Only act on the verified event.
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      owasp: "A08:2025 - Software or Data Integrity Failures"
+      category: security
+      confidence: HIGH
+      technology: [nextjs, stripe]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              export default async function $H($REQ, $RES) { ... }
+          - pattern: |
+              export default function $H($REQ, $RES) { ... }
+      - pattern-either:
+          - pattern: |
+              export default async function $H($REQ, $RES) { ... <... "stripe-signature" ...>; ... }
+          - pattern: |
+              export default function $H($REQ, $RES) { ... <... "stripe-signature" ...>; ... }
+          - pattern: |
+              export default async function $H($REQ, $RES) { ... <... $E.data.object ...>; ... }
+          - pattern: |
+              export default function $H($REQ, $RES) { ... <... $E.data.object ...>; ... }
+      # A Pages API handler takes the request and the response. Without this the first pattern matches any function with two parameters
+      # (Opengrep ignores "export default"), so a helper such as mirrorStripeEvent(supabase, event) that receives an already verified
+      # event was reported as an unverified webhook.
+      - metavariable-regex:
+          metavariable: $REQ
+          regex: ^_?(req|request)$
+      - metavariable-regex:
+          metavariable: $RES
+          regex: ^_?(res|response)$
+      - pattern-not: |
+          export default async function $H($REQ, $RES) { ... <... $S.webhooks.constructEvent(...) ...>; ... }
+      - pattern-not: |
+          export default function $H($REQ, $RES) { ... <... $S.webhooks.constructEvent(...) ...>; ... }
+      - pattern-not: |
+          export default async function $H($REQ, $RES) { ... <... $S.webhooks.constructEventAsync(...) ...>; ... }
+      - pattern-not: |
+          export default function $H($REQ, $RES) { ... <... $S.webhooks.constructEventAsync(...) ...>; ... }

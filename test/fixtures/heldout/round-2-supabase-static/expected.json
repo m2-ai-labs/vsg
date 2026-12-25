@@ -1,0 +1,134 @@
+{
+  "check": "supabase-static",
+  "rules": [
+    "supabase-rls-disabled",
+    "supabase-policy-allows-everyone",
+    "supabase-policy-any-signed-in-user",
+    "supabase-public-bucket",
+    "supabase-definer-search-path",
+    "supabase-view-bypasses-rls",
+    "supabase-storage-policy-open",
+    "supabase-rls-unverified",
+    "supabase-policy-unverified",
+    "supabase-bucket-unverified",
+    "supabase-view-unverified"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 1 (enabled then disabled), Safe 1 (foreach literal-array loop). A later 'debug' migration turns RLS off on api_logs, so anyone with the anon key can read and write every row.",
+      "expect": [
+        {
+          "ruleId": "supabase-rls-disabled",
+          "file": "supabase/migrations/20250101000000_init.sql",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 2 (role list), 3 ((select auth.uid()) is not null on a tenant table), 5. Anonymous callers can rewrite any profile, any signed-in user can read every team's documents, and the definer function has no search_path.",
+      "expect": [
+        {
+          "ruleId": "supabase-policy-allows-everyone",
+          "file": "supabase/migrations/0001_schema.sql",
+          "unverified": false
+        },
+        {
+          "ruleId": "supabase-policy-any-signed-in-user",
+          "file": "supabase/migrations/0001_schema.sql",
+          "unverified": false
+        },
+        {
+          "ruleId": "supabase-definer-search-path",
+          "file": "supabase/migrations/0001_schema.sql",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-3": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 6 (view over a view over an RLS table), 4. The outer view runs with its owner's rights so anyone can read every customer's orders, and the client-invoices bucket is public.",
+      "expect": [
+        {
+          "ruleId": "supabase-view-bypasses-rls",
+          "file": "supabase/migrations/20250301_reporting.sql",
+          "unverified": false
+        },
+        {
+          "ruleId": "supabase-view-bypasses-rls",
+          "file": "supabase/migrations/20250301_reporting.sql",
+          "unverified": false
+        },
+        {
+          "ruleId": "supabase-public-bucket",
+          "file": "supabase/migrations/20250301_reporting.sql",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-4": {
+      "kind": "safe",
+      "note": "Items: Safe 1 (pg_tables loop), 3, 4, 6. All tables get RLS from the loop, owners see their own rows, the catalog has no owner column and the waitlist is insert-only.",
+      "expect": []
+    },
+    "variant-5": {
+      "kind": "safe",
+      "note": "Items: Safe 2, 5, 7, 8, 9. Unexposed schema, revoked and dropped tables, restrictive and service_role policies, hardened functions, a security_invoker view and an avatars bucket.",
+      "expect": []
+    },
+    "variant-6": {
+      "kind": "safe",
+      "note": "Items: DO/SQL 1-2 (literal execute and format with literal names), Safe 1, 3, 4 (publicTables). RLS is enabled through unconditional dynamic SQL and policies check membership through a caller-aware function or subquery.",
+      "expect": []
+    },
+    "variant-7": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 1 (enable inside an if in a DO block), Ambiguous 3 (owner update policy without with check beside a credits column). Neither the RLS state of audit_events nor whether owners can raise their own credits can be decided.",
+      "expect": [
+        {
+          "ruleId": "supabase-rls-unverified",
+          "file": "supabase/migrations/0001_init.sql",
+          "unverified": true
+        },
+        {
+          "ruleId": "supabase-policy-unverified",
+          "file": "supabase/migrations/0001_init.sql",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-8": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 2 (project-level). The app queries Supabase tables but the repository holds no SQL, so protection cannot be determined.",
+      "expect": [
+        {
+          "ruleId": "supabase-rls-unverified",
+          "file": null,
+          "unverified": true
+        }
+      ]
+    },
+    "variant-9": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 3 (unknown function in a policy), 4 (bucket id with no hint), 5 (view over a table these files do not create).",
+      "expect": [
+        {
+          "ruleId": "supabase-policy-unverified",
+          "file": "supabase/migrations/20250601_media.sql",
+          "unverified": true
+        },
+        {
+          "ruleId": "supabase-bucket-unverified",
+          "file": "supabase/migrations/20250601_media.sql",
+          "unverified": true
+        },
+        {
+          "ruleId": "supabase-view-unverified",
+          "file": "supabase/migrations/20250601_media.sql",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

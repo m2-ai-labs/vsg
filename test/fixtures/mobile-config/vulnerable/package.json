@@ -1,0 +1,1 @@
+{ "name": "expo-vuln", "version": "1.0.0", "dependencies": { "expo": "~52.0.0", "expo-updates": "~0.27.0", "expo-build-properties": "~0.13.0", "react-native": "0.76.0" } }

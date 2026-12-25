@@ -1,0 +1,7 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "react": "^1.0.0"
+  }
+}

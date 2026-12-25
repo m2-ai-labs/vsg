@@ -1,0 +1,19 @@
+rules:
+  - id: vsg-xml-external-entities
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      An XML parser is called with noent: true, which makes it resolve external entities. A crafted XML document (an uploaded file, an API body, an SVG or Office document) can then read local files such as /etc/passwd or your environment, make the server request internal URLs, or exhaust memory.
+      Leave entity expansion off (the default) and never pass noent: true to libxmljs, libxmljs2 or similar parsers when the XML can come from a user.
+    metadata:
+      vsg-blocking: true
+      vsg-title: XML parsed with external entities enabled
+      vsg-fix: "Remove noent: true from the parse options (the default does not resolve entities). If entities are truly needed, parse only XML you generated yourself, never user-supplied input."
+      cwe: "CWE-611: Improper Restriction of XML External Entity Reference"
+      owasp: "A02:2025 - Security Misconfiguration"
+      category: security
+      confidence: HIGH
+      technology: [libxmljs, libxmljs2, xml]
+    # A regex, not an AST pattern: real code often runs the call from a string inside vm.runInContext(...), which an AST pattern cannot see.
+    patterns:
+      - pattern-regex: '\bparseXml(?:String)?\s*\([^;]{0,300}?\bnoent\s*:\s*true\b'

@@ -1,0 +1,14 @@
+{
+  "info": {
+    "name": "gonelib",
+    "version": "1.0.0"
+  },
+  "releases": {
+    "1.0.0": [
+      {
+        "upload_time_iso_8601": "@ago:400d",
+        "yanked": false
+      }
+    ]
+  }
+}

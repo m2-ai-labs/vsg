@@ -1,0 +1,13 @@
+project_id = "team-notes"
+
+[api]
+schemas = ["public"]
+
+[auth]
+site_url = "http://localhost:3000"
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+secure_password_change = true

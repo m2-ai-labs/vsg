@@ -1,0 +1,6 @@
+services:
+  web:
+    build: .
+    environment:
+      NEXT_PUBLIC_SITE_URL: https://shop.example.com
+      NEXT_PUBLIC_REDIS_URL: redis://:Tq9-lamp-orbit-42@cache.prod.example.com:6379

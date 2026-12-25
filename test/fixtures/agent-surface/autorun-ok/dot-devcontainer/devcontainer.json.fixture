@@ -1,0 +1,7 @@
+{
+  // lifecycle commands that only install from the lockfile
+  "name": "demo",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "postCreateCommand": { "deps": "npm ci", "hooks": ["git", "config", "core.hooksPath", ".githooks"] },
+  "postStartCommand": "git fetch --all"
+}

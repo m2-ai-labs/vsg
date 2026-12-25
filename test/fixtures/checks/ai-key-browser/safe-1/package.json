@@ -1,0 +1,12 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "dependencies": {
+    "next": "1.0.0",
+    "react": "1.0.0",
+    "react-dom": "1.0.0",
+    "openai": "1.0.0",
+    "ai": "1.0.0",
+    "server-only": "1.0.0"
+  }
+}

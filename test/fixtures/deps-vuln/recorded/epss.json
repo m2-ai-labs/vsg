@@ -1,0 +1,23 @@
+{
+ "status": "OK",
+ "status-code": 200,
+ "version": "1.0",
+ "access": "public",
+ "total": 2,
+ "offset": 0,
+ "limit": 100,
+ "data": [
+  {
+   "cve": "CVE-2025-55184",
+   "epss": "0.668820000",
+   "percentile": "0.992760000",
+   "date": "2026-10-05"
+  },
+  {
+   "cve": "CVE-2025-55182",
+   "epss": "0.998020000",
+   "percentile": "0.999570000",
+   "date": "2026-10-05"
+  }
+ ]
+}

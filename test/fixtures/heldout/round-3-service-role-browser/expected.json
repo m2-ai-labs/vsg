@@ -1,0 +1,90 @@
+{
+  "check": "service-role-browser",
+  "rules": [
+    "supabase-service-role-in-browser",
+    "supabase-service-role-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 2 'A service-role client created in a module that a browser-code file imports (report the module)'; chain is 'use client' component -> hook -> lib, within 3 levels.",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "lib/db/elevated.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Browser code: 'In a project that is not Next.js ... and has a browser framework (react ... with vite) every source file outside api/, server/ ... is browser code'. Key held in a variable assigned from an env read whose name contains SERVICE_KEY.",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "src/services/database.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Browser code includes a file under hooks/ that uses a React client hook; createBrowserClient counts; 'a key read through ... a helper such as requireEnv(...) counts as an environment read' (Changed during build).",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "hooks/useStaffClient.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Changed during build: \"A 'use server' file imported by browser code is safe ... import following stops there\"; Safe 1 lists files with the 'use server' directive and route.* files.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Changed during build: 'Code the framework removes from the browser bundle does not count: getServerSideProps ... in pages/, and imports used only by them'.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Safe 2 'A client created with an anon or publishable key in browser code' and Safe 3 'A type-only import of the module from browser code'.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 1 'A service-role client in a shared module (lib/supabase.ts) that has no server-only import and exports both a service-role client and an anon client, when no browser-code file imports it today'.",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-unverified",
+          "file": "lib/supabase.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Changed during build: 'A call inside a typeof window test in browser code is \"could not verify\"'.",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-unverified",
+          "file": "components/Exporter.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 2 'A service-role client whose module is imported by a file VSG could not parse'. app/tools/Panel.tsx is deliberately truncated mid-edit.",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-unverified",
+          "file": "lib/ops.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

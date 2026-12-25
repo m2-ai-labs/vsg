@@ -1,0 +1,8 @@
+{
+  "name": "fixture-ambiguous-1",
+  "private": true,
+  "dependencies": {
+    "quill-router": "2.0.0",
+    "quill-theme": "1.0.0"
+  }
+}

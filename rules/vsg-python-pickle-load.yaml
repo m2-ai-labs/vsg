@@ -1,0 +1,26 @@
+rules:
+  - id: vsg-python-pickle-load
+    languages: [python]
+    severity: ERROR
+    message: >-
+      pickle.load and pickle.loads run code embedded in the data they read. If the bytes or file can come from a user, the network, a shared drive or any source an attacker can influence, loading them gives the attacker code execution on your machine.
+      Use a data-only format such as JSON, or sign the data with an HMAC and verify it before unpickling.
+    metadata:
+      vsg-blocking: true
+      vsg-title: Unsafe deserialization with pickle
+      vsg-fix: Replace pickle with JSON (or another data-only format). If pickle is unavoidable, verify an HMAC over the bytes with a secret key before calling pickle.loads, and never unpickle data from users or the network.
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      owasp: "A08:2025 - Software or Data Integrity Failures"
+      category: security
+      confidence: HIGH
+      technology: [python]
+    patterns:
+      - pattern-either:
+          - pattern: $MOD.loads($DATA, ...)
+          - pattern: $MOD.load($DATA, ...)
+          - pattern: $MOD.Unpickler($DATA, ...)
+      - metavariable-regex:
+          metavariable: $MOD
+          regex: ^(pickle|cPickle|_pickle|dill|cloudpickle)$
+      - pattern-not: $MOD.$F("...", ...)
+      - pattern-not: $MOD.$F(b"...", ...)

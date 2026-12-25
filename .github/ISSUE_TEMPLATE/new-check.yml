@@ -1,0 +1,45 @@
+name: New check proposal
+description: Suggest a kind of problem VSG should look for.
+labels: [new-check]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What goes wrong, and who it hurts
+      description: In plain words.
+    validations:
+      required: true
+  - type: textarea
+    id: vulnerable
+    attributes:
+      label: Vulnerable code
+      description: A short example you wrote yourself.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: safe
+    attributes:
+      label: Safe code that looks similar
+      description: What must not be reported.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: ambiguous
+    attributes:
+      label: Cases where a tool cannot tell
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Fit
+      options:
+        - label: It can be decided by reading files, without running the project and without the network.
+        - label: I did not copy the examples or a rule from another project.
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options: ["Yes", "Yes, with help", "No"]
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "unpinned": { "command": "npx", "args": ["-y", "some-mcp-server"] },
+    "latest": { "command": "npx", "args": ["-y", "@scope/mcp-tool@latest"] },
+    "windows": { "command": "cmd", "args": ["/c", "npx", "-y", "win-mcp"] },
+    "remote": { "type": "http", "url": "http://mcp.example.test/sse" }
+  }
+}

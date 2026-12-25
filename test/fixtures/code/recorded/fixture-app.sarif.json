@@ -1,0 +1,1074 @@
+{
+ "version": "2.1.0",
+ "runs": [
+  {
+   "invocations": [
+    {
+     "executionSuccessful": true,
+     "toolExecutionNotifications": []
+    }
+   ],
+   "results": [
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "app\\actions.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 46,
+         "endLine": 8,
+         "snippet": {
+          "text": "  await prisma.post.delete({ where: { id } });"
+         },
+         "startColumn": 9,
+         "startLine": 8
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "This \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()), reject the call when there is no user, and scope the write to that user."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-nextjs-action-write-no-auth"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "app\\api\\checkout\\route.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 61,
+         "endLine": 8,
+         "snippet": {
+          "text": "  const intent = await stripe.paymentIntents.create({ amount, currency: \"usd\" });"
+         },
+         "startColumn": 55,
+         "startLine": 8
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "A price or amount taken from the request (body, JSON, form data or query string) reaches a Stripe charge. The browser controls those values, so anyone can pay 1 cent for any product. Look the price up on the server from a product ID the client sends (your database or a Stripe Price ID you define), and never use a client-sent amount."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-stripe-client-price"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "app\\api\\posts\\route.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 61,
+         "endLine": 7,
+         "snippet": {
+          "text": "  await supabase.from(\"posts\").insert({ title: body.title });"
+         },
+         "startColumn": 9,
+         "startLine": 7
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "This Next.js route handler writes data (Supabase or Prisma) but never checks who is calling it, so anyone who can reach the URL can change data. Check the session inside the handler before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the request when there is no user. Middleware alone is not a safe substitute because a route can be reached without it."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-nextjs-route-write-no-auth"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "app\\api\\webhooks\\stripe\\route.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 2,
+         "endLine": 9,
+         "snippet": {
+          "text": "export async function POST(request: Request) {\n  const event = await request.json();\n  if (event.type === \"checkout.session.completed\") {\n    const session = event.data.object;\n    console.log(\"grant access for\", session.customer);\n  }\n  return new Response(\"ok\");\n}"
+         },
+         "startColumn": 1,
+         "startLine": 2
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "This Stripe webhook route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body with request.text(), verify it with stripe.webhooks.constructEvent(body, signature, webhookSecret), and return 400 when verification throws."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-stripe-webhook-no-signature"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "app\\page.tsx",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 79,
+         "endLine": 7,
+         "snippet": {
+          "text": "    await prisma.note.create({ data: { body: String(formData.get(\"body\")) } });"
+         },
+         "startColumn": 11,
+         "startLine": 7
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "This inline \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the call when there is no user."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-nextjs-inline-action-write-no-auth"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "components\\AdminPanel.tsx",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 104,
+         "endLine": 6,
+         "snippet": {
+          "text": "const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);"
+         },
+         "startColumn": 67,
+         "startLine": 6
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "A Supabase service-role key is referenced in a \"use client\" file. Client components are bundled and sent to every visitor, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Use the anon key in the browser and keep the service-role key in server-only code (route handlers, server actions, server components)."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-supabase-service-role-in-client"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "components\\AiAnswer.tsx",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 54,
+         "endLine": 9,
+         "snippet": {
+          "text": "  return <div dangerouslySetInnerHTML={{ __html: html }} />;"
+         },
+         "startColumn": 50,
+         "startLine": 9
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Detection of dangerouslySetInnerHTML from non-constant definition. This can inadvertently expose users to cross-site scripting (XSS) attacks if this comes from user-provided input. If you have to use dangerouslySetInnerHTML, consider using a sanitization library such as DOMPurify to sanitize your HTML."
+     },
+     "properties": {},
+     "ruleId": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.typescript.react.security.audit.react-dangerouslysetinnerhtml"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "components\\AiAnswer.tsx",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 54,
+         "endLine": 9,
+         "snippet": {
+          "text": "  return <div dangerouslySetInnerHTML={{ __html: html }} />;"
+         },
+         "startColumn": 50,
+         "startLine": 9
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Text generated by an AI model is rendered as raw HTML with dangerouslySetInnerHTML. Model output can contain attacker-controlled markup (for example through prompt injection from a web page or document the model read), which turns into cross-site scripting in your users' browsers. Render the text as plain text or through a Markdown renderer that does not allow raw HTML, or sanitize it with DOMPurify first."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-ai-output-raw-html"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "lib\\ai-browser.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 115,
+         "endLine": 5,
+         "snippet": {
+          "text": "export const openai = new OpenAI({ apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY, dangerouslyAllowBrowser: true });"
+         },
+         "startColumn": 34,
+         "startLine": 5
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "dangerouslyAllowBrowser: true makes an AI SDK client run in the browser, which means its API key has to ship to every visitor. Anyone can copy the key from your site and spend your credits or abuse your account. Call the AI provider from server-side code (a route handler or server action) that checks the user, and keep the key in a server-only variable."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-ai-dangerously-allow-browser"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "lib\\ai-browser.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 82,
+         "endLine": 5,
+         "snippet": {
+          "text": "export const openai = new OpenAI({ apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY, dangerouslyAllowBrowser: true });"
+         },
+         "startColumn": 44,
+         "startLine": 5
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "An AI provider key (OpenAI, Anthropic and similar) is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, so anyone can copy the key from your site and spend your credits or abuse your account. Keep the key in a server-only variable and call the AI provider from a route handler or server action that checks the user first."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-ai-key-public-env"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "lib\\supabase-public.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 76,
+         "endLine": 2,
+         "snippet": {
+          "text": "export const serviceKey = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;"
+         },
+         "startColumn": 27,
+         "startLine": 2
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "A Supabase service-role key is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Keep the service-role key in a server-only variable without a public prefix and use the anon key in client code."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-supabase-service-role-public-env"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "mobile\\session.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 58,
+         "endLine": 5,
+         "snippet": {
+          "text": "  await AsyncStorage.setItem(\"access_token\", accessToken);"
+         },
+         "startColumn": 9,
+         "startLine": 5
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "A token, session or credential is saved with AsyncStorage, which stores plain unencrypted text that other apps on a rooted or jailbroken device, device backups and anyone with the device files can read. Store tokens with expo-secure-store (SecureStore.setItemAsync) or react-native-keychain instead."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-expo-token-in-asyncstorage"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "pages\\api\\stripe.ts",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 2,
+         "endLine": 12,
+         "snippet": {
+          "text": "export default async function handler(req: NextApiRequest, res: NextApiResponse) {\n  const event = req.body;\n  if (event.type === \"invoice.paid\") {\n    console.log(\"mark paid\", event.data.object.id);\n  }\n  res.status(200).json({ received: true });\n}"
+         },
+         "startColumn": 16,
+         "startLine": 6
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "This Stripe webhook API route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body (disable the body parser), verify it with stripe.webhooks.constructEvent(rawBody, signature, webhookSecret), and return 400 when verification throws."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-stripe-webhook-pages-no-signature"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "server\\jobs.py",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 63,
+         "endLine": 10,
+         "snippet": {
+          "text": "    subprocess.run(\"git clone \" + url, shell=True, check=True)"
+         },
+         "startColumn": 5,
+         "startLine": 10
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Detected subprocess function 'run' without a static string. If this data can be controlled by a malicious actor, it may be an instance of command injection. Audit the use of this call to ensure it is not controllable by an external resource. You may consider using 'shlex.escape()'."
+     },
+     "properties": {},
+     "ruleId": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.dangerous-subprocess-use-audit"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "server\\jobs.py",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 63,
+         "endLine": 10,
+         "snippet": {
+          "text": "    subprocess.run(\"git clone \" + url, shell=True, check=True)"
+         },
+         "startColumn": 5,
+         "startLine": 10
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "A subprocess call runs through the shell (shell=True) with a command that is built at run time. If any part of it comes from a user, a file, the network or an AI model, an attacker can append their own shell commands (command injection). Pass the command as a list of arguments without shell=True, for example subprocess.run([\"git\", \"clone\", url], check=True), and validate any value that must be part of a command."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-python-subprocess-shell"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "server\\jobs.py",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 50,
+         "endLine": 10,
+         "snippet": {
+          "text": "    subprocess.run(\"git clone \" + url, shell=True, check=True)"
+         },
+         "startColumn": 46,
+         "startLine": 10
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Found 'subprocess' function 'run' with 'shell=True'. This is dangerous because this call will spawn the command using a shell process. Doing so propagates current shell settings and variables, which makes it much easier for a malicious actor to execute commands. Use 'shell=False' instead."
+     },
+     "properties": {},
+     "ruleId": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.subprocess-shell-true"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "server\\jobs.py",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 55,
+         "endLine": 15,
+         "snippet": {
+          "text": "    return requests.get(url, timeout=10, verify=False)"
+         },
+         "startColumn": 12,
+         "startLine": 15
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Certificate verification has been explicitly disabled. This permits insecure connections to insecure servers. Re-enable certification validation."
+     },
+     "properties": {},
+     "ruleId": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.requests.security.disabled-cert-validation"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "server\\jobs.py",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 55,
+         "endLine": 15,
+         "snippet": {
+          "text": "    return requests.get(url, timeout=10, verify=False)"
+         },
+         "startColumn": 12,
+         "startLine": 15
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "TLS certificate verification is turned off for this requests call (verify=False). The connection is encrypted but not authenticated, so anyone on the network path can impersonate the server and read or change the traffic, including tokens and passwords. Remove verify=False. If the server uses a private certificate authority, pass verify=\"/path/to/ca-bundle.pem\" instead."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-python-requests-verify-false"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "server\\jobs.py",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 30,
+         "endLine": 20,
+         "snippet": {
+          "text": "    return pickle.loads(blob)"
+         },
+         "startColumn": 12,
+         "startLine": 20
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Avoid using `pickle`, which is known to lead to code execution vulnerabilities. When unpickling, the serialized data could be manipulated to run arbitrary code. Instead, consider serializing the relevant data as JSON or a similar text-based serialization format."
+     },
+     "properties": {},
+     "ruleId": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.deserialization.avoid-pickle"
+    },
+    {
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "server\\jobs.py",
+         "uriBaseId": "%SRCROOT%"
+        },
+        "region": {
+         "endColumn": 30,
+         "endLine": 20,
+         "snippet": {
+          "text": "    return pickle.loads(blob)"
+         },
+         "startColumn": 12,
+         "startLine": 20
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "pickle.load and pickle.loads run code embedded in the data they read. If the bytes or file can come from a user, the network, a shared drive or any source an attacker can influence, loading them gives the attacker code execution on your machine. Use a data-only format such as JSON, or sign the data with an HMAC and verify it before unpickling."
+     },
+     "properties": {},
+     "ruleId": "C.projects.vsg.rules.vsg-python-pickle-load"
+    }
+   ],
+   "tool": {
+    "driver": {
+     "name": "Opengrep OSS",
+     "rules": [
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Detected subprocess function '$FUNC' without a static string. If this data can be controlled by a malicious actor, it may be an instance of command injection. Audit the use of this call to ensure it is not controllable by an external resource. You may consider using 'shlex.escape()'."
+       },
+       "help": {
+        "markdown": "Detected subprocess function '$FUNC' without a static string. If this data can be controlled by a malicious actor, it may be an instance of command injection. Audit the use of this call to ensure it is not controllable by an external resource. You may consider using 'shlex.escape()'.\n\n<b>References:</b>\n - [https://stackoverflow.com/questions/3172470/actual-meaning-of-shell-true-in-subprocess](https://stackoverflow.com/questions/3172470/actual-meaning-of-shell-true-in-subprocess)\n - [https://docs.python.org/3/library/subprocess.html](https://docs.python.org/3/library/subprocess.html)\n - [https://docs.python.org/3/library/shlex.html](https://docs.python.org/3/library/shlex.html)\n - [https://semgrep.dev/docs/cheat-sheets/python-command-injection/](https://semgrep.dev/docs/cheat-sheets/python-command-injection/)\n",
+        "text": "Detected subprocess function '$FUNC' without a static string. If this data can be controlled by a malicious actor, it may be an instance of command injection. Audit the use of this call to ensure it is not controllable by an external resource. You may consider using 'shlex.escape()'."
+       },
+       "id": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.dangerous-subprocess-use-audit",
+       "name": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.dangerous-subprocess-use-audit",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+         "LOW CONFIDENCE",
+         "OWASP-A01:2017 - Injection",
+         "OWASP-A03:2021 - Injection",
+         "OWASP-A05:2025 - Injection",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.dangerous-subprocess-use-audit"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Found 'subprocess' function '$FUNC' with 'shell=True'. This is dangerous because this call will spawn the command using a shell process. Doing so propagates current shell settings and variables, which makes it much easier for a malicious actor to execute commands. Use 'shell=False' instead."
+       },
+       "help": {
+        "markdown": "Found 'subprocess' function '$FUNC' with 'shell=True'. This is dangerous because this call will spawn the command using a shell process. Doing so propagates current shell settings and variables, which makes it much easier for a malicious actor to execute commands. Use 'shell=False' instead.\n\n<b>References:</b>\n - [https://stackoverflow.com/questions/3172470/actual-meaning-of-shell-true-in-subprocess](https://stackoverflow.com/questions/3172470/actual-meaning-of-shell-true-in-subprocess)\n - [https://docs.python.org/3/library/subprocess.html](https://docs.python.org/3/library/subprocess.html)\n",
+        "text": "Found 'subprocess' function '$FUNC' with 'shell=True'. This is dangerous because this call will spawn the command using a shell process. Doing so propagates current shell settings and variables, which makes it much easier for a malicious actor to execute commands. Use 'shell=False' instead."
+       },
+       "id": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.subprocess-shell-true",
+       "name": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.subprocess-shell-true",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+         "MEDIUM CONFIDENCE",
+         "OWASP-A01:2017 - Injection",
+         "OWASP-A03:2021 - Injection",
+         "OWASP-A05:2025 - Injection",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.audit.subprocess-shell-true"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Avoid using `pickle`, which is known to lead to code execution vulnerabilities. When unpickling, the serialized data could be manipulated to run arbitrary code. Instead, consider serializing the relevant data as JSON or a similar text-based serialization format."
+       },
+       "help": {
+        "markdown": "Avoid using `pickle`, which is known to lead to code execution vulnerabilities. When unpickling, the serialized data could be manipulated to run arbitrary code. Instead, consider serializing the relevant data as JSON or a similar text-based serialization format.\n\n<b>References:</b>\n - [https://docs.python.org/3/library/pickle.html](https://docs.python.org/3/library/pickle.html)\n",
+        "text": "Avoid using `pickle`, which is known to lead to code execution vulnerabilities. When unpickling, the serialized data could be manipulated to run arbitrary code. Instead, consider serializing the relevant data as JSON or a similar text-based serialization format."
+       },
+       "id": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.deserialization.avoid-pickle",
+       "name": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.deserialization.avoid-pickle",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-502: Deserialization of Untrusted Data",
+         "LOW CONFIDENCE",
+         "OWASP-A08:2017 - Insecure Deserialization",
+         "OWASP-A08:2021 - Software and Data Integrity Failures",
+         "OWASP-A08:2025 - Software or Data Integrity Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.lang.security.deserialization.avoid-pickle"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "Certificate verification has been explicitly disabled. This permits insecure connections to insecure servers. Re-enable certification validation."
+       },
+       "help": {
+        "markdown": "Certificate verification has been explicitly disabled. This permits insecure connections to insecure servers. Re-enable certification validation.\n\n<b>References:</b>\n - [https://stackoverflow.com/questions/41740361/is-it-safe-to-disable-ssl-certificate-verification-in-pythonss-requests-lib](https://stackoverflow.com/questions/41740361/is-it-safe-to-disable-ssl-certificate-verification-in-pythonss-requests-lib)\n",
+        "text": "Certificate verification has been explicitly disabled. This permits insecure connections to insecure servers. Re-enable certification validation."
+       },
+       "id": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.requests.security.disabled-cert-validation",
+       "name": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.requests.security.disabled-cert-validation",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-295: Improper Certificate Validation",
+         "LOW CONFIDENCE",
+         "OWASP-A03:2017 - Sensitive Data Exposure",
+         "OWASP-A07:2021 - Identification and Authentication Failures",
+         "OWASP-A07:2025 - Authentication Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.python.requests.security.disabled-cert-validation"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Detection of dangerouslySetInnerHTML from non-constant definition. This can inadvertently expose users to cross-site scripting (XSS) attacks if this comes from user-provided input. If you have to use dangerouslySetInnerHTML, consider using a sanitization library such as DOMPurify to sanitize your HTML."
+       },
+       "help": {
+        "markdown": "Detection of dangerouslySetInnerHTML from non-constant definition. This can inadvertently expose users to cross-site scripting (XSS) attacks if this comes from user-provided input. If you have to use dangerouslySetInnerHTML, consider using a sanitization library such as DOMPurify to sanitize your HTML.\n\n<b>References:</b>\n - [https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html](https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html)\n",
+        "text": "Detection of dangerouslySetInnerHTML from non-constant definition. This can inadvertently expose users to cross-site scripting (XSS) attacks if this comes from user-provided input. If you have to use dangerouslySetInnerHTML, consider using a sanitization library such as DOMPurify to sanitize your HTML."
+       },
+       "id": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.typescript.react.security.audit.react-dangerouslysetinnerhtml",
+       "name": "C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.typescript.react.security.audit.react-dangerouslysetinnerhtml",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+         "MEDIUM CONFIDENCE",
+         "OWASP-A03:2021 - Injection",
+         "OWASP-A05:2025 - Injection",
+         "OWASP-A07:2017 - Cross-Site Scripting (XSS)",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.Users.dev.AppData.Local.vsg.tools.semgrep-rules.a84ff9cc2453ca91d581380de4b8b3f272f6f4be.semgrep-rules-a84ff9cc2453ca91d581380de4b8b3f272f6f4be.typescript.react.security.audit.react-dangerouslysetinnerhtml"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "dangerouslyAllowBrowser: true makes an AI SDK client run in the browser, which means its API key has to ship to every visitor. Anyone can copy the key from your site and spend your credits or abuse your account. Call the AI provider from server-side code (a route handler or server action) that checks the user, and keep the key in a server-only variable."
+       },
+       "help": {
+        "markdown": "dangerouslyAllowBrowser: true makes an AI SDK client run in the browser, which means its API key has to ship to every visitor. Anyone can copy the key from your site and spend your credits or abuse your account. Call the AI provider from server-side code (a route handler or server action) that checks the user, and keep the key in a server-only variable.",
+        "text": "dangerouslyAllowBrowser: true makes an AI SDK client run in the browser, which means its API key has to ship to every visitor. Anyone can copy the key from your site and spend your credits or abuse your account. Call the AI provider from server-side code (a route handler or server action) that checks the user, and keep the key in a server-only variable."
+       },
+       "id": "C.projects.vsg.rules.vsg-ai-dangerously-allow-browser",
+       "name": "C.projects.vsg.rules.vsg-ai-dangerously-allow-browser",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-798: Use of Hard-coded Credentials",
+         "HIGH CONFIDENCE",
+         "OWASP-A07:2025 - Authentication Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-ai-dangerously-allow-browser"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "An AI provider key (OpenAI, Anthropic and similar) is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, so anyone can copy the key from your site and spend your credits or abuse your account. Keep the key in a server-only variable and call the AI provider from a route handler or server action that checks the user first."
+       },
+       "help": {
+        "markdown": "An AI provider key (OpenAI, Anthropic and similar) is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, so anyone can copy the key from your site and spend your credits or abuse your account. Keep the key in a server-only variable and call the AI provider from a route handler or server action that checks the user first.",
+        "text": "An AI provider key (OpenAI, Anthropic and similar) is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, so anyone can copy the key from your site and spend your credits or abuse your account. Keep the key in a server-only variable and call the AI provider from a route handler or server action that checks the user first."
+       },
+       "id": "C.projects.vsg.rules.vsg-ai-key-public-env",
+       "name": "C.projects.vsg.rules.vsg-ai-key-public-env",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor",
+         "HIGH CONFIDENCE",
+         "OWASP-A01:2025 - Broken Access Control",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-ai-key-public-env"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "Text generated by an AI model is rendered as raw HTML with dangerouslySetInnerHTML. Model output can contain attacker-controlled markup (for example through prompt injection from a web page or document the model read), which turns into cross-site scripting in your users' browsers. Render the text as plain text or through a Markdown renderer that does not allow raw HTML, or sanitize it with DOMPurify first."
+       },
+       "help": {
+        "markdown": "Text generated by an AI model is rendered as raw HTML with dangerouslySetInnerHTML. Model output can contain attacker-controlled markup (for example through prompt injection from a web page or document the model read), which turns into cross-site scripting in your users' browsers. Render the text as plain text or through a Markdown renderer that does not allow raw HTML, or sanitize it with DOMPurify first.",
+        "text": "Text generated by an AI model is rendered as raw HTML with dangerouslySetInnerHTML. Model output can contain attacker-controlled markup (for example through prompt injection from a web page or document the model read), which turns into cross-site scripting in your users' browsers. Render the text as plain text or through a Markdown renderer that does not allow raw HTML, or sanitize it with DOMPurify first."
+       },
+       "id": "C.projects.vsg.rules.vsg-ai-output-raw-html",
+       "name": "C.projects.vsg.rules.vsg-ai-output-raw-html",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+         "MEDIUM CONFIDENCE",
+         "OWASP-A05:2025 - Injection",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-ai-output-raw-html"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "A token, session or credential is saved with AsyncStorage, which stores plain unencrypted text that other apps on a rooted or jailbroken device, device backups and anyone with the device files can read. Store tokens with expo-secure-store (SecureStore.setItemAsync) or react-native-keychain instead."
+       },
+       "help": {
+        "markdown": "A token, session or credential is saved with AsyncStorage, which stores plain unencrypted text that other apps on a rooted or jailbroken device, device backups and anyone with the device files can read. Store tokens with expo-secure-store (SecureStore.setItemAsync) or react-native-keychain instead.",
+        "text": "A token, session or credential is saved with AsyncStorage, which stores plain unencrypted text that other apps on a rooted or jailbroken device, device backups and anyone with the device files can read. Store tokens with expo-secure-store (SecureStore.setItemAsync) or react-native-keychain instead."
+       },
+       "id": "C.projects.vsg.rules.vsg-expo-token-in-asyncstorage",
+       "name": "C.projects.vsg.rules.vsg-expo-token-in-asyncstorage",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-312: Cleartext Storage of Sensitive Information",
+         "MEDIUM CONFIDENCE",
+         "OWASP-A04:2025 - Cryptographic Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-expo-token-in-asyncstorage"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "This \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()), reject the call when there is no user, and scope the write to that user."
+       },
+       "help": {
+        "markdown": "This \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()), reject the call when there is no user, and scope the write to that user.",
+        "text": "This \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()), reject the call when there is no user, and scope the write to that user."
+       },
+       "id": "C.projects.vsg.rules.vsg-nextjs-action-write-no-auth",
+       "name": "C.projects.vsg.rules.vsg-nextjs-action-write-no-auth",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-862: Missing Authorization",
+         "HIGH CONFIDENCE",
+         "OWASP-A01:2025 - Broken Access Control",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-nextjs-action-write-no-auth"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "This inline \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the call when there is no user."
+       },
+       "help": {
+        "markdown": "This inline \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the call when there is no user.",
+        "text": "This inline \"use server\" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments. Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the call when there is no user."
+       },
+       "id": "C.projects.vsg.rules.vsg-nextjs-inline-action-write-no-auth",
+       "name": "C.projects.vsg.rules.vsg-nextjs-inline-action-write-no-auth",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-862: Missing Authorization",
+         "HIGH CONFIDENCE",
+         "OWASP-A01:2025 - Broken Access Control",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-nextjs-inline-action-write-no-auth"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "This Next.js route handler writes data (Supabase or Prisma) but never checks who is calling it, so anyone who can reach the URL can change data. Check the session inside the handler before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the request when there is no user. Middleware alone is not a safe substitute because a route can be reached without it."
+       },
+       "help": {
+        "markdown": "This Next.js route handler writes data (Supabase or Prisma) but never checks who is calling it, so anyone who can reach the URL can change data. Check the session inside the handler before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the request when there is no user. Middleware alone is not a safe substitute because a route can be reached without it.",
+        "text": "This Next.js route handler writes data (Supabase or Prisma) but never checks who is calling it, so anyone who can reach the URL can change data. Check the session inside the handler before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()) and reject the request when there is no user. Middleware alone is not a safe substitute because a route can be reached without it."
+       },
+       "id": "C.projects.vsg.rules.vsg-nextjs-route-write-no-auth",
+       "name": "C.projects.vsg.rules.vsg-nextjs-route-write-no-auth",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-862: Missing Authorization",
+         "HIGH CONFIDENCE",
+         "OWASP-A01:2025 - Broken Access Control",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-nextjs-route-write-no-auth"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "pickle.load and pickle.loads run code embedded in the data they read. If the bytes or file can come from a user, the network, a shared drive or any source an attacker can influence, loading them gives the attacker code execution on your machine. Use a data-only format such as JSON, or sign the data with an HMAC and verify it before unpickling."
+       },
+       "help": {
+        "markdown": "pickle.load and pickle.loads run code embedded in the data they read. If the bytes or file can come from a user, the network, a shared drive or any source an attacker can influence, loading them gives the attacker code execution on your machine. Use a data-only format such as JSON, or sign the data with an HMAC and verify it before unpickling.",
+        "text": "pickle.load and pickle.loads run code embedded in the data they read. If the bytes or file can come from a user, the network, a shared drive or any source an attacker can influence, loading them gives the attacker code execution on your machine. Use a data-only format such as JSON, or sign the data with an HMAC and verify it before unpickling."
+       },
+       "id": "C.projects.vsg.rules.vsg-python-pickle-load",
+       "name": "C.projects.vsg.rules.vsg-python-pickle-load",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-502: Deserialization of Untrusted Data",
+         "HIGH CONFIDENCE",
+         "OWASP-A08:2025 - Software or Data Integrity Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-python-pickle-load"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "warning"
+       },
+       "fullDescription": {
+        "text": "TLS certificate verification is turned off for this requests call (verify=False). The connection is encrypted but not authenticated, so anyone on the network path can impersonate the server and read or change the traffic, including tokens and passwords. Remove verify=False. If the server uses a private certificate authority, pass verify=\"/path/to/ca-bundle.pem\" instead."
+       },
+       "help": {
+        "markdown": "TLS certificate verification is turned off for this requests call (verify=False). The connection is encrypted but not authenticated, so anyone on the network path can impersonate the server and read or change the traffic, including tokens and passwords. Remove verify=False. If the server uses a private certificate authority, pass verify=\"/path/to/ca-bundle.pem\" instead.",
+        "text": "TLS certificate verification is turned off for this requests call (verify=False). The connection is encrypted but not authenticated, so anyone on the network path can impersonate the server and read or change the traffic, including tokens and passwords. Remove verify=False. If the server uses a private certificate authority, pass verify=\"/path/to/ca-bundle.pem\" instead."
+       },
+       "id": "C.projects.vsg.rules.vsg-python-requests-verify-false",
+       "name": "C.projects.vsg.rules.vsg-python-requests-verify-false",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-295: Improper Certificate Validation",
+         "HIGH CONFIDENCE",
+         "OWASP-A07:2025 - Authentication Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-python-requests-verify-false"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "A subprocess call runs through the shell (shell=True) with a command that is built at run time. If any part of it comes from a user, a file, the network or an AI model, an attacker can append their own shell commands (command injection). Pass the command as a list of arguments without shell=True, for example subprocess.run([\"git\", \"clone\", url], check=True), and validate any value that must be part of a command."
+       },
+       "help": {
+        "markdown": "A subprocess call runs through the shell (shell=True) with a command that is built at run time. If any part of it comes from a user, a file, the network or an AI model, an attacker can append their own shell commands (command injection). Pass the command as a list of arguments without shell=True, for example subprocess.run([\"git\", \"clone\", url], check=True), and validate any value that must be part of a command.",
+        "text": "A subprocess call runs through the shell (shell=True) with a command that is built at run time. If any part of it comes from a user, a file, the network or an AI model, an attacker can append their own shell commands (command injection). Pass the command as a list of arguments without shell=True, for example subprocess.run([\"git\", \"clone\", url], check=True), and validate any value that must be part of a command."
+       },
+       "id": "C.projects.vsg.rules.vsg-python-subprocess-shell",
+       "name": "C.projects.vsg.rules.vsg-python-subprocess-shell",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+         "HIGH CONFIDENCE",
+         "OWASP-A05:2025 - Injection",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-python-subprocess-shell"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "A price or amount taken from the request (body, JSON, form data or query string) reaches a Stripe charge. The browser controls those values, so anyone can pay 1 cent for any product. Look the price up on the server from a product ID the client sends (your database or a Stripe Price ID you define), and never use a client-sent amount."
+       },
+       "help": {
+        "markdown": "A price or amount taken from the request (body, JSON, form data or query string) reaches a Stripe charge. The browser controls those values, so anyone can pay 1 cent for any product. Look the price up on the server from a product ID the client sends (your database or a Stripe Price ID you define), and never use a client-sent amount.",
+        "text": "A price or amount taken from the request (body, JSON, form data or query string) reaches a Stripe charge. The browser controls those values, so anyone can pay 1 cent for any product. Look the price up on the server from a product ID the client sends (your database or a Stripe Price ID you define), and never use a client-sent amount."
+       },
+       "id": "C.projects.vsg.rules.vsg-stripe-client-price",
+       "name": "C.projects.vsg.rules.vsg-stripe-client-price",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-602: Client-Side Enforcement of Server-Side Security",
+         "HIGH CONFIDENCE",
+         "OWASP-A06:2025 - Insecure Design",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-stripe-client-price"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "This Stripe webhook route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body with request.text(), verify it with stripe.webhooks.constructEvent(body, signature, webhookSecret), and return 400 when verification throws."
+       },
+       "help": {
+        "markdown": "This Stripe webhook route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body with request.text(), verify it with stripe.webhooks.constructEvent(body, signature, webhookSecret), and return 400 when verification throws.",
+        "text": "This Stripe webhook route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body with request.text(), verify it with stripe.webhooks.constructEvent(body, signature, webhookSecret), and return 400 when verification throws."
+       },
+       "id": "C.projects.vsg.rules.vsg-stripe-webhook-no-signature",
+       "name": "C.projects.vsg.rules.vsg-stripe-webhook-no-signature",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-345: Insufficient Verification of Data Authenticity",
+         "HIGH CONFIDENCE",
+         "OWASP-A08:2025 - Software or Data Integrity Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-stripe-webhook-no-signature"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "This Stripe webhook API route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body (disable the body parser), verify it with stripe.webhooks.constructEvent(rawBody, signature, webhookSecret), and return 400 when verification throws."
+       },
+       "help": {
+        "markdown": "This Stripe webhook API route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body (disable the body parser), verify it with stripe.webhooks.constructEvent(rawBody, signature, webhookSecret), and return 400 when verification throws.",
+        "text": "This Stripe webhook API route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake \"checkout.session.completed\" event to this URL and get paid features, refunds or account changes for free. Read the raw body (disable the body parser), verify it with stripe.webhooks.constructEvent(rawBody, signature, webhookSecret), and return 400 when verification throws."
+       },
+       "id": "C.projects.vsg.rules.vsg-stripe-webhook-pages-no-signature",
+       "name": "C.projects.vsg.rules.vsg-stripe-webhook-pages-no-signature",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-345: Insufficient Verification of Data Authenticity",
+         "HIGH CONFIDENCE",
+         "OWASP-A08:2025 - Software or Data Integrity Failures",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-stripe-webhook-pages-no-signature"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "A Supabase service-role key is referenced in a \"use client\" file. Client components are bundled and sent to every visitor, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Use the anon key in the browser and keep the service-role key in server-only code (route handlers, server actions, server components)."
+       },
+       "help": {
+        "markdown": "A Supabase service-role key is referenced in a \"use client\" file. Client components are bundled and sent to every visitor, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Use the anon key in the browser and keep the service-role key in server-only code (route handlers, server actions, server components).",
+        "text": "A Supabase service-role key is referenced in a \"use client\" file. Client components are bundled and sent to every visitor, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Use the anon key in the browser and keep the service-role key in server-only code (route handlers, server actions, server components)."
+       },
+       "id": "C.projects.vsg.rules.vsg-supabase-service-role-in-client",
+       "name": "C.projects.vsg.rules.vsg-supabase-service-role-in-client",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor",
+         "HIGH CONFIDENCE",
+         "OWASP-A01:2025 - Broken Access Control",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-supabase-service-role-in-client"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "level": "error"
+       },
+       "fullDescription": {
+        "text": "A Supabase service-role key is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Keep the service-role key in a server-only variable without a public prefix and use the anon key in client code."
+       },
+       "help": {
+        "markdown": "A Supabase service-role key is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Keep the service-role key in a server-only variable without a public prefix and use the anon key in client code.",
+        "text": "A Supabase service-role key is read from a public environment variable (NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_ and similar prefixes). Frameworks inline these variables into the browser or app bundle, and the service-role key bypasses Row Level Security, so anyone could read and write your whole database. Keep the service-role key in a server-only variable without a public prefix and use the anon key in client code."
+       },
+       "id": "C.projects.vsg.rules.vsg-supabase-service-role-public-env",
+       "name": "C.projects.vsg.rules.vsg-supabase-service-role-public-env",
+       "properties": {
+        "precision": "very-high",
+        "tags": [
+         "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor",
+         "HIGH CONFIDENCE",
+         "OWASP-A01:2025 - Broken Access Control",
+         "security"
+        ]
+       },
+       "shortDescription": {
+        "text": "Opengrep Finding: C.projects.vsg.rules.vsg-supabase-service-role-public-env"
+       }
+      }
+     ],
+     "semanticVersion": "1.30.0"
+    }
+   }
+  }
+ ],
+ "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json"
+}

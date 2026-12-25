@@ -1,0 +1,117 @@
+{
+  "check": "cors-credentials",
+  "rules": [
+    "cors-any-origin-with-credentials",
+    "cors-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Route handler echoes the Origin header with credentials",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "app/api/user/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Express cors() with origin true and credentials",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "server.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Supabase edge function helper allows any origin that ends with the bare domain",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "supabase/functions/_shared/cors.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "Hono cors with an unanchored regular expression",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "src/index.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "next.config allows the null origin together with credentials",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "next.config.js",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Wildcard without credentials, the usual Supabase edge function helper",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Exact allow-list in middleware, and an Express list of origins",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "A fixed origin, and reflection only during development",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "Origin function that compares exactly and rejects the rest",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "The allow-list comes from an environment variable VSG cannot read",
+      "expect": [
+        {
+          "ruleId": "cors-unverified",
+          "file": "server.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Credentials are switched on in middleware and the origin is echoed in a route",
+      "expect": [
+        {
+          "ruleId": "cors-unverified",
+          "file": "app/api/data/route.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Wildcard origin on a handler that reads a token from the Authorization header",
+      "expect": [
+        {
+          "ruleId": "cors-unverified",
+          "file": "app/api/tokens/route.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

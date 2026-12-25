@@ -1,0 +1,10 @@
+{
+  "name": "yara-runner",
+  "version": "node-22-bookworm-slim",
+  "license": "MIT (Node.js); Debian packages under their own licenses",
+  "homepage": "https://hub.docker.com/_/node",
+  "releaseUrl": "https://hub.docker.com/_/node",
+  "image": "node:22-bookworm-slim@sha256:1b3abbc0bf2421c8733f58c6fd7bbb961a960f37e05ed7369eccd1fbb0edcc84",
+  "purpose": "Linux container that runs YARA-X (and the ClamAV container test) on hosts without a safe native build. Run with --rm and read-only mounts.",
+  "timeoutSec": 1800
+}

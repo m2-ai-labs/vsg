@@ -1,0 +1,11 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "next": "^1.0.0",
+    "react": "^1.0.0",
+    "ai": "^1.0.0",
+    "@ai-sdk/react": "^1.0.0",
+    "marked": "^1.0.0"
+  }
+}

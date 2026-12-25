@@ -1,0 +1,90 @@
+{
+  "check": "ai-key-browser",
+  "rules": [
+    "ai-key-in-browser",
+    "ai-key-browser-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 3: fetch in browser code to api.openai.com that sets an Authorization header with a key from the environment.",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "src/features/assistant/Composer.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 1 and 2: client constructed in a module imported (2 levels) by a 'use client' file, key from the environment.",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "lib/ai/claude.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 3: request to generativelanguage.googleapis.com with a key= query value; 'React Native and Expo app code is browser code for this rule'.",
+      "expect": [
+        {
+          "ruleId": "ai-key-in-browser",
+          "file": "services/gemini.js",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe 3 and 'Where a client's key comes from': the visitor's own key (component state, input, localStorage) is safe, even with dangerouslyAllowBrowser.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe 1 (route handler, server-only file) and Safe 2 (browser code uses useChat and calls a relative URL).",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Safe 4 'A provider client pointed at a local model (baseURL on localhost, 127.0.0.1)'; it wins over dangerouslyAllowBrowser (Changed during build).",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 1 'A provider client constructed in a shared module with no server-only import ... when no browser file imports it today'.",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "lib/openai.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Where a key comes from: 'Anything VSG cannot trace (... a component prop ...): \"could not verify\"'.",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/widgets/Translator.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 3 / Changed during build: 'A baseURL that is not a provider or local address is Ambiguous 3 even with dangerouslyAllowBrowser: true'.",
+      "expect": [
+        {
+          "ruleId": "ai-key-browser-unverified",
+          "file": "src/api-client.js",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

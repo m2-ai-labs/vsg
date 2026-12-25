@@ -1,0 +1,8 @@
+{
+  "name": "fixture-malicious",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "plain-crypto-js": "4.2.1"
+  }
+}

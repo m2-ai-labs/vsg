@@ -1,0 +1,13 @@
+{
+  "name": "help-center",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "@vitejs/plugin-vue": "^5.2.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "fixture-wrappers",
+  "private": true,
+  "dependencies": {
+    "next": "16.0.0",
+    "react": "19.0.0",
+    "@supabase/ssr": "0.6.0",
+    "resend": "4.0.0"
+  }
+}

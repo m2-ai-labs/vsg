@@ -1,0 +1,233 @@
+{
+  "check": "unsafe-html",
+  "rules": [
+    "unsafe-html-sink",
+    "unsafe-html-unverified",
+    "angular-sanitizer-bypass"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "the search term from the address bar is put into the page as HTML",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "app/search/page.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "a message from another window is written with innerHTML",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "src/widget.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "a Vue page renders an address-bar value with v-html",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "src/Welcome.vue",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "a Svelte page renders a search parameter with {@html}",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "src/routes/+page.svelte",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "Angular protection is switched off for an address-bar value",
+      "expect": [
+        {
+          "ruleId": "angular-sanitizer-bypass",
+          "file": "src/app/notice.component.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-6": {
+      "kind": "vulnerable",
+      "note": "a helper in lib wraps the search term in markup without escaping it",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "app/find/page.jsx",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "JSON-LD, a theme script built from constants and sanitized database text",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "markdown files shipped with the project and react-markdown without raw HTML",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Vue with sanitize-html, a translation string and a fixed DOM snippet",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "redirects checked before use, CMS content fetched with the CMS client and highlighted code",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "a component renders whatever HTML it is given",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "src/RichText.jsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "database text goes through a formatter VSG cannot read",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "app/review/page.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "a Svelte component renders a prop as HTML",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "src/lib/Card.svelte",
+          "unverified": true
+        }
+      ]
+    },
+    "vulnerable-7": {
+      "kind": "vulnerable",
+      "note": "an address-bar value goes into a JSON-LD block that \"</script>\" can end",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "app/s/page.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-8": {
+      "kind": "vulnerable",
+      "note": "markdown-it with raw HTML switched on renders an address-bar value",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "app/d/page.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-9": {
+      "kind": "vulnerable",
+      "note": "only \"<\" is escaped and the value lands in a quoted attribute",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "src/tag.js",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-5": {
+      "kind": "safe",
+      "note": "markdown-it defaults, a full enough escaper and a link tested on its path",
+      "expect": []
+    },
+    "ambiguous-4": {
+      "kind": "ambiguous",
+      "note": "a JSON-LD component cannot tell where its data comes from",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "components/JsonLd.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-5": {
+      "kind": "ambiguous",
+      "note": "remark-html with no sanitize option",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "app/h/page.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-6": {
+      "kind": "ambiguous",
+      "note": "only \"<\" is escaped and nothing says where the text lands",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "src/row.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-7": {
+      "kind": "ambiguous",
+      "note": "the page stops for unknown slugs before the route value goes into JSON-LD",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "app/blog/[slug]/page.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-8": {
+      "kind": "ambiguous",
+      "note": "only the slugs listed at build time are served",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "app/blog/[slug]/page.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "vulnerable-10": {
+      "kind": "vulnerable",
+      "note": "any slug is rendered into JSON-LD without escaping",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-sink",
+          "file": "app/blog/[slug]/page.tsx",
+          "unverified": false
+        }
+      ]
+    }
+  }
+}

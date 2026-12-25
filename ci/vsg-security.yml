@@ -1,0 +1,169 @@
+# Vibe Security Gate: CI template (copy to .github/workflows/vsg-security.yml in a product repository).
+#
+# What it does
+#   pull_request, push to the default branch: vsg scan --extended (never runs repository code).
+#   weekly schedule, workflow_dispatch:       vsg deep --extended, then vsg url --extended for each origin listed under "urls" in
+#                                             vsg.config.json.
+# --extended adds the checks that use the scanners "vsg setup" downloads. They send package names and versions to public package
+# services, and the weekly job asks a key's provider whether a found key still works (add --no-validate to stop that).
+#
+# BEFORE YOU USE IT, fill in the two values under "env" below.
+#   VSG_REPOSITORY: the GitHub repository that holds vsg, as owner/name.
+#   VSG_REF:        the full 40-character commit SHA of vsg to run. Update it deliberately; never use a branch or tag.
+# There is nothing else to set up. The vsg repository is public, so this file needs no secret and no environment, and no secret of yours is
+# passed to any step. Both checkouts use the read-only token GitHub gives every run.
+#
+# Repository posture (branch protection, secret scanning, default Actions token permissions) is NOT checked in CI. The workflow's own
+# GITHUB_TOKEN cannot hold the Administration: read permission those settings need, so passing it would only produce "could not check"
+# notes. Run `vsg scan --extended` locally with GH_TOKEN set (for example GH_TOKEN=$(gh auth token), or a fine-grained token with Administration: read)
+# to check posture.
+#
+# The scheduled deep job is INCOMPLETE (exit code 2, job fails) unless the agent-review check can be satisfied. vsg does not call an
+# LLM, so in CI that check never runs. To let the scheduled job reach PASS, record the decision in the product's vsg.config.json:
+#   "requiredChecks": { "remove": [ { "check": "agent-review", "reason": "Reviewed by a coding agent before release, not in CI" } ] }
+# Agent review stays a pre-release step outside CI. Removing it here is shown in every report.
+#
+# The default branch below is "main". Change the push filter if the product uses another name.
+name: vsg-security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1' # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VSG_REPOSITORY: m2-ai-labs/vsg
+  VSG_REF: '0000000000000000000000000000000000000000' # TODO: replace with the full commit SHA of vsg to run
+
+jobs:
+  scan:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VSG_TOOLS_DIR: ${{ github.workspace }}/.vsg-tools
+    steps:
+      - name: Check out the product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out vsg at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.VSG_REPOSITORY }}
+          ref: ${{ env.VSG_REF }}
+          path: vsg-tool
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      - name: Install the one package vsg needs
+        run: npm ci --omit=dev --ignore-scripts
+        working-directory: vsg-tool
+      - name: Cache scanner tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vsg-tools
+          key: vsg-tools-${{ runner.os }}-${{ hashFiles('vsg-tool/tools/registry/**') }}
+      - name: Install the pinned scanners
+        run: node vsg-tool/bin/vsg.mjs setup
+      - name: Scan
+        env:
+          BASE_REF: ${{ github.base_ref }} # set on pull_request only; passed through env, never expanded inside the script
+        run: |
+          # On a pull request, compare with the pull request's base branch (fetch-depth 0 above brought origin/<branch>). On a push there is no
+          # base_ref: vsg falls back to the merge-base with origin/main or origin/master.
+          args=()
+          if [ -n "$BASE_REF" ]; then args=(--base "origin/$BASE_REF"); fi
+          node vsg-tool/bin/vsg.mjs scan product "${args[@]}" --extended
+      - name: Add the report to the job summary
+        if: always()
+        run: |
+          if [ -f product/.vsg/report.md ]; then cat product/.vsg/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: vsg-scan
+          path: product/.vsg/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  deep:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      VSG_TOOLS_DIR: ${{ github.workspace }}/.vsg-tools
+    steps:
+      - name: Check out the product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out vsg at the pinned commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.VSG_REPOSITORY }}
+          ref: ${{ env.VSG_REF }}
+          path: vsg-tool
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+      - name: Install the one package vsg needs
+        run: npm ci --omit=dev --ignore-scripts
+        working-directory: vsg-tool
+      - name: Cache scanner tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vsg-tools
+          key: vsg-tools-${{ runner.os }}-${{ hashFiles('vsg-tool/tools/registry/**') }}
+      - name: Install ClamAV and refresh its signatures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+      - name: Install the pinned scanners
+        run: node vsg-tool/bin/vsg.mjs setup
+      - name: Deep audit, then passive live checks for the urls in vsg.config.json
+        run: |
+          set +e
+          vsg() { node "$GITHUB_WORKSPACE/vsg-tool/bin/vsg.mjs" "$@"; }
+          worst=0
+          note() { if [ "$1" -gt "$worst" ]; then worst="$1"; fi; }
+          vsg deep product --extended # no --base: the merge-base with origin/main or origin/master (the default branch), from the full history above
+          note $?
+          urls=$(node -e 'try { for (const u of JSON.parse(require("fs").readFileSync("product/vsg.config.json", "utf8")).urls ?? []) console.log(u); } catch {}')
+          i=0
+          while IFS= read -r u <&3; do
+            if [ -z "$u" ]; then continue; fi
+            i=$((i + 1))
+            vsg url "$u" --repo product --out "product/.vsg/url/$i" --extended
+            note $?
+          done 3<<< "$urls"
+          exit "$worst"
+      - name: Add the reports to the job summary
+        if: always()
+        run: |
+          for f in product/.vsg/report.md product/.vsg/url/*/report.md; do
+            if [ -f "$f" ]; then printf '\n## %s\n\n' "$f" >> "$GITHUB_STEP_SUMMARY"; cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: vsg-deep
+          path: product/.vsg/
+          include-hidden-files: true
+          if-no-files-found: ignore

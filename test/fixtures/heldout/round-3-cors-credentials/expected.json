@@ -1,0 +1,90 @@
+{
+  "check": "cors-credentials",
+  "rules": [
+    "cors-any-origin-with-credentials",
+    "cors-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 1: Allow-Origin set from the request's Origin header with no allow-list check, with Allow-Credentials true in the same middleware.",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "src/middleware/crossOrigin.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 2: @fastify/cors with a regular expression not anchored at both ends (/acme\\.io$/ does not start at an escaped dot), credentials true.",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "src/plugins/cors.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 3: startsWith('https://app.acme.io') guarding a reflected origin with credentials.",
+      "expect": [
+        {
+          "ruleId": "cors-any-origin-with-credentials",
+          "file": "app/api/session/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe 2 'reflected origin checked against an exact allow-list ... or a fully anchored pattern with escaped dots'.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe 1 'Access-Control-Allow-Origin: * without credentials'.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Safe 4 'Reflection with credentials on a development-only branch' and Safe 3 'A fixed single origin'.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Changed during build: 'A list split or parsed from an environment variable is \"could not verify\"'; credentials on.",
+      "expect": [
+        {
+          "ruleId": "cors-unverified",
+          "file": "src/server.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 1 'An origin function ... built from an environment variable that VSG cannot read, with credentials on'.",
+      "expect": [
+        {
+          "ruleId": "cors-unverified",
+          "file": "src/index.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 3 'A wildcard origin with a token read from the Authorization header'; the handler sending * reads the header itself (Changed during build).",
+      "expect": [
+        {
+          "ruleId": "cors-unverified",
+          "file": "app/api/usage/route.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

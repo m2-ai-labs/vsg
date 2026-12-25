@@ -1,0 +1,100 @@
+{
+  "check": "stripe-client-price",
+  "rules": [
+    "stripe-client-price",
+    "stripe-client-price-unverified"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 1; server action FormData through parseFloat and arithmetic into a helper in another file. The customer sets what they pay for the invoice.",
+      "expect": [
+        {
+          "ruleId": "stripe-client-price",
+          "file": "lib/payments.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 2, 3 (Express). One route forwards the browser's line_items whole, the other accepts any price id.",
+      "expect": [
+        {
+          "ruleId": "stripe-client-price",
+          "file": "src/routes/checkout.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-client-price",
+          "file": "src/routes/checkout.js",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-3": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 1, Ambiguous 1 note (local helper that sums request prices is vulnerable); edge function. The browser supplies every item price.",
+      "expect": [
+        {
+          "ruleId": "stripe-client-price",
+          "file": "supabase/functions/create-payment/index.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-4": {
+      "kind": "safe",
+      "note": "Items: Safe 2 (Set membership through a helper, zod enum, switch assigning constants).",
+      "expect": []
+    },
+    "variant-5": {
+      "kind": "safe",
+      "note": "Items: Safe 1, 3, 5. Database price through a local helper with a quantity name, a server-side plan map, and a clamped multiplier.",
+      "expect": []
+    },
+    "variant-6": {
+      "kind": "safe",
+      "note": "Items: Safe 4 (transfer amount from a verified event), Safe 1 (price retrieved from Stripe).",
+      "expect": []
+    },
+    "variant-7": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 1. The amount is the return of a package function fed with request data.",
+      "expect": [
+        {
+          "ruleId": "stripe-client-price-unverified",
+          "file": "pages/api/quote-checkout.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-8": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 2. The price is fixed but the quantity from the request has no bounds check.",
+      "expect": [
+        {
+          "ruleId": "stripe-client-price-unverified",
+          "file": "app/tickets/actions.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-9": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 3 (request object spread into the call), Ambiguous 4 (price id tested by a database lookup).",
+      "expect": [
+        {
+          "ruleId": "stripe-client-price-unverified",
+          "file": "app/api/checkout/route.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "stripe-client-price-unverified",
+          "file": "app/api/upgrade/route.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

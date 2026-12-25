@@ -1,0 +1,12 @@
+{
+  "check": "cookie-httponly",
+  "rules": ["cookie-httponly", "cookie-httponly-unverified"],
+  "cases": {
+    "vulnerable-1": { "kind": "vulnerable", "note": "A server action stores the session with no options", "expect": [{ "ruleId": "cookie-httponly", "file": "app/actions.ts", "unverified": false }] },
+    "vulnerable-2": { "kind": "vulnerable", "note": "A login route turns httpOnly off", "expect": [{ "ruleId": "cookie-httponly", "file": "app/api/login/route.ts", "unverified": false }] },
+    "safe-1": { "kind": "safe", "note": "httpOnly is on", "expect": [] },
+    "safe-2": { "kind": "safe", "note": "A theme cookie, signing out, and a Map that only looks similar", "expect": [] },
+    "ambiguous-1": { "kind": "ambiguous", "note": "The options are imported", "expect": [{ "ruleId": "cookie-httponly-unverified", "file": "app/api/login/route.ts", "unverified": true }] },
+    "ambiguous-2": { "kind": "ambiguous", "note": "The options are spread from somewhere else", "expect": [{ "ruleId": "cookie-httponly-unverified", "file": "app/actions.ts", "unverified": true }] }
+  }
+}

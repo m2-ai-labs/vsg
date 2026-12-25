@@ -1,0 +1,122 @@
+{
+  "check": "ai-output-html",
+  "rules": [
+    "ai-output-raw-html",
+    "ai-output-html-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "chat replies are turned from markdown into HTML with no cleaning",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "app/chat/page.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "text from the own generate endpoint is kept in state and rendered as HTML",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "src/Generator.jsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "react-markdown with rehype-raw renders a reply passed down as a prop",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "components/ChatMessage.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "a provider reply is assigned to innerHTML",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "src/ask.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "a Vue chat renders replies through a project helper that only converts markdown",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "src/Chat.vue",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "replies shown as text or with react-markdown without raw HTML",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "replies are cleaned before they become HTML",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "a highlighter that escapes its input and a helper that cleans its output",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "raw HTML in an AI project that has nothing to do with model output",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "replies go through a helper VSG cannot read as a cleaner",
+      "expect": [
+        {
+          "ruleId": "ai-output-html-unverified",
+          "file": "src/Chat.jsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "a chat page renders HTML that comes from a shared store",
+      "expect": [
+        {
+          "ruleId": "ai-output-html-unverified",
+          "file": "src/Chat.jsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "a completion page writes a value from React context as HTML",
+      "expect": [
+        {
+          "ruleId": "ai-output-html-unverified",
+          "file": "src/Writer.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "safe-5": {
+      "kind": "safe",
+      "note": "micromark with its default settings escapes raw HTML",
+      "expect": []
+    }
+  }
+}

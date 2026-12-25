@@ -1,0 +1,14 @@
+{
+  "name": "osv-scanner",
+  "version": "2.6.0",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/google/osv-scanner",
+  "releaseUrl": "https://github.com/google/osv-scanner/releases/tag/v2.6.0",
+  "checksumsUrl": "https://github.com/google/osv-scanner/releases/download/v2.6.0/osv-scanner_SHA256SUMS",
+  "platforms": {
+    "win32-x64": { "url": "https://github.com/google/osv-scanner/releases/download/v2.6.0/osv-scanner_windows_amd64.exe", "sha256": "e0ed7644118b717b028c249ee9d3515024e55e8510747ca08906eb96765354d6", "archive": "none", "bin": "osv-scanner.exe" },
+    "linux-x64": { "url": "https://github.com/google/osv-scanner/releases/download/v2.6.0/osv-scanner_linux_amd64", "sha256": "ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108", "archive": "none", "bin": "osv-scanner" }
+  },
+  "verify": { "args": ["--version"], "expect": "2.6.0" },
+  "timeoutSec": 300
+}

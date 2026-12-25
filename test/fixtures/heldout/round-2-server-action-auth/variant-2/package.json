@@ -1,0 +1,10 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "next": "latest",
+    "react": "latest",
+    "@supabase/ssr": "latest",
+    "@supabase/supabase-js": "latest"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "check": "server-action-auth",
+  "rules": [
+    "nextjs-action-write-no-auth",
+    "nextjs-action-auth-unverified"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 4, 5; arrow export, barrel, helpers two files away. Anyone can POST any project id to archiveProject; the only 'check' loads a user row by a caller-supplied id. listProjects is a read.",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "src/app/(dashboard)/projects/actions.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "vulnerable",
+      "note": "Items: inline actions, Vulnerable 2 (getUser result discarded), 3 (write before check). Both inline actions can be invoked by a signed-out caller and change rows.",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/settings/page.tsx",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/settings/page.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-3": {
+      "kind": "vulnerable",
+      "note": "Items: action built by a wrapper, Vulnerable 6. The local wrapper only validates input, so anyone can delete any post.",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "actions/posts.js",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-4": {
+      "kind": "safe",
+      "note": "Items: Safe 1, 4; throwing helper (jwtVerify) through @/ alias, a checking local wrapper and a ternary-free tested auth().",
+      "expect": []
+    },
+    "variant-5": {
+      "kind": "safe",
+      "note": "Items: Safe 5, 6. Sign-up with a profile insert keyed to the new user id, password reset, and a single waitlist insert.",
+      "expect": []
+    },
+    "variant-6": {
+      "kind": "safe",
+      "note": "Items: Safe 1, 2, 3; better-auth session check, a read-only action, an unexported writer nobody exported calls, and a server-only module without the directive.",
+      "expect": []
+    },
+    "variant-7": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 1. The check throws inside a try whose catch only logs, so it does not stop every path.",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/comments/actions.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-8": {
+      "kind": "vulnerable",
+      "note": "Written as Ambiguous 5 by the held-out author; ruled vulnerable by the maintainers: the cookie is only tested for presence and never looked up, so any visitor who sets a cookie named sid can empty any cart. Items: Ambiguous 5. A session cookie is read and only tested for presence; how it is verified is not visible.",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/cart/actions.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-9": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 4 (wrapper from a missing package), Ambiguous 7 (rpc named get_*). Neither the wrapper's check nor the rpc's effect can be judged.",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/team/actions.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/team/stats-actions.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

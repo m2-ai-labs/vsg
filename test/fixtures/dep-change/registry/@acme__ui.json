@@ -1,0 +1,43 @@
+{
+  "name": "@acme/ui",
+  "dist-tags": {
+    "latest": "1.1.0"
+  },
+  "time": {
+    "created": "@ago:600d",
+    "1.0.0": "@ago:100d",
+    "1.1.0": "@ago:20d"
+  },
+  "versions": {
+    "1.0.0": {
+      "name": "@acme/ui",
+      "version": "1.0.0",
+      "_npmUser": {
+        "name": "acme-ci"
+      },
+      "dist": {
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@acme/ui@1.0.0",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      }
+    },
+    "1.1.0": {
+      "name": "@acme/ui",
+      "version": "1.1.0",
+      "_npmUser": {
+        "name": "acme-ci"
+      },
+      "dist": {
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@acme/ui@1.1.0",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      }
+    }
+  }
+}

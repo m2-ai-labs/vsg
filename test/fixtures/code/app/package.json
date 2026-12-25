@@ -1,0 +1,12 @@
+{
+  "name": "code-fixture-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Planted code issues and safe variants for the vsg code check. Not a real app.",
+  "dependencies": {
+    "@supabase/supabase-js": "2.45.0",
+    "next": "15.0.0",
+    "react": "19.0.0",
+    "stripe": "17.0.0"
+  }
+}

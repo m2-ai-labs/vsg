@@ -1,0 +1,28 @@
+{
+  "check": "xml-entities",
+  "rules": ["xml-external-entities", "xml-entities-unverified"],
+  "cases": {
+    "vulnerable-1": { "kind": "vulnerable", "note": "libxmljs2 with noent on the request body", "expect": [
+      { "ruleId": "xml-external-entities", "file": "app/api/import/route.ts", "unverified": false } ] },
+    "vulnerable-2": { "kind": "vulnerable", "note": "libxmljs with dtdload from a variable in the same file, and dtdvalid", "expect": [
+      { "ruleId": "xml-external-entities", "file": "server.js", "unverified": false },
+      { "ruleId": "xml-external-entities", "file": "server.js", "unverified": false } ] },
+    "vulnerable-3": { "kind": "vulnerable", "note": "node-expat and sax handlers that load what the entity names", "expect": [
+      { "ruleId": "xml-external-entities", "file": "lib/expat.js", "unverified": false },
+      { "ruleId": "xml-external-entities", "file": "lib/sax.js", "unverified": false } ] },
+    "vulnerable-4": { "kind": "vulnerable", "note": "request-supplied XSLT stylesheet, and a value processor that reads SYSTEM paths", "expect": [
+      { "ruleId": "xml-external-entities", "file": "pages/api/transform.ts", "unverified": false },
+      { "ruleId": "xml-external-entities", "file": "lib/parse.ts", "unverified": false } ] },
+    "safe-1": { "kind": "safe", "note": "libxmljs2 defaults and noent false", "expect": [] },
+    "safe-2": { "kind": "safe", "note": "xml2js, fast-xml-parser and @xmldom/xmldom with harmless options", "expect": [] },
+    "safe-3": { "kind": "safe", "note": "constant strings and files of the project, even with risky options", "expect": [] },
+    "safe-4": { "kind": "safe", "note": "sax and expat handlers that load nothing named by an entity", "expect": [] },
+    "ambiguous-1": { "kind": "ambiguous", "note": "parser options imported from another file", "expect": [
+      { "ruleId": "xml-entities-unverified", "file": "lib/xml.ts", "unverified": true } ] },
+    "ambiguous-2": { "kind": "ambiguous", "note": "the old xmldom package parsing request input", "expect": [
+      { "ruleId": "xml-entities-unverified", "file": "app/api/saml/route.ts", "unverified": true } ] },
+    "ambiguous-3": { "kind": "ambiguous", "note": "stylesheet and noent come from parameters", "expect": [
+      { "ruleId": "xml-entities-unverified", "file": "lib/render.js", "unverified": true },
+      { "ruleId": "xml-entities-unverified", "file": "lib/render.js", "unverified": true } ] }
+  }
+}

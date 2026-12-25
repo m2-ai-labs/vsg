@@ -1,0 +1,11 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "hono": "4.6.0"
+  },
+  "devDependencies": {
+    "wrangler": "3.80.0"
+  }
+}

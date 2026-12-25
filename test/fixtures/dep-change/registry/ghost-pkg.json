@@ -1,0 +1,20 @@
+{
+  "name": "ghost-pkg",
+  "dist-tags": {
+    "latest": "1.0.0"
+  },
+  "time": {
+    "created": "@ago:400d",
+    "1.0.0": "@ago:300d",
+    "1.0.1": "@ago:10d"
+  },
+  "versions": {
+    "1.0.0": {
+      "name": "ghost-pkg",
+      "version": "1.0.0",
+      "_npmUser": {
+        "name": "owner"
+      }
+    }
+  }
+}

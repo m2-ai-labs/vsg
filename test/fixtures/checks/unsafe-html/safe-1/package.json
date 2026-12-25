@@ -1,0 +1,10 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "next": "^1.0.0",
+    "react": "^1.0.0",
+    "isomorphic-dompurify": "^1.0.0",
+    "@prisma/client": "^1.0.0"
+  }
+}

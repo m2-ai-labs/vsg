@@ -1,0 +1,6 @@
+{
+  "name": "web",
+  "dependencies": {
+    "ember-forms": "1.2.0"
+  }
+}

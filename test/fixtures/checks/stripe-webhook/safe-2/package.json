@@ -1,0 +1,5 @@
+{
+  "name": "fixture-safe-2",
+  "private": true,
+  "dependencies": { "next": "16.0.0", "stripe": "18.0.0", "micro": "10.0.0" }
+}

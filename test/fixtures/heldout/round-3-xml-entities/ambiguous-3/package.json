@@ -1,0 +1,9 @@
+{
+  "name": "statement-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "xslt-processor": "^3.2.3",
+    "pg": "^8.13.0"
+  }
+}

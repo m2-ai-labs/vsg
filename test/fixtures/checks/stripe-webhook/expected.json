@@ -1,0 +1,211 @@
+{
+  "check": "stripe-webhook",
+  "rules": [
+    "stripe-webhook-no-signature",
+    "stripe-webhook-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "App Router POST trusts request.json() and grants access with no signature check",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/stripe/webhook/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Pages handler reads the raw body and header but only JSON.parses the body",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "pages/api/webhooks/stripe.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "A local helper builds the event from the body without verifying",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "src/app/api/billing/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "constructEvent in the route, 400 on failure",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Pages handler verifies through a helper imported with the @/ alias",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "A checkout session route and another provider's webhook",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "vulnerable",
+      "note": "An else branch parses the body when the secret or header is missing Changed by the final review: a signature check the environment or request can skip fails open and blocks.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/stripe/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Body and signature go to a package function VSG cannot read",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-unverified",
+          "file": "pages/api/stripe-webhook.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "vulnerable",
+      "note": "A catch block falls back to the unverified body, so a forged request is handled. Was ambiguous before the swallowed-check rule (folder name kept)",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/stripe/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "Verification that does not protect: swallowed by catch, catch fallback, never called, header read only; handler exported under another name",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/swallowed/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/fallback/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/never-called/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/header-only/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/header-compare/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/renamed/route.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "Helper-only handling, destructured event, Pages handler, Supabase edge function, Hono catch-all route",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/helper/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/destructured/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "pages/api/stripe-hook.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "supabase/functions/stripe-webhook/index.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/[[...route]]/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-6": {
+      "kind": "vulnerable",
+      "note": "Express handler with express.json() and no verification",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "server.js",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "Verification two imports away, tsconfig path alias, class instance, destructured webhooks, fetch-back by event id, a status route",
+      "expect": []
+    },
+    "safe-5": {
+      "kind": "safe",
+      "note": "Express with express.raw() and an edge function with constructEventAsync",
+      "expect": []
+    },
+    "ambiguous-4": {
+      "kind": "vulnerable",
+      "note": "Verification only when the secret is configured Changed by the final review: a signature check the environment or request can skip fails open and blocks.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/stripe/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "ambiguous-5": {
+      "kind": "ambiguous",
+      "note": "constructEvent on a body that express.json() already parsed",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-unverified",
+          "file": "server.js",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-6": {
+      "kind": "ambiguous",
+      "note": "Trusts the unsigned event type, then fetches the session from Stripe",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-unverified",
+          "file": "app/api/stripe/route.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

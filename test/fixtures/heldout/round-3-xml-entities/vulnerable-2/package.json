@@ -1,0 +1,9 @@
+{
+  "name": "asset-manifest",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "express": "^4.19.2",
+    "node-expat": "^2.4.1"
+  }
+}

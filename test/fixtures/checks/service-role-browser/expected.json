@@ -1,0 +1,122 @@
+{
+  "check": "service-role-browser",
+  "rules": [
+    "supabase-service-role-in-browser",
+    "supabase-service-role-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "App Router: a 'use client' page creates the service-role client itself",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "app/admin/page.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "src layout: 'use client' component, hook, then lib module three imports away through the @/ alias",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "src/lib/supabase.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vite app: import.meta.env service key, createClient renamed on import, no \"use client\" anywhere",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "src/lib/supabaseClient.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "Expo app: @supabase/supabase-js with the service key read through expo-constants",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "lib/supabase.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "Pages Router: a page with hooks imports the admin client and uses it in an effect",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-in-browser",
+          "file": "lib/admin.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Admin client used only by a route handler, a server action, a server component and a script",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Browser code uses the anon or publishable key only, including @supabase/ssr",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Browser code imports only types from the admin module, with and without the type keyword",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "Express and Vite in one package: the service key is in the server entry and in a helper only the server imports",
+      "expect": []
+    },
+    "safe-5": {
+      "kind": "safe",
+      "note": "Pages Router: the admin client is used only inside getServerSideProps of a page that has hooks",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "One shared module exports both the anon and the service-role client; only a route imports it today",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-unverified",
+          "file": "lib/supabase.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "A file that cannot be parsed imports the admin module",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-unverified",
+          "file": "lib/admin.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "The service-role client is behind a typeof window test in a module a client component imports",
+      "expect": [
+        {
+          "ruleId": "supabase-service-role-unverified",
+          "file": "lib/db.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

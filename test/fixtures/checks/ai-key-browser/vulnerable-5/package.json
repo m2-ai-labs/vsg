@@ -1,0 +1,12 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "dependencies": {
+    "react": "1.0.0",
+    "react-dom": "1.0.0",
+    "vite": "1.0.0",
+    "openai": "1.0.0",
+    "zustand": "1.0.0",
+    "idb-keyval": "1.0.0"
+  }
+}

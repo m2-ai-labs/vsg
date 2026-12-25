@@ -1,0 +1,15 @@
+{
+  "info": {
+    "name": "steadylib",
+    "version": "3.1.0",
+    "requires_dist": [
+      "six"
+    ]
+  },
+  "urls": [
+    {
+      "upload_time_iso_8601": "@ago:300d",
+      "yanked": false
+    }
+  ]
+}

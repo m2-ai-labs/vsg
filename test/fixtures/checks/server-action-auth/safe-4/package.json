@@ -1,0 +1,11 @@
+{
+  "name": "fixture-public-actions",
+  "private": true,
+  "dependencies": {
+    "next": "16.0.0",
+    "react": "19.0.0",
+    "@prisma/client": "6.0.0",
+    "@supabase/ssr": "0.6.0",
+    "next-safe-action": "7.0.0"
+  }
+}

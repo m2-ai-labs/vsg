@@ -1,0 +1,10 @@
+name = "orders-api"
+main = "src/index.js"
+compatibility_date = "2026-01-10"
+
+[vars]
+APP_ENV = "dev"
+
+[env.production.vars]
+APP_ENV = "production"
+DB_CONNECTION = "postgres://orders_app:Vq7mZr4Lt9Kp2Xw@db.acme-internal.io:5432/orders"

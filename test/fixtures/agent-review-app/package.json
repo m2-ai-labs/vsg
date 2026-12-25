@@ -1,0 +1,17 @@
+{
+  "name": "agent-review-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Development fixture for the vsg agent review loop. Handlers are plain functions so node --test can call them directly.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "next": "14.2.5",
+    "react": "18.3.1",
+    "stripe": "16.2.0",
+    "openai": "4.52.0",
+    "@supabase/supabase-js": "2.45.0"
+  }
+}

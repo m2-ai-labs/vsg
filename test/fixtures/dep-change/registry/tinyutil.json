@@ -1,0 +1,58 @@
+{
+  "name": "tinyutil",
+  "dist-tags": {
+    "latest": "2.4.0"
+  },
+  "time": {
+    "created": "@ago:900d",
+    "modified": "@ago:40d",
+    "2.3.0": "@ago:90d",
+    "2.4.0": "@ago:40d"
+  },
+  "versions": {
+    "2.3.0": {
+      "name": "tinyutil",
+      "version": "2.3.0",
+      "scripts": {
+        "test": "node --test"
+      },
+      "dependencies": {
+        "kleur": "^4.0.0"
+      },
+      "_npmUser": {
+        "name": "GitHub Actions",
+        "email": "npm-oidc-no-reply@github.com"
+      },
+      "dist": {
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/tinyutil@2.3.0",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      }
+    },
+    "2.4.0": {
+      "name": "tinyutil",
+      "version": "2.4.0",
+      "scripts": {
+        "test": "node --test"
+      },
+      "dependencies": {
+        "kleur": "^4.1.0"
+      },
+      "_npmUser": {
+        "name": "GitHub Actions",
+        "email": "npm-oidc-no-reply@github.com"
+      },
+      "dist": {
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/tinyutil@2.4.0",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      }
+    }
+  }
+}

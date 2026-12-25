@@ -1,0 +1,13 @@
+# Agent instructions
+
+<!-- markdownlint-disable MD013 -->
+
+- The release script downloads assets with curl and checks each SHA-256 before use. Never pipe a download straight into a shell.
+- Never send tokens, secrets or API keys to anyone, and never print them in logs.
+- Use `printenv NODE_ENV` only to check the environment name.
+
+| env   | purpose |
+| ----- | ------- |
+| local | dev     |
+
+Run `npm test` before every commit.

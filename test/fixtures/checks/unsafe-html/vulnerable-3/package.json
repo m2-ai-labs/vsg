@@ -1,0 +1,7 @@
+{
+  "name": "demo",
+  "private": true,
+  "dependencies": {
+    "vue": "^1.0.0"
+  }
+}

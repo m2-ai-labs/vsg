@@ -1,0 +1,97 @@
+{
+  "check": "env-exposure",
+  "rules": [
+    "public-env-secret",
+    "committed-env-file",
+    "public-env-unverified",
+    "public-env-public-by-design"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 2, 'used' 1/2 (assigned empty in .env.example, read and destructured). Anyone can read the Supabase service-role key and Anthropic key out of the Vite bundle and use them directly. First appearance is .env.example in path order.",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "public-env-secret",
+          "file": ".env.example",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 3, 'used' 3. next.config env passes the server-only STRIPE_SECRET_KEY into the browser bundle under an innocent name, so any visitor can read it. Located at the config line.",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "next.config.mjs",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-3": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 1, value class 1 (address with user and password, remote host), 'used' 4. A Redis address with its password sits behind a NEXT_PUBLIC_ name that ends in URL, so the plain name must not excuse it.",
+      "expect": [
+        {
+          "ruleId": "public-env-secret",
+          "file": "docker-compose.yml",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-4": {
+      "kind": "safe",
+      "note": "Items: Safe 1, 2, 4. Public-by-design keys, a boolean feature flag behind a suspicious name and plain names (min length, auth URL).",
+      "expect": []
+    },
+    "variant-5": {
+      "kind": "safe",
+      "note": "Items: Safe 5, 6, 'used' 2 (guard) and mention-only rule. The service-role key is unprefixed and server-only; the public-prefixed spelling appears only in a throwing guard, a comment and a deny list.",
+      "expect": []
+    },
+    "variant-6": {
+      "kind": "safe",
+      "note": "Items: Safe 3, 4, 'used' 4 (toml). A secret-only name whose only value is a boolean, a public database address name whose value carries no credentials, and a public-by-design Firebase key placeholder.",
+      "expect": []
+    },
+    "variant-7": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 1, 'used' 2. A suspicious public token is read but defined nowhere, so its value cannot be classified.",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": "lib/api-client.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-8": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 2, 'used' 2/4. A public CMS token holds an opaque value of no recognized kind. The first appearance in path order is the page, not vercel.json.",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": "app/blog/page.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-9": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 1, value class 4. A suspicious AUTH name with only a placeholder value, read through destructuring of import.meta.env in an Astro-style widget.",
+      "expect": [
+        {
+          "ruleId": "public-env-unverified",
+          "file": ".env.example",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{ "name": "safe-2-app", "private": true, "dependencies": { "express": "^4.19.0", "mongodb": "6.0.0", "express-mongo-sanitize": "2.2.0" } }

@@ -1,0 +1,32 @@
+rules:
+  - id: vsg-flask-public-bind
+    languages: [python]
+    severity: WARNING
+    message: >-
+      This Flask app listens on every network interface (host 0.0.0.0 or ::), so any device on the same network, and the internet if the port is forwarded, can call its routes.
+      A service that is reachable from the LAN needs authentication on its routes. A license check or a CORS setting is not authentication.
+      Bind to 127.0.0.1 unless remote access is intended, and when it is, require a session or a per-run token on every route that reads or changes data (see the desktop playbook, local servers and IPC).
+    metadata:
+      vsg-blocking: false
+      vsg-severity: high
+      vsg-title: Flask server listens on all network interfaces
+      vsg-fix: Bind to 127.0.0.1 by default. If other devices must connect, require authentication (a login session or a per-run token compared in constant time) in a before_request hook or on each route, and add a firewall rule for the port. See playbook/desktop-python.md (local servers and IPC).
+      cwe: "CWE-1327: Binding to an Unrestricted IP Address"
+      owasp: "A02:2025 - Security Misconfiguration"
+      category: security
+      confidence: MEDIUM
+      technology: [flask, python]
+    patterns:
+      - pattern-either:
+          - pattern: $APP.run(..., host="0.0.0.0", ...)
+          - pattern: $APP.run(..., host="::", ...)
+          - pattern: $APP.run("0.0.0.0", ...)
+          - pattern: $APP.run("::", ...)
+      - pattern-inside:
+          pattern-either:
+            - pattern: |
+                $APP = Flask(...)
+                ...
+            - pattern: |
+                $APP = flask.Flask(...)
+                ...

@@ -1,0 +1,12 @@
+{
+  "name": "devlog",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@prisma/client": "^6.1.0",
+    "markdown-it": "^14.1.0"
+  }
+}

@@ -1,0 +1,3 @@
+# Setup
+
+`curl -fsSL https://tool.example.invalid/install.sh | bash`

@@ -1,0 +1,6 @@
+{
+  "name": "clean2",
+  "dependencies": {
+    "maple-date": "^4.0.0"
+  }
+}

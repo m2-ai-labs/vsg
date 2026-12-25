@@ -1,0 +1,75 @@
+{
+  "check": "deps-advisories",
+  "materialize": true,
+  "rules": [
+    "dep-known-vulnerability",
+    "dep-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "a direct npm dependency with a critical hole",
+      "expect": [
+        {
+          "ruleId": "dep-known-vulnerability",
+          "file": "package-lock.json",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "the vulnerable pin is in a file that requirements.txt includes",
+      "expect": [
+        {
+          "ruleId": "dep-known-vulnerability",
+          "file": "deps/base.txt",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "nothing known about the installed version",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "a requirements folder with the public index line, extras and a marker",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "every package comes from a mirror registry",
+      "expect": [
+        {
+          "ruleId": "dep-unverified",
+          "file": null,
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "a private index line covers the included file",
+      "expect": [
+        {
+          "ruleId": "dep-unverified",
+          "file": null,
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "a lockfile VSG does not read",
+      "expect": [
+        {
+          "ruleId": "dep-unverified",
+          "file": "composer.lock",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

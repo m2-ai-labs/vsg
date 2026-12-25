@@ -1,0 +1,13 @@
+{
+  "name": "snippet-maker",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ai": "^4.0.0",
+    "@ai-sdk/anthropic": "^1.0.0",
+    "shiki": "^1.26.0"
+  }
+}

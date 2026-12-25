@@ -1,0 +1,9 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "next": "latest",
+    "stripe": "latest",
+    "@acme/billing": "latest"
+  }
+}

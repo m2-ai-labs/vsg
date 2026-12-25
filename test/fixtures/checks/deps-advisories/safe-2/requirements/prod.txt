@@ -1,0 +1,2 @@
+--index-url https://pypi.org/simple
+stone-orm[async]==5.0.0 ; python_version >= "3.10"

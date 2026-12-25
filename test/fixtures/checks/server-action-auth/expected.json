@@ -1,0 +1,217 @@
+{
+  "check": "server-action-auth",
+  "rules": [
+    "nextjs-action-write-no-auth",
+    "nextjs-action-auth-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "module-level 'use server' file deletes with Supabase (.eq chained) and never checks the caller",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/posts/actions.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "inline action in a server component creates with Prisma and never checks the caller",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/projects/page.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "getUser with early return guards the insert; a read-only action and a non-exported writer are ignored",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Drizzle writes guarded by a local helper imported through @/; a library file without the directive writes",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "the sign-in check sits inside an if block that does not enclose the Prisma write",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/products/actions.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "inline action calls verifyCaller from a package VSG cannot read before a Supabase update",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/contacts/page.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Prisma transaction client, rpc, saved query builder, Drizzle under another name, SQL text, storage remove, Mongoose: none checks the caller",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/transfer/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/credits/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/plan/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/posts/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/invoices/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/files/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/accounts/actions.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "write in a helper file; helpers named getUser and getSession that only load a record; sign-in result thrown away; check after the write; default export",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/users/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/admin/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/email/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/publish/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/orders/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/settings/actions.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "configured authHelpers entry that is not a sign-in check; project wrapper with no check; email to a caller-chosen address; sign up followed by a change to another record",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/invoices/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "lib/supabase/server.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/teams/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/invite/actions.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "nextjs-action-write-no-auth",
+          "file": "app/join/actions.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Next.js data access layer verifySession, checks two and three helpers deep, barrel re-exports, tsconfig aliases, Clerk, better-auth, next-auth, try/catch around the lookup, a Map named db",
+      "expect": []
+    },
+    "safe-4": {
+      "kind": "safe",
+      "note": "public by purpose (waitlist, contact, listed public table, sign up, sign in, reset) and actions built by project wrappers that check the caller",
+      "expect": []
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "wrapper from a missing file or a package; home-made cookie session; invite looked up by token; rpc named like a read; user id used as a filter with no null test",
+      "expect": [
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/team/actions.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/pkg/actions.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/lang/actions.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/invite/actions.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/refresh/actions.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "nextjs-action-auth-unverified",
+          "file": "app/clear/actions.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

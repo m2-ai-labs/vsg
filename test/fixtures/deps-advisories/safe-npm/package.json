@@ -1,0 +1,6 @@
+{
+  "name": "clean",
+  "dependencies": {
+    "quill-router": "^2.1.0"
+  }
+}

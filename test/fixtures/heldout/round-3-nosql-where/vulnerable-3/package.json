@@ -1,0 +1,9 @@
+{
+  "name": "catalog-service",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "express": "^4.21.0",
+    "mongodb": "^6.10.0"
+  }
+}

@@ -1,0 +1,10 @@
+name = "api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+STRIPE_SECRET_KEY = "@@STRIPE_LIVE_1@@"
+SUPABASE_SERVICE_ROLE_KEY = '@@SERVICE_ROLE_JWT_1@@' # admin
+
+[env.production.vars]
+OPENAI_API_KEY = "@@OPENAI_PROJ_1@@"

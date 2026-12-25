@@ -1,0 +1,5 @@
+[vars]
+API_TOKEN = "@@OPAQUE_1@@"
+
+[env.preview.vars]
+SESSION_SECRET = "@@OPAQUE_2@@"

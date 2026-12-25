@@ -1,0 +1,10 @@
+{
+  "name": "mobsf",
+  "version": "v4.5.3",
+  "license": "GPL-3.0 (Mobile Security Framework)",
+  "homepage": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
+  "releaseUrl": "https://github.com/MobSF/Mobile-Security-Framework-MobSF/releases/tag/v4.5.3",
+  "image": "opensecurity/mobile-security-framework-mobsf:v4.5.3@sha256:5113fbad0727445dda01afdccafea5e107bfa8632ead8a169492f5caa8aa1b7c",
+  "purpose": "Optional static analysis of a built APK (vsg.config.json mobile.apk). Runs as a --rm container published on 127.0.0.1 only, with a per-run API key (MOBSF_API_KEY). The digest is the multi-arch index digest of tag v4.5.3, read from Docker Hub on 2026-10-06 (linux/amd64 d4e9ca08..., linux/arm64 78fe55cf...).",
+  "timeoutSec": 900
+}

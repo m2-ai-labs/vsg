@@ -1,0 +1,34 @@
+rules:
+  - id: vsg-python-requests-verify-false
+    languages: [python]
+    severity: WARNING
+    message: >-
+      TLS certificate verification is turned off for this requests call (verify=False). The connection is encrypted but not authenticated, so anyone on the network path can impersonate the server and read or change the traffic, including tokens and passwords.
+      Remove verify=False. If the server uses a private certificate authority, pass verify="/path/to/ca-bundle.pem" instead.
+    metadata:
+      vsg-title: TLS certificate verification disabled (requests verify=False)
+      vsg-fix: Remove verify=False. For a private certificate authority use verify="/path/to/ca-bundle.pem".
+      cwe: "CWE-295: Improper Certificate Validation"
+      owasp: "A07:2025 - Authentication Failures"
+      category: security
+      confidence: HIGH
+      technology: [python, requests]
+    pattern-either:
+      - patterns:
+          - pattern: requests.$M(..., verify=False, ...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(get|post|put|patch|delete|head|options|request)$
+      - patterns:
+          - pattern: $S.verify = False
+          - pattern-inside: |
+              $S = requests.Session()
+              ...
+      - patterns:
+          - pattern: $S.$M(..., verify=False, ...)
+          - pattern-inside: |
+              $S = requests.Session()
+              ...
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(get|post|put|patch|delete|head|options|request)$

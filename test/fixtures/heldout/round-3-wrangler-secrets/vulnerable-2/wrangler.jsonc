@@ -1,0 +1,11 @@
+{
+  // checkout worker
+  "name": "checkout",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-02-01",
+  /* move these later */
+  "vars": {
+    "SITE_URL": "https://shop.acme.io",
+    "STRIPE_API": "sk_test_NotARealKeyQ7ZmNotARealKeyQ7ZmNotARealKe",
+  },
+}

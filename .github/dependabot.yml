@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # A change to a package version also needs THIRD-PARTY.md updated, or test/third-party.test.mjs fails.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci

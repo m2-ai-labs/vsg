@@ -1,0 +1,68 @@
+{
+  "packages": {
+    "npm:quill-router@2.0.0": [
+      "GHSA-test-fix1-0001"
+    ],
+    "PyPI:amber-http@1.0.0": [
+      "PYSEC-test-fix-0002"
+    ]
+  },
+  "vulns": {
+    "GHSA-test-fix1-0001": {
+      "id": "GHSA-test-fix1-0001",
+      "summary": "Invented problem in quill-router",
+      "database_specific": {
+        "severity": "CRITICAL"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "quill-router",
+            "ecosystem": "npm"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "2.0.5"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "PYSEC-test-fix-0002": {
+      "id": "PYSEC-test-fix-0002",
+      "summary": "Invented problem in amber-http",
+      "database_specific": {
+        "severity": "CRITICAL"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "amber-http",
+            "ecosystem": "PyPI"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "1.0.2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

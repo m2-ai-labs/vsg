@@ -1,0 +1,85 @@
+{
+  "name": "axios",
+  "dist-tags": {
+    "latest": "1.14.1"
+  },
+  "time": {
+    "created": "@ago:4000d",
+    "modified": "@ago:5h",
+    "1.13.0": "@ago:120d",
+    "1.14.0": "@ago:30d",
+    "1.14.1": "@ago:5h"
+  },
+  "versions": {
+    "1.13.0": {
+      "name": "axios",
+      "version": "1.13.0",
+      "scripts": {
+        "test": "vitest"
+      },
+      "dependencies": {
+        "follow-redirects": "^1.15.6",
+        "form-data": "^4.0.4",
+        "proxy-from-env": "^1.1.0"
+      },
+      "_npmUser": {
+        "name": "jasonsaayman",
+        "email": "maintainer@example.com"
+      },
+      "dist": {
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/axios@1.13.0",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      }
+    },
+    "1.14.0": {
+      "name": "axios",
+      "version": "1.14.0",
+      "scripts": {
+        "test": "vitest",
+        "prepare": "husky"
+      },
+      "dependencies": {
+        "follow-redirects": "^1.15.6",
+        "form-data": "^4.0.4",
+        "proxy-from-env": "^1.1.0"
+      },
+      "_npmUser": {
+        "name": "GitHub Actions",
+        "email": "npm-oidc-no-reply@github.com"
+      },
+      "dist": {
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/axios@1.14.0",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        }
+      }
+    },
+    "1.14.1": {
+      "name": "axios",
+      "version": "1.14.1",
+      "scripts": {
+        "test": "vitest",
+        "prepare": "husky"
+      },
+      "dependencies": {
+        "follow-redirects": "^1.15.6",
+        "form-data": "^4.0.4",
+        "proxy-from-env": "^1.1.0",
+        "plain-crypto-js": "^4.2.0"
+      },
+      "_npmUser": {
+        "name": "release-bot-account",
+        "email": "someone@example.com"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/axios/-/axios-1.14.1.tgz"
+      }
+    }
+  }
+}

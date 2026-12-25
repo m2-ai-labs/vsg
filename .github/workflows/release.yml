@@ -1,0 +1,101 @@
+# Publishes @m2-ai/vsg to npm with provenance when a maintainer creates a GitHub release by hand.
+#
+# OWNER: before trusted publishing is configured on npm, the environment "npm" must exist with a required reviewer and with
+# deployment limited to protected v* tags. That is the real gate. The checks in this file are only a second line: a tag that
+# carries an edited copy of this file skips them.
+#
+# NOT YET ENABLED. Nothing is published until all of this is done:
+#   1. package.json no longer says "private": true and has "repository", "files" and "publishConfig".
+#   2. Every action stays pinned to a full commit SHA (done; checked 2026-12-23).
+#   3. The first version has been published by hand, and on npmjs.com a Trusted Publisher is set for this repository with the
+#      workflow filename release.yml and the environment npm. No npm token is stored anywhere.
+#   4. A protected environment named "npm" exists (Settings > Environments) with required reviewers.
+#   5. A repository variable VSG_PUBLISH_ENABLED is set to true. Set it last.
+# The publish job checks for itself that the npm environment has a required reviewer and that the release tag is on the default
+# branch, and stops if either is not so or cannot be read.
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: vars.VSG_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+          package-manager-cache: false # nothing cached by another run goes into a release
+      - run: npm ci
+      - run: npm test
+
+  publish:
+    needs: test
+    if: vars.VSG_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    timeout-minutes: 15
+    permissions:
+      actions: read # to read the protection of the npm environment
+      contents: read
+      id-token: write # lets npm confirm which workflow built the package
+    steps:
+      # GitHub creates a missing environment with no protection at all, so the job does not take the approval on trust.
+      - name: Stop unless the npm environment asks for an approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/npm" --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length' || echo unreadable)
+          if ! [[ "$reviewers" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Not publishing: the npm environment has no required reviewer, or its settings could not be read (Settings > Environments > npm)."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stop unless the release is a version tag on the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/tags/v* ]] || ! git merge-base --is-ancestor "$GITHUB_SHA" "refs/remotes/origin/$DEFAULT_BRANCH"; then
+            echo "Not publishing: the release must come from a version tag (v...) on a commit that is on the $DEFAULT_BRANCH branch."
+            exit 1
+          fi
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+          package-manager-cache: false # nothing cached by another run goes into a release
+          registry-url: https://registry.npmjs.org
+      - name: Install an npm version that supports trusted publishing
+        run: npm install --global npm@11.5.1
+      # no install script of any package runs in the job that can publish
+      - run: npm ci --ignore-scripts
+      - name: Publish
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if [ "$RELEASE_TAG" != "v$version" ]; then
+            echo "The release tag $RELEASE_TAG does not match package.json version $version."
+            exit 1
+          fi
+          # A version such as 2.0.0-alpha.1 goes under "next", so a plain install does not pick it up.
+          dist_tag=latest
+          case "$version" in *-*) dist_tag=next ;; esac
+          npm publish --provenance --access public --tag "$dist_tag"

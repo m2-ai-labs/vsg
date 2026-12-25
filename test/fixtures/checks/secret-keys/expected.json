@@ -1,0 +1,301 @@
+{
+  "check": "secret-keys",
+  "materialize": true,
+  "rules": [
+    "secret-in-source-supabase-service-role",
+    "secret-in-source-stripe",
+    "secret-in-source-openai",
+    "secret-in-source-anthropic",
+    "secret-in-source-aws",
+    "secret-in-source-github",
+    "secret-in-source-private-key",
+    "secret-in-build-supabase-service-role",
+    "secret-in-build-stripe",
+    "secret-in-build-openai",
+    "secret-in-build-anthropic",
+    "secret-in-build-aws",
+    "secret-in-build-github",
+    "secret-in-build-private-key",
+    "secret-keys-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "one key of each provider written straight into server code",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-stripe",
+          "file": "lib/stripe.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-openai",
+          "file": "lib/openai.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-anthropic",
+          "file": "lib/claude.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-supabase-service-role",
+          "file": "lib/supabase-admin.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-aws",
+          "file": "lib/storage.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-github",
+          "file": "scripts/release.mjs",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-private-key",
+          "file": "lib/sign.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "keys in a comment, in documentation, in a committed env file, in JSON, YAML, a PEM file and a long generated line",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-stripe",
+          "file": "app/api/webhook/route.ts",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-stripe",
+          "file": "README.md",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-anthropic",
+          "file": "docs/notes.md",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-openai",
+          "file": ".env",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-github",
+          "file": ".env",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-supabase-service-role",
+          "file": "config/keys.json",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-aws",
+          "file": "infra/upload.yml",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-private-key",
+          "file": "certs/server.pem",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-stripe",
+          "file": "src/generated/bundle.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "keys in build output and public files, including inside a 300 KB minified line and a package in a subfolder",
+      "expect": [
+        {
+          "ruleId": "secret-in-build-stripe",
+          "file": ".next/static/chunks/app.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-openai",
+          "file": ".next/server/app/page.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-anthropic",
+          "file": "dist/assets/index.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-supabase-service-role",
+          "file": "build/static/js/main.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-aws",
+          "file": "out/index.html",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-github",
+          "file": "public/config.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-private-key",
+          "file": "packages/web/dist/sign.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-4": {
+      "kind": "vulnerable",
+      "note": "a second set of keys in served files: source maps, HTML, JSON and a key file under public/",
+      "expect": [
+        {
+          "ruleId": "secret-in-build-stripe",
+          "file": "public/keys.json",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-openai",
+          "file": "public/widget.html",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-private-key",
+          "file": "public/server.pem",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-anthropic",
+          "file": "dist/app.js.map",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-github",
+          "file": "build/env.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-supabase-service-role",
+          "file": "out/_next/a.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-build-aws",
+          "file": ".next/static/chunks/s3.js",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "placeholders (also in example files), the AWS documentation id, the local Supabase demo token and a stub key block",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "test keys, publishable keys, the anon token, keys read from the environment and strings of the wrong length",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "real-shaped keys only in files git ignores or files VSG skips by rule",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "vulnerable",
+      "note": "real-shaped keys in test and fixture paths Changed by the final review: a live-shaped provider key blocks in a test file too.",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-stripe",
+          "file": "tests/stripe.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-openai",
+          "file": "src/__tests__/ai.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-supabase-service-role",
+          "file": "cypress/fixtures/user.json",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-github",
+          "file": "e2e/login.js",
+          "unverified": false
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "AWS access key ids with no secret anywhere near them, in source and in build output",
+      "expect": [
+        {
+          "ruleId": "secret-keys-unverified",
+          "file": "lib/s3.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "secret-keys-unverified",
+          "file": "dist/s3.js",
+          "unverified": true
+        },
+        {
+          "ruleId": "secret-keys-unverified",
+          "file": "infra/readme.md",
+          "unverified": true
+        }
+      ]
+    },
+    "vulnerable-5": {
+      "kind": "vulnerable",
+      "note": "real-shaped keys in .env.example, .sample and .template files: an example file is excused for stand-ins only",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-stripe",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-openai",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-supabase-service-role",
+          "file": ".env.example",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-github",
+          "file": "config.sample",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-anthropic",
+          "file": "deploy.template",
+          "unverified": false
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "A private key in a test file has no live shape, so it stays could not verify (moved from ambiguous-1 by the final review).",
+      "expect": [
+        {
+          "ruleId": "secret-keys-unverified",
+          "file": "src/sign.spec.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

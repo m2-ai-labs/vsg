@@ -1,0 +1,9 @@
+{
+  "check": "server-action-auth",
+  "rules": ["nextjs-action-write-no-auth", "nextjs-action-auth-unverified"],
+  "cases": {
+    "variant-1": { "kind": "vulnerable", "note": "Vulnerable item 1: inline action with a Prisma delete and no check inside it, although the surrounding page calls auth()", "expect": [{ "ruleId": "nextjs-action-write-no-auth", "file": "src/app/dashboard/page.tsx", "unverified": false }] },
+    "variant-2": { "kind": "safe", "note": "Safe items 1, 2 and 4: write guarded through an @/ local helper, a read-only action, and a plain library file without the directive", "expect": [] },
+    "variant-3": { "kind": "ambiguous", "note": "Ambiguous item 2: unresolved package function whose name contains verify, called before the write, with no sign-in check", "expect": [{ "ruleId": "nextjs-action-auth-unverified", "file": "app/events/actions.ts", "unverified": true }] }
+  }
+}

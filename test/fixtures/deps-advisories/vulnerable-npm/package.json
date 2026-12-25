@@ -1,0 +1,7 @@
+{
+  "name": "shop",
+  "dependencies": {
+    "quill-router": "^2.0.0",
+    "quill-theme": "^1.0.0"
+  }
+}

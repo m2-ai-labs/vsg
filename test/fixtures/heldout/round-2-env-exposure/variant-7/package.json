@@ -1,0 +1,8 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "next": "latest",
+    "react": "latest"
+  }
+}

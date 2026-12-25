@@ -1,0 +1,10 @@
+{
+  "name": "mail-signatures",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "@acme-fake/markup-pipeline": "^1.0.0"
+  }
+}

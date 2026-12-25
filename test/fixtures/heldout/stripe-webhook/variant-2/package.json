@@ -1,0 +1,5 @@
+{
+  "name": "plant-club",
+  "private": true,
+  "dependencies": { "next": "^15.1.0", "react": "^19.0.0", "stripe": "^17.4.0" }
+}

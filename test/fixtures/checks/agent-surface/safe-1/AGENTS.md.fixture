@@ -1,0 +1,4 @@
+# Debugging
+
+Run `curl -s localhost:3000/api/health | python3 -m json.tool`.
+Use `env | grep NEXT_PUBLIC` to list the public variables.

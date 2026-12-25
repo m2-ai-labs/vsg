@@ -1,0 +1,1 @@
+{ "name": "safe-3-app", "private": true, "dependencies": { "libxmljs2": "0.35.0", "xmldom": "0.6.0", "xslt-processor": "3.0.0" } }

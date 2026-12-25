@@ -1,0 +1,22 @@
+rules:
+  - id: vsg-expo-token-in-asyncstorage
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: >-
+      A token, session or credential is saved with AsyncStorage, which stores plain unencrypted text that other apps on a rooted or jailbroken device, device backups and anyone with the device files can read.
+      Store tokens with expo-secure-store (SecureStore.setItemAsync) or react-native-keychain instead.
+    metadata:
+      vsg-title: Token stored in AsyncStorage
+      vsg-fix: Replace AsyncStorage.setItem for this value with SecureStore.setItemAsync (expo-secure-store) or react-native-keychain, and clear the old AsyncStorage entry on upgrade.
+      cwe: "CWE-312: Cleartext Storage of Sensitive Information"
+      owasp: "A04:2025 - Cryptographic Failures"
+      category: security
+      confidence: MEDIUM
+      technology: [expo, react-native]
+    patterns:
+      - pattern-either:
+          - pattern: AsyncStorage.setItem($KEY, ...)
+          - pattern: $NS.AsyncStorage.setItem($KEY, ...)
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i)^["'`].*(token|session|jwt|refresh|credential|secret|password|auth(?!or)).*["'`]$

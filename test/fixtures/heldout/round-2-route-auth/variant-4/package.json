@@ -1,0 +1,11 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "next": "latest",
+    "react": "latest",
+    "@prisma/client": "latest",
+    "svix": "latest",
+    "@clerk/nextjs": "latest"
+  }
+}

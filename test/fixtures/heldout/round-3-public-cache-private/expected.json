@@ -1,0 +1,91 @@
+{
+  "check": "public-cache-private",
+  "rules": [
+    "public-cache-on-private-response",
+    "public-cache-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 1: getServerSideProps reads an sb- session cookie and sets Cache-Control with public and s-maxage above 0.",
+      "expect": [
+        {
+          "ruleId": "public-cache-on-private-response",
+          "file": "pages/account.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 2: a next.config headers() rule with public/s-maxage on a source pattern that covers a private path (billing, dashboard segments).",
+      "expect": [
+        {
+          "ruleId": "public-cache-on-private-response",
+          "file": "next.config.mjs",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 3 'A route handler that reads the session and exports revalidate with a positive number'.",
+      "expect": [
+        {
+          "ruleId": "public-cache-on-private-response",
+          "file": "app/api/summary/route.ts",
+          "unverified": false
+        }
+      ],
+      "nonBlocking": true
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe 2 'public caching on static assets ... and on routes that do not read the session'.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe 1 and 3 (private with stale-while-revalidate) and Changed during build: 'public, max-age=0, must-revalidate' does not count.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Changed during build: 'Public caching used only on the signed-out branch, or on an error response (status 400 or higher), is safe'.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 1: a header rule with public whose source VSG cannot match against the route list ('a has condition').",
+      "expect": [
+        {
+          "ruleId": "public-cache-unverified",
+          "file": "vercel.json",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Changed during build: a single cookie that does not identify the caller, with public caching, is 'could not verify', naming the cookie.",
+      "expect": [
+        {
+          "ruleId": "public-cache-unverified",
+          "file": "app/api/catalog/route.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Changed during build: 'Vary: Authorization or Cookie, are \"could not verify\"'.",
+      "expect": [
+        {
+          "ruleId": "public-cache-unverified",
+          "file": "app/api/reports/route.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

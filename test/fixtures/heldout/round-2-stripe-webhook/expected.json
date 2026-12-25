@@ -1,0 +1,95 @@
+{
+  "check": "stripe-webhook",
+  "rules": [
+    "stripe-webhook-no-signature",
+    "stripe-webhook-unverified"
+  ],
+  "cases": {
+    "variant-1": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 2 (catch parses the body as fallback). A forged event with any signature lands in the catch and is processed as real.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "supabase/functions/payments-hook/index.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-2": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 1 (Express, body handed to a function in another file). Anyone can POST a fake invoice.paid and mark an account paid.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "src/server.js",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-3": {
+      "kind": "vulnerable",
+      "note": "Items: Vulnerable 2 (helper's answer ignored), wrapped handler. The boolean from isFromStripe is discarded, so forged events are fulfilled.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/stripe/webhook/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-4": {
+      "kind": "safe",
+      "note": "Items: Safe 1 (helper returns null and the caller tests it), Hono app served through a Next route, Safe 3 sibling checkout route.",
+      "expect": []
+    },
+    "variant-5": {
+      "kind": "safe",
+      "note": "Items: Safe 2. The Pages handler takes only the event id and acts on what Stripe returns.",
+      "expect": []
+    },
+    "variant-6": {
+      "kind": "safe",
+      "note": "Items: Safe 3, 4. A Paddle webhook whose event names overlap Stripe's (ignored because of the Paddle signature header) and a session status route.",
+      "expect": []
+    },
+    "variant-7": {
+      "kind": "vulnerable",
+      "note": "Items: Ambiguous 2 (and 1). Verification runs only when NODE_ENV is production; elsewhere the parsed body is acted on. Changed by the final review: a signature check the environment or request can skip fails open and blocks.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-no-signature",
+          "file": "app/api/webhooks/stripe/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "variant-8": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 5. express.json() has already parsed the body that constructEvent receives.",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-unverified",
+          "file": "server/index.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "variant-9": {
+      "kind": "ambiguous",
+      "note": "Items: Ambiguous 3 (body and signature passed to a package), Ambiguous 6 (own HMAC).",
+      "expect": [
+        {
+          "ruleId": "stripe-webhook-unverified",
+          "file": "app/api/billing/notify/route.ts",
+          "unverified": true
+        },
+        {
+          "ruleId": "stripe-webhook-unverified",
+          "file": "app/api/payments/events/route.ts",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

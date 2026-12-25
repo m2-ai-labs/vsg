@@ -1,0 +1,10 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "dependencies": {
+    "vite": "6.0.0",
+    "react": "19.0.0",
+    "@hcaptcha/react-hcaptcha": "1.11.0",
+    "axios": "1.7.0"
+  }
+}

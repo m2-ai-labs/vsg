@@ -1,0 +1,7 @@
+# Setup
+
+```
+@@PRIVATE_KEY_STUB_1@@
+```
+
+Set STRIPE_SECRET_KEY to @@STRIPE_PLACEHOLDER_2@@.

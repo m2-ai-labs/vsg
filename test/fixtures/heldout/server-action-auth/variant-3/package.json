@@ -1,0 +1,5 @@
+{
+  "name": "event-rsvp",
+  "private": true,
+  "dependencies": { "next": "^15.1.0", "react": "^19.0.0", "@example/shield": "^1.2.0", "@prisma/client": "^6.1.0" }
+}

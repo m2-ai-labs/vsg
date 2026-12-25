@@ -1,0 +1,9 @@
+{
+  "check": "env-exposure",
+  "rules": ["public-env-secret", "public-env-unverified"],
+  "cases": {
+    "variant-1": { "kind": "vulnerable", "note": "Vulnerable item 1: VITE_ name containing PASSWORD, referenced only in code in two files, located at the first in sorted path order", "expect": [{ "ruleId": "public-env-secret", "file": "src/components/ContactForm.tsx", "unverified": false }] },
+    "variant-2": { "kind": "safe", "note": "Safe items 1, 2 and 3: public-by-design keys, unprefixed privileged keys, and a public URL", "expect": [] },
+    "variant-3": { "kind": "ambiguous", "note": "Ambiguous rule: public name containing CREDENTIAL with a placeholder value, first appearing in .env.example", "expect": [{ "ruleId": "public-env-unverified", "file": ".env.example", "unverified": true }] }
+  }
+}

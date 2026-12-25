@@ -1,0 +1,14 @@
+version = 1
+
+[[package]]
+name = "api"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "amber-http" },
+]
+
+[[package]]
+name = "amber-http"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }

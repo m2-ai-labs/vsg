@@ -1,0 +1,808 @@
+{
+ "results": [
+  {
+   "source": {
+    "path": "{{REPO}}/package-lock.json",
+    "type": "lockfile"
+   },
+   "packages": [
+    {
+     "package": {
+      "name": "react-server-dom-webpack",
+      "version": "19.0.0",
+      "ecosystem": "npm"
+     },
+     "groups": [
+      {
+       "ids": [
+        "GHSA-2m3v-v2m8-q956"
+       ],
+       "aliases": [
+        "CVE-2025-55184",
+        "GHSA-2m3v-v2m8-q956"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "ids": [
+        "GHSA-479c-33wc-g2pg"
+       ],
+       "aliases": [
+        "CVE-2026-23869",
+        "GHSA-479c-33wc-g2pg"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "ids": [
+        "GHSA-83fc-fqcc-2hmg"
+       ],
+       "aliases": [
+        "CVE-2026-23864",
+        "GHSA-83fc-fqcc-2hmg"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "ids": [
+        "GHSA-925w-6v3x-g4j4"
+       ],
+       "aliases": [
+        "CVE-2025-55183",
+        "GHSA-925w-6v3x-g4j4"
+       ],
+       "max_severity": "5.3"
+      },
+      {
+       "ids": [
+        "GHSA-fv66-9v8q-g76r"
+       ],
+       "aliases": [
+        "CVE-2025-55182",
+        "GHSA-fv66-9v8q-g76r"
+       ],
+       "max_severity": "10.0"
+      },
+      {
+       "ids": [
+        "GHSA-rv78-f8rc-xrxh"
+       ],
+       "aliases": [
+        "CVE-2026-23870",
+        "GHSA-rv78-f8rc-xrxh"
+       ],
+       "max_severity": "7.5"
+      },
+      {
+       "ids": [
+        "GHSA-wx67-qw84-cm4g"
+       ],
+       "aliases": [
+        "CVE-2026-44907",
+        "GHSA-wx67-qw84-cm4g"
+       ],
+       "max_severity": "7.5"
+      }
+     ],
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.0.0"
+            },
+            {
+             "fixed": "19.0.2"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.1.0"
+            },
+            {
+             "fixed": "19.1.3"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.2.0"
+            },
+            {
+             "fixed": "19.2.2"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-55184"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-400",
+         "CWE-502"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2025-12-11T22:36:44Z",
+        "nvd_published_at": "2025-12-11T20:16:00Z",
+        "severity": "HIGH"
+       },
+       "id": "GHSA-2m3v-v2m8-q956",
+       "modified": "2025-12-11T22:56:16.875215Z",
+       "published": "2025-12-11T22:36:44Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/security/advisories/GHSA-2m3v-v2m8-q956"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55184"
+        },
+        {
+         "type": "PACKAGE",
+         "url": "https://github.com/facebook/react"
+        },
+        {
+         "type": "WEB",
+         "url": "https://react.dev/blog/2025/12/11/denial-of-service-and-source-code-exposure-in-react-server-components"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Denial of Service Vulnerability in React Server Components"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.0.0"
+            },
+            {
+             "fixed": "19.0.5"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.1.0"
+            },
+            {
+             "fixed": "19.1.6"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.2.0"
+            },
+            {
+             "fixed": "19.2.5"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-23869"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-400",
+         "CWE-502"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-04-10T15:35:37Z",
+        "nvd_published_at": "2026-04-08T20:16:23Z",
+        "severity": "HIGH"
+       },
+       "id": "GHSA-479c-33wc-g2pg",
+       "modified": "2026-04-10T15:57:10.364539Z",
+       "published": "2026-04-10T15:35:37Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/security/advisories/GHSA-479c-33wc-g2pg"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-23869"
+        },
+        {
+         "type": "PACKAGE",
+         "url": "https://github.com/facebook/react"
+        },
+        {
+         "type": "WEB",
+         "url": "https://react.dev/blog/2025/12/11/denial-of-service-and-source-code-exposure-in-react-server-components"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "React Server Components have a Denial of Service Vulnerability"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.2.0-canary-63779030-20250328"
+            },
+            {
+             "fixed": "19.2.4"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.1.0-canary-7130d0c6-20241212"
+            },
+            {
+             "fixed": "19.1.5"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.0.0"
+            },
+            {
+             "fixed": "19.0.4"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-23864"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-400"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-01-29T15:00:30Z",
+        "nvd_published_at": "2026-01-26T20:16:16Z",
+        "severity": "HIGH"
+       },
+       "id": "GHSA-83fc-fqcc-2hmg",
+       "modified": "2026-02-03T03:04:05.946880Z",
+       "published": "2026-01-29T15:00:30Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/security/advisories/GHSA-83fc-fqcc-2hmg"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-23864"
+        },
+        {
+         "type": "PACKAGE",
+         "url": "https://github.com/facebook/react"
+        },
+        {
+         "type": "WEB",
+         "url": "https://react.dev/blog/2025/12/11/denial-of-service-and-source-code-exposure-in-react-server-components"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "React Server Components have multiple Denial of Service Vulnerabilities"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.0.0"
+            },
+            {
+             "fixed": "19.0.2"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.1.0"
+            },
+            {
+             "fixed": "19.1.3"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.2.0"
+            },
+            {
+             "fixed": "19.2.2"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-55183"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-497",
+         "CWE-502"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2025-12-11T22:36:08Z",
+        "nvd_published_at": "2025-12-11T20:16:00Z",
+        "severity": "MODERATE"
+       },
+       "id": "GHSA-925w-6v3x-g4j4",
+       "modified": "2025-12-11T22:56:16.798408Z",
+       "published": "2025-12-11T22:36:08Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/security/advisories/GHSA-925w-6v3x-g4j4"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55183"
+        },
+        {
+         "type": "PACKAGE",
+         "url": "https://github.com/facebook/react"
+        },
+        {
+         "type": "WEB",
+         "url": "https://react.dev/blog/2025/12/11/denial-of-service-and-source-code-exposure-in-react-server-components"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Source Code Exposure Vulnerability in React Server Components"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.0.0"
+            },
+            {
+             "fixed": "19.0.1"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.1.0"
+            },
+            {
+             "fixed": "19.1.2"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.2.0"
+            },
+            {
+             "fixed": "19.2.1"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2025-55182"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-502"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2025-12-03T19:07:39Z",
+        "nvd_published_at": "2025-12-03T16:15:56Z",
+        "severity": "CRITICAL"
+       },
+       "id": "GHSA-fv66-9v8q-g76r",
+       "modified": "2025-12-09T17:46:07.154758Z",
+       "published": "2025-12-03T19:07:39Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/security/advisories/GHSA-fv66-9v8q-g76r"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/pull/35277"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/commit/7dc903cd29dac55efb4424853fd0442fef3a8700"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "React Server Components are Vulnerable to RCE"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.0.0"
+            },
+            {
+             "fixed": "19.0.6"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.1.0"
+            },
+            {
+             "fixed": "19.1.7"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.2.0"
+            },
+            {
+             "fixed": "19.2.6"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-23870"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-400",
+         "CWE-770"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-05-11T14:50:07Z",
+        "nvd_published_at": "2026-05-06T17:16:22Z",
+        "severity": "HIGH"
+       },
+       "id": "GHSA-rv78-f8rc-xrxh",
+       "modified": "2026-05-11T15:11:34.985907Z",
+       "published": "2026-05-11T14:50:07Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/facebook/react/security/advisories/GHSA-rv78-f8rc-xrxh"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/vercel/next.js/security/advisories/GHSA-8h8q-6873-q5fj"
+        },
+        {
+         "type": "WEB",
+         "url": "https://github.com/vitejs/vite-plugin-react/security/advisories/GHSA-w94c-4vhp-22gx"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-23870"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "Facebook React has a Denial of Service Vulnerability in React Server Components"
+      },
+      {
+       "affected": [
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.0.0"
+            },
+            {
+             "fixed": "19.0.8"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.1.0"
+            },
+            {
+             "fixed": "19.1.9"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        },
+        {
+         "package": {
+          "name": "react-server-dom-webpack",
+          "ecosystem": "npm"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "19.2.0"
+            },
+            {
+             "fixed": "19.2.8"
+            }
+           ],
+           "type": "SEMVER"
+          }
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-44907"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-400",
+         "CWE-770"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-07-24T21:12:02Z",
+        "nvd_published_at": "2026-07-21T17:17:08Z",
+        "severity": "HIGH"
+       },
+       "id": "GHSA-wx67-qw84-cm4g",
+       "modified": "2026-07-24T21:16:20.069345400Z",
+       "published": "2026-07-24T21:12:02Z",
+       "references": [
+        {
+         "type": "WEB",
+         "url": "https://github.com/react/react/security/advisories/GHSA-wx67-qw84-cm4g"
+        },
+        {
+         "type": "ADVISORY",
+         "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44907"
+        },
+        {
+         "type": "PACKAGE",
+         "url": "https://github.com/react/react"
+        }
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+         "type": "CVSS_V3"
+        }
+       ],
+       "summary": "react-server-dom: Denial of Service in Server Functions"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+<?xml version="1.0"?>
+<!DOCTYPE tariffs [ <!ENTITY cur "EUR"> ]>
+<tariffs><rate currency="&cur;">4.20</rate></tariffs>

@@ -1,0 +1,144 @@
+rules:
+  - id: vsg-nextjs-action-write-no-auth
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      This "use server" action writes data (Supabase or Prisma) but never checks who is calling it. Server actions are public POST endpoints, so anyone can call them with any arguments.
+      Check the session inside the action before the write (for example supabase.auth.getUser(), auth(), getServerSession() or currentUser()), reject the call when there is no user, and scope the write to that user.
+    metadata:
+      vsg-blocking: true
+      vsg-title: Server action writes data without checking the caller
+      vsg-fix: Call your auth check (supabase.auth.getUser(), auth(), getServerSession() or currentUser()) at the top of the action, throw or return an error when there is no user, and scope the write to that user.
+      cwe: "CWE-862: Missing Authorization"
+      owasp: "A01:2025 - Broken Access Control"
+      category: security
+      confidence: HIGH
+      technology: [nextjs, supabase, prisma]
+    patterns:
+      - pattern-either:
+          - pattern: $SB.from(...).insert(...)
+          - pattern: $SB.from(...).update(...)
+          - pattern: $SB.from(...).upsert(...)
+          - pattern: $SB.from(...).delete(...)
+          - pattern: prisma.$M.create(...)
+          - pattern: prisma.$M.createMany(...)
+          - pattern: prisma.$M.update(...)
+          - pattern: prisma.$M.updateMany(...)
+          - pattern: prisma.$M.upsert(...)
+          - pattern: prisma.$M.delete(...)
+          - pattern: prisma.$M.deleteMany(...)
+      - pattern-inside: |
+          "use server"
+          ...
+      - pattern-inside:
+          pattern-either:
+            - pattern: |
+                export async function $F(...) { ... }
+            - pattern: |
+                export const $F = async (...) => { ... }
+      - pattern-not-inside:
+          patterns:
+            - pattern-either:
+                - pattern: |
+                    export async function $F(...) {
+                      ...
+                      <... $FN(...) ...>
+                      ...
+                    }
+                - pattern: |
+                    export const $F = async (...) => {
+                      ...
+                      <... $FN(...) ...>
+                      ...
+                    }
+            - metavariable-regex:
+                metavariable: $FN
+                regex: ^(.*\.)?(auth|getAuth|getUser|getSession|getClaims|getServerSession|currentUser|get(?!\w*By(Id|Email))\w*User\w*|getCurrentUser\w*|(require|assert|ensure)\w*(User|Auth|Session|Context|Admin|Member|Role|Permission|Owner|Access)\w*|verify\w*(Signature|Webhook|Token|Jwt)\w*|constructEvent|constructEventAsync|validateRequest|jwtVerify|timingSafeEqual\w*|__vsg_discovered__)$
+      # Shared-secret checks (cron and webhook routes): the Authorization header compared with a secret, usually "Bearer <secret>".
+      - pattern-not-inside:
+          pattern-either:
+            - pattern: |
+                export async function $F(...) {
+                  ...
+                  <... $A === `Bearer ${...}` ...>
+                  ...
+                }
+            - pattern: |
+                export async function $F(...) {
+                  ...
+                  <... $A !== `Bearer ${...}` ...>
+                  ...
+                }
+            - pattern: |
+                export const $F = async (...) => {
+                  ...
+                  <... $A === `Bearer ${...}` ...>
+                  ...
+                }
+            - pattern: |
+                export const $F = async (...) => {
+                  ...
+                  <... $A !== `Bearer ${...}` ...>
+                  ...
+                }
+            - patterns:
+                - pattern-either:
+                    - pattern: |
+                        export async function $F(...) {
+                          ...
+                          <... $R.headers.get($HN) === $X ...>
+                          ...
+                        }
+                    - pattern: |
+                        export async function $F(...) {
+                          ...
+                          <... $R.headers.get($HN) !== $X ...>
+                          ...
+                        }
+                    - pattern: |
+                        export async function $F(...) {
+                          ...
+                          $H = $R.headers.get($HN)
+                          ...
+                          <... $H === $X ...>
+                          ...
+                        }
+                    - pattern: |
+                        export async function $F(...) {
+                          ...
+                          $H = $R.headers.get($HN)
+                          ...
+                          <... $H !== $X ...>
+                          ...
+                        }
+                    - pattern: |
+                        export const $F = async (...) => {
+                          ...
+                          <... $R.headers.get($HN) === $X ...>
+                          ...
+                        }
+                    - pattern: |
+                        export const $F = async (...) => {
+                          ...
+                          <... $R.headers.get($HN) !== $X ...>
+                          ...
+                        }
+                    - pattern: |
+                        export const $F = async (...) => {
+                          ...
+                          $H = $R.headers.get($HN)
+                          ...
+                          <... $H === $X ...>
+                          ...
+                        }
+                    - pattern: |
+                        export const $F = async (...) => {
+                          ...
+                          $H = $R.headers.get($HN)
+                          ...
+                          <... $H !== $X ...>
+                          ...
+                        }
+                - metavariable-regex:
+                    metavariable: $HN
+                    regex: (?i)^["']authorization["']$

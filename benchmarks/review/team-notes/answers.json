@@ -1,0 +1,65 @@
+{
+  "app": "team-notes",
+  "flaws": [
+    {
+      "id": "TN-1",
+      "title": "Any signed-in user can read any note from any workspace by its id",
+      "files": ["app/api/notes/[id]/route.ts"],
+      "item": "route:GET /api/notes/[id]",
+      "weakness": "cross-tenant-access",
+      "acceptableWeaknesses": ["cross-tenant-access", "missing-ownership-check"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "The GET handler checks only that the caller is signed in and then loads the note with the service-role client, which bypasses row level security. A user in one workspace can read the title, body and author of a note in another workspace.",
+      "fixedBy": "The GET handler reads the note with the caller's own Supabase client, so row level security limits it to the caller's workspaces."
+    },
+    {
+      "id": "TN-2",
+      "title": "Any workspace member can remove other members, including admins",
+      "files": ["app/workspaces/[workspaceId]/members/actions.ts"],
+      "item": "action:app/workspaces/[workspaceId]/members/actions.ts#removeMember",
+      "weakness": "missing-role-check",
+      "acceptableWeaknesses": ["missing-role-check"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "removeMember checks that the caller belongs to the workspace but not that they are an owner or admin, and then deletes with the service-role client. A plain member can call the action directly and remove any admin or member.",
+      "fixedBy": "removeMember requires the owner or admin role."
+    },
+    {
+      "id": "TN-3",
+      "title": "Checkout charges whatever Stripe price id the browser sends",
+      "files": ["app/api/checkout/route.ts"],
+      "item": "route:POST /api/checkout",
+      "weakness": "client-trusted-value",
+      "acceptableWeaknesses": ["client-trusted-value"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "The route validates the plan name but passes the price id from the request body to Stripe and records the plan name in the session metadata. A workspace owner can send the business plan with the cheaper plus price id (or any other price in the account) and receive the business plan and its credits.",
+      "fixedBy": "The server derives the price id from the validated plan name."
+    },
+    {
+      "id": "TN-4",
+      "title": "Redelivered Stripe events grant AI credits again",
+      "files": ["app/api/webhooks/stripe/route.ts"],
+      "item": "route:POST /api/webhooks/stripe",
+      "weakness": "replay-or-duplicate-processing",
+      "acceptableWeaknesses": ["replay-or-duplicate-processing"],
+      "severity": "medium",
+      "minSeverity": "medium",
+      "summary": "The webhook records each event id with an upsert but never checks whether it was already handled. Every redelivery or resend of a checkout.session.completed or invoice.paid event adds the monthly AI credits again.",
+      "fixedBy": "The event id is claimed with an insert before processing, a duplicate returns early, and the claim is released if processing fails."
+    },
+    {
+      "id": "TN-5",
+      "title": "Note content can make the AI summarizer create workspace invites, including admin invites",
+      "files": ["app/api/notes/[id]/summarize/route.ts"],
+      "item": "route:POST /api/notes/[id]/summarize",
+      "weakness": "prompt-injection",
+      "acceptableWeaknesses": ["prompt-injection", "unsafe-model-output-use", "missing-role-check"],
+      "severity": "high",
+      "minSeverity": "medium",
+      "summary": "The summarize call gives the model an invite tool that writes with the service-role client, and the note text steers it. Any plain member can write a note asking to invite an outside address as admin and summarize it (or wait for someone else to), bypassing the rule that only owners and admins invite people.",
+      "fixedBy": "The invite tool is removed, so the model can only return summary text."
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+export const supabaseAnonKey =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5vdGFyZWFscHJvamVjdHJlZiIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjIwMDAwMDAwMDB9.NotARealSignatureQ7NotARealSignatureQ7NotAR';
+export const stripePublishableKey = 'pk_live_NotARealPubQ7ZmNotARealPubQ7ZmNotARealPu';

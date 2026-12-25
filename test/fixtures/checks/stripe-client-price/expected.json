@@ -1,0 +1,16 @@
+{
+  "check": "stripe-client-price",
+  "rules": ["stripe-client-price", "stripe-client-price-unverified"],
+  "cases": {
+    "vulnerable-1": {"kind":"vulnerable","note":"Amount from the JSON body, converted with Math.round","expect":[{"ruleId":"stripe-client-price","file":"app/api/checkout/route.ts","unverified":false}]},
+    "vulnerable-2": {"kind":"vulnerable","note":"Cart from the browser sets unit_amount; another route takes any price id","expect":[{"ruleId":"stripe-client-price","file":"app/api/checkout/route.ts","unverified":false},{"ruleId":"stripe-client-price","file":"app/api/subscribe/route.ts","unverified":false}]},
+    "vulnerable-3": {"kind":"vulnerable","note":"Server action, Pages handler and a helper in lib receive the amount from the caller","expect":[{"ruleId":"stripe-client-price","file":"app/actions.ts","unverified":false},{"ruleId":"stripe-client-price","file":"lib/charge.ts","unverified":false}]},
+    "vulnerable-4": {"kind":"vulnerable","note":"Express handler and Supabase edge function pass the request amount","expect":[{"ruleId":"stripe-client-price","file":"server.js","unverified":false},{"ruleId":"stripe-client-price","file":"supabase/functions/pay/index.ts","unverified":false}]},
+    "safe-1": {"kind":"safe","note":"Server-side price map and a database price","expect":[]},
+    "safe-2": {"kind":"safe","note":"Price id checked against an allow list, a switch, and a zod enum","expect":[]},
+    "safe-3": {"kind":"safe","note":"Total computed by a local helper from a price table; amount from a verified webhook event","expect":[]},
+    "ambiguous-1": {"kind":"ambiguous","note":"Total comes from a package function that receives the cart","expect":[{"ruleId":"stripe-client-price-unverified","file":"app/api/checkout/route.ts","unverified":true}]},
+    "ambiguous-2": {"kind":"ambiguous","note":"Fixed price, quantity from the request with no bounds","expect":[{"ruleId":"stripe-client-price-unverified","file":"app/api/checkout/route.ts","unverified":true}]},
+    "ambiguous-3": {"kind":"ambiguous","note":"The whole request body is spread into the Stripe call","expect":[{"ruleId":"stripe-client-price-unverified","file":"app/api/checkout/route.ts","unverified":true}]}
+  }
+}

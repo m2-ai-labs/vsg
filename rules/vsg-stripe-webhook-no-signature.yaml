@@ -1,0 +1,31 @@
+rules:
+  - id: vsg-stripe-webhook-no-signature
+    languages: [typescript, javascript]
+    severity: ERROR
+    # Test code posts hand-made events on purpose; it is not a deployed webhook.
+    paths:
+      exclude: ["*.test.*", "*.spec.*", "__tests__", "test", "tests"]
+    message: >-
+      This Stripe webhook route handles Stripe events but never calls stripe.webhooks.constructEvent (or constructEventAsync) to verify the stripe-signature header. Anyone can post a fake "checkout.session.completed" event to this URL and get paid features, refunds or account changes for free.
+      Read the raw body with request.text(), verify it with stripe.webhooks.constructEvent(body, signature, webhookSecret), and return 400 when verification throws.
+    metadata:
+      vsg-blocking: true
+      vsg-title: Stripe webhook does not verify the signature
+      vsg-fix: Read the raw body with await request.text(), then call stripe.webhooks.constructEvent(body, request.headers.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET) inside try/catch and return 400 on failure. Only act on the verified event.
+      cwe: "CWE-345: Insufficient Verification of Data Authenticity"
+      owasp: "A08:2025 - Software or Data Integrity Failures"
+      category: security
+      confidence: HIGH
+      technology: [nextjs, stripe]
+    patterns:
+      - pattern: |
+          export async function POST(...) { ... }
+      - pattern-either:
+          - pattern: |
+              export async function POST(...) { ... <... $H.get("stripe-signature") ...>; ... }
+          - pattern: |
+              export async function POST(...) { ... <... $E.data.object ...>; ... }
+      - pattern-not: |
+          export async function POST(...) { ... <... $S.webhooks.constructEvent(...) ...>; ... }
+      - pattern-not: |
+          export async function POST(...) { ... <... $S.webhooks.constructEventAsync(...) ...>; ... }

@@ -1,0 +1,11 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "dependencies": {
+    "expo": "1.0.0",
+    "react": "1.0.0",
+    "react-native": "1.0.0",
+    "@supabase/supabase-js": "1.0.0",
+    "expo-constants": "1.0.0"
+  }
+}

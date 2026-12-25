@@ -1,0 +1,90 @@
+{
+  "check": "ai-output-html",
+  "rules": [
+    "ai-output-raw-html",
+    "ai-output-html-unverified"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 1: marked output in dangerouslySetInnerHTML; model output arrives as a prop from the file that renders the component (message parts text).",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "components/AnswerBubble.tsx",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 2 (Vue v-html): the value is read from the project's own endpoint whose path contains 'summar'.",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "src/components/MeetingDigest.vue",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable item 3: react-markdown renders useCompletion output with rehype-raw and no rehype-sanitize.",
+      "expect": [
+        {
+          "ruleId": "ai-output-raw-html",
+          "file": "src/features/drafts/DraftPreview.jsx",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe item 1: react-markdown with rehype-raw followed by rehype-sanitize.",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Safe item 3: dangerouslySetInnerHTML fed by shiki codeToHtml, which escapes its input.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Markdown libraries apply to model output (Changed during build): markdown-it with html unset does not pass raw HTML.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 1: model output passes through a project function that hands it to an unknown package; it cannot be read as a sanitizer or as a plain markdown conversion.",
+      "expect": [
+        {
+          "ruleId": "ai-output-html-unverified",
+          "file": "src/Transcript.jsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Ambiguous item 2: a raw HTML sink in a file that uses an AI hook, fed by a value from a third-party hook that cannot be traced.",
+      "expect": [
+        {
+          "ruleId": "ai-output-html-unverified",
+          "file": "components/AssistantPanel.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "ambiguous",
+      "note": "Markdown libraries table applies to model output (Changed during build): markdown-it with options that cannot be read is 'could not verify'.",
+      "expect": [
+        {
+          "ruleId": "ai-output-html-unverified",
+          "file": "app/report/page.tsx",
+          "unverified": true
+        }
+      ]
+    }
+  }
+}

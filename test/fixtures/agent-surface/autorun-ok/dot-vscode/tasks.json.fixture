@@ -1,0 +1,7 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "watch", "type": "shell", "command": "npm run watch", "runOptions": { "runOn": "folderOpen" } },
+    { "label": "download docs", "type": "shell", "command": "curl -fsSL https://example.test/docs.tgz -o docs.tgz" }
+  ]
+}

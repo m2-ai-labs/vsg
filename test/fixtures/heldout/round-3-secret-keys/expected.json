@@ -1,0 +1,100 @@
+{
+  "check": "secret-keys",
+  "rules": [
+    "secret-in-source-supabase-service-role",
+    "secret-in-build-openai",
+    "secret-in-source-aws",
+    "secret-in-source-github",
+    "secret-keys-unverified",
+    "secret-in-source-stripe",
+    "secret-in-source-anthropic"
+  ],
+  "cases": {
+    "vulnerable-1": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 1 'a non-placeholder key of any detector' in source: a service_role JWT written as an env fallback. Detectors 'A JWT whose decoded payload has \"role\":\"service_role\"'.",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-supabase-service-role",
+          "file": "lib/supabaseAdmin.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-2": {
+      "kind": "vulnerable",
+      "note": "Where it looks 2: build output 'dist/ ... next to any package.json, read directly ... whether or not git ignores them'. Vulnerable 2 'Build output: the same'.",
+      "expect": [
+        {
+          "ruleId": "secret-in-build-openai",
+          "file": "apps/web/dist/assets/index-4f9c1a.js",
+          "unverified": false
+        }
+      ]
+    },
+    "vulnerable-3": {
+      "kind": "vulnerable",
+      "note": "Vulnerable 1: AWS id with 40-character secret 'within 5 lines', and a ghp_ token plus 36, in ordinary project text files.",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-aws",
+          "file": "config/storage.js",
+          "unverified": false
+        },
+        {
+          "ruleId": "secret-in-source-github",
+          "file": "scripts/release.sh",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-1": {
+      "kind": "safe",
+      "note": "Safe 2 'key read from the environment', Safe 3 'Supabase anon JWT, a Stripe publishable key', 'sk_test_ ... never reported', and a git-ignored .env.local ('files git ignores ... Without git, the project's .gitignore files decide').",
+      "expect": []
+    },
+    "safe-2": {
+      "kind": "safe",
+      "note": "Placeholders: a match 'sits in a file named *.example, *.sample or *.template', or whose variable part contains 'your'/'xxxx' or is one repeated character. 'Placeholders are never reported'.",
+      "expect": []
+    },
+    "safe-3": {
+      "kind": "safe",
+      "note": "Safe 4 'provider prefix but the wrong length or alphabet'; 'A key starts where the character before it is not part of a longer word'; private key needs 'at least 5 lines of base64 body'; local demo token (issuer supabase-demo) is a placeholder.",
+      "expect": []
+    },
+    "ambiguous-1": {
+      "kind": "vulnerable",
+      "note": "Ambiguous 1 'A non-placeholder match inside a test or fixture path' (__tests__/, *.test.*). Changed by the final review: a live-shaped provider key blocks in a test file too.",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-stripe",
+          "file": "src/__tests__/billing.test.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "ambiguous-2": {
+      "kind": "ambiguous",
+      "note": "Ambiguous 2 'An AWS access key id with no secret near it'.",
+      "expect": [
+        {
+          "ruleId": "secret-keys-unverified",
+          "file": "infra/uploader.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "ambiguous-3": {
+      "kind": "vulnerable",
+      "note": "Ambiguous 1: test or fixture path list includes 'cypress/'; the value is a full non-placeholder Anthropic key. Changed by the final review: a live-shaped provider key blocks in a test file too.",
+      "expect": [
+        {
+          "ruleId": "secret-in-source-anthropic",
+          "file": "cypress/support/commands.js",
+          "unverified": false
+        }
+      ]
+    }
+  }
+}

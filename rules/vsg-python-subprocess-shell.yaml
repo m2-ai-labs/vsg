@@ -1,0 +1,23 @@
+rules:
+  - id: vsg-python-subprocess-shell
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A subprocess call runs through the shell (shell=True) with a command that is built at run time. If any part of it comes from a user, a file, the network or an AI model, an attacker can append their own shell commands (command injection).
+      Pass the command as a list of arguments without shell=True, for example subprocess.run(["git", "clone", url], check=True), and validate any value that must be part of a command.
+    metadata:
+      vsg-blocking: true
+      vsg-title: Shell command built from variable input (shell=True)
+      vsg-fix: Replace the string with an argument list and drop shell=True (for example subprocess.run(["tool", arg], check=True)). If a shell is unavoidable, quote every dynamic part with shlex.quote().
+      cwe: "CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"
+      owasp: "A05:2025 - Injection"
+      category: security
+      confidence: HIGH
+      technology: [python]
+    patterns:
+      - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(run|call|check_call|check_output|Popen|getoutput|getstatusoutput)$
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+      - pattern-not: subprocess.$F([...], ..., shell=True, ...)

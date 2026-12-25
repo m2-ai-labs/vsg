@@ -1,0 +1,9 @@
+{
+  "name": "fixture-app",
+  "private": true,
+  "dependencies": {
+    "next": "16.0.0",
+    "react": "19.0.0",
+    "@clerk/nextjs": "6.0.0"
+  }
+}

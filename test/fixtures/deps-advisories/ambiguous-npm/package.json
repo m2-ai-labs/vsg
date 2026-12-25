@@ -1,0 +1,6 @@
+{
+  "name": "priv",
+  "dependencies": {
+    "@acme-internal/auth": "1.0.0"
+  }
+}
