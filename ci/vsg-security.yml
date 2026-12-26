@@ -39,7 +39,7 @@ permissions:
 
 env:
   VSG_REPOSITORY: m2-ai-labs/vsg
-  VSG_REF: '5bb56a1fdd246b06cf04784fbaa9f16dda85bd3f' # a tested commit of vsg: update it deliberately, never to a branch or tag
+  VSG_REF: '56bd94737715ef5f23a9acda5dde97ccd81c2a51' # a tested commit of vsg: update it deliberately, never to a branch or tag
 
 jobs:
   scan:
