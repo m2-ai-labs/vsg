@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/vsg-lockup-dark.svg">
+    <img src="assets/brand/vsg-lockup.svg" alt="VSG logo" width="320">
+  </picture>
+</p>
+
 # VSG (Vibe Security Gate)
 
 VSG is a security checker for apps and websites built with AI coding tools. It is for people who are not security experts: it reads your project, explains the problems it finds in plain words and tells you how to fix them.
