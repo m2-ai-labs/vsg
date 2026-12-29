@@ -116,7 +116,10 @@ export function toolLog({ kind, repo, base = repo, onEvent = () => {}, onResult 
   /** Every file of the project, for names with * in them. */
   const every = () => (all ??= listFiles(root));
   const matching = (pattern, from) => {
-    const start = path.relative(root, path.resolve(from, pattern.replace(/[^/\\]*[*?[{].*$/, '.'))).split(path.sep).join('/');
+    // the folder as it really is: the project may be reached through a link (on a Mac, the temporary folder is one)
+    let folder = path.resolve(from, pattern.replace(/[^/\\]*[*?[{].*$/, '.'));
+    try { folder = fs.realpathSync(folder); } catch { /* not there: nothing will match */ }
+    const start = path.relative(root, folder).split(path.sep).join('/');
     if (start.startsWith('..')) return [];
     const tail = /[^/\\]*[*?[{].*$/.exec(pattern)[0];
     // {a,b} becomes (a|b), as the shell reads it

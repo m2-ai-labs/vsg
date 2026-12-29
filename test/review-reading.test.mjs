@@ -69,6 +69,13 @@ test('Claude: what a shell command prints counts for the lines it really held, w
   assert.equal(log.stats.tests, 0);
 });
 
+test('a name with a star counts the same when the project is reached through a linked folder', () => {
+  const link = path.join(work, 'linked');
+  fs.symlinkSync(repo, link, 'junction');
+  const log = feed('claude', [call('1', 'Bash', { command: 'cat src/*.ts' }), answer('1', text('src/a.ts') + text('src/b.ts'))], { repo: link });
+  assert.deepEqual(packOpened(log.opened), { 'src/a.ts': [[1, 40]], 'src/b.ts': [[1, 2]] });
+});
+
 test('a search is a search however it is written, and what another step of the command read still counts as read', () => {
   const log = feed('claude', [
     call('1', 'Bash', { command: "grep -n 'beta' src/b.ts | head -20" }), answer('1', '2:export const beta = 2;'),
