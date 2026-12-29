@@ -1,5 +1,6 @@
 // install-posture: is the product's install path protected? Reports a dependency firewall in CI workflows, pnpm build-script
 // restrictions and npm ignore-scripts. Warning only: category "posture" never blocks, and the check is not required in any mode.
+import { savedCopyOf } from '../../core/nested.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { listFiles } from '../../core/detect.mjs';
@@ -66,16 +67,32 @@ function projectRoot(repo, dir) {
 
 const locked = (repo, dir) => LOCK_NAMES.some((name) => fs.existsSync(path.join(repo, dir, name)));
 
+/** The folders that a project installs from its own tree ("file:vendor/kit"): its lockfile records what they ask for. */
+function installedByPath(repo, packageJsons) {
+  const covered = new Set();
+  for (const file of packageJsons) {
+    const dir = path.posix.dirname(file);
+    if (!locked(repo, dir) && !locked(repo, projectRoot(repo, dir))) continue;
+    const pkg = json(repo, file);
+    for (const spec of ['dependencies', 'devDependencies', 'optionalDependencies'].flatMap((k) => Object.values(pkg?.[k] ?? {}))) {
+      const local = /^(?:file|link):(.+)$/.exec(String(spec))?.[1];
+      if (local) covered.add(path.posix.join(dir, local));
+    }
+  }
+  return covered;
+}
+
 /** One finding per project whose package.json asks for packages and that has no lockfile of any package manager. */
 function missingLockfiles(repo, packageJsons) {
   const roots = new Map(); // project root folder -> the package.json files that ask for packages
+  const covered = installedByPath(repo, packageJsons);
   for (const file of packageJsons) {
-    if (SAMPLE_PLACE.test(file)) continue;
+    if (SAMPLE_PLACE.test(file) || savedCopyOf(file, packageJsons, (x) => json(repo, x)?.name)) continue;
     const pkg = json(repo, file);
     if (!['dependencies', 'devDependencies', 'optionalDependencies'].some((k) => Object.keys(pkg?.[k] ?? {}).length)) continue;
     const dir = path.posix.dirname(file);
     const root = projectRoot(repo, dir);
-    if (locked(repo, dir) || locked(repo, root)) continue;
+    if (locked(repo, dir) || locked(repo, root) || covered.has(dir)) continue;
     roots.set(root, [...(roots.get(root) ?? []), file]);
   }
   return [...roots].map(([root, files]) => {
@@ -182,7 +199,7 @@ export async function run(ctx) {
         title: '.npmrc does not set ignore-scripts=true',
         description: 'npm runs install-time scripts of every dependency. Malicious packages commonly use them to steal credentials.',
         evidence: `No .npmrc with ignore-scripts=true was found next to ${npmLocks.map((l) => l.file).join(', ')}.`,
-        fix: 'Set ignore-scripts=true in .npmrc and run the few build scripts you need explicitly (for example npm rebuild <package>).',
+        fix: 'Some packages build a part of themselves in an install script, and the app breaks without it. Set ignore-scripts=true in .npmrc, then run npm rebuild <package> for each of those (after every install, in CI too) and check that the build still works before you keep the change.',
       }));
   }
   if (!evidence.pnpm.length) delete evidence.pnpm;

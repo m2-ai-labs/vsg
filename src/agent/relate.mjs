@@ -55,6 +55,8 @@ export function aboutItem(item, finding, items = []) {
     const m = /^route:(.*)#([^#]+)$/.exec(subject);
     if (!m) return inFile;
     const method = item.name.split(' ')[0];
+    // an Express file registers many routes, so a finding about one handler is not about its neighbours
+    if (item.detail?.framework === 'express') return m[1] === item.file && (m[2] === method || m[2] === item.detail.label);
     return m[1] === item.file && (method === 'ANY' || !HTTP.test(m[2]) || m[2] === method);
   }
   if (item.kind === 'action') return subject.startsWith('action:') ? subject === item.id : inFile;
@@ -82,7 +84,8 @@ const declaredNames = (statement) => {
   return d.id?.name ? [d.id.name] : [];
 };
 
-const WHOLE_FILE = [{ start: 1, end: Infinity }];
+/** What handlerRanges gives when the lines of a handler cannot be told apart from the rest of its file. */
+export const WHOLE_FILE = [{ start: 1, end: Infinity }];
 
 /** Top-level statements that handle requests in a file whose item points at line 1: its exports and the calls it makes. */
 const entryStatements = (body) => {

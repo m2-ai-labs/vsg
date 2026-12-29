@@ -75,10 +75,10 @@ export function resolveInvocation(argv, { repo, env = process.env, platform = pr
  * Runs a command string in cwd. Resolves like the runner's result, plus notRunnable: true when vsg refused to run it
  * (shell operator, missing command). `runProcess` is the pipeline's safe runner.
  */
-export async function runCommandString(runProcess, text, { repo, cwd = repo, timeoutMs, extraEnv, envNames = [], env }) {
+export async function runCommandString(runProcess, text, { repo, cwd = repo, timeoutMs, extraEnv, envNames = [], env, endAll = false }) {
   const t = tokenize(text);
   if (t.error) return { status: 'not_run', notRunnable: true, reason: `not run: ${t.error}`, stdout: '', stderr: '' };
   const inv = resolveInvocation(t.argv, { repo, env });
   if (inv.error) return { status: 'not_run', notRunnable: true, reason: `not run: ${inv.error}`, stdout: '', stderr: '' };
-  return runProcess({ command: inv.command, args: inv.args, cwd, timeoutMs, extraEnv, envNames });
+  return runProcess({ command: inv.command, args: inv.args, cwd, timeoutMs, extraEnv, envNames, endAll });
 }

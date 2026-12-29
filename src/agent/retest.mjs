@@ -1,6 +1,7 @@
 // Retest of the review's own findings (docs/review-contract.md, "Retest"). A new review that says "protected", or says nothing, is
 // the assistant's word. So an earlier finding can read "fixed" only when the test that confirmed it then, unchanged, is run again by
 // VSG against the code as it is now and no longer shows the flaw. The earlier rating also stands: a review cannot lower it.
+import { readOwnerRules, withAnswer } from './rules.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,8 +94,11 @@ export async function retestReview({ previous, findings, repo, run, note = () =>
   const results = new Map();
   const earlier = earlierReview(previous).sort((a, b) => severityRank(b.severity) - severityRank(a.severity));
   for (const p of earlier) {
-    let current = findings.find((f) => f.fingerprint === p.fingerprint);
-    if (current && severityRank(p.severity) > severityRank(current.severity)) {
+    const own = findings.find((f) => f.fingerprint === p.fingerprint);
+    // or the finding that this one was folded into this time
+    let current = own ?? findings.find((f) => f.absorbedFingerprints?.includes(p.fingerprint));
+    // a second look that showed with code that the problem cannot hold a release back is more than another opinion about its level
+    if (current && severityRank(p.severity) > severityRank(current.severity) && !current.review?.holds?.fails?.length) {
       current.evidence = `The earlier run rated this ${p.severity}; your assistant now says ${current.severity}. The earlier rating stands unless the owner accepts the finding.\n${current.evidence}`;
       current.severity = p.severity;
     }
@@ -103,17 +107,30 @@ export async function retestReview({ previous, findings, repo, run, note = () =>
     const outcome = await run(p.review.test.command);
     note(`earlier test for ${p.id}: ${outcome.state}`);
     // a test that rewrote itself while running says nothing
-    const after = testProblem(repo, p.review.test);
-    const state = after ? 'did-not-run' : outcome.state;
+    let after = testProblem(repo, p.review.test);
+    let state = after ? 'did-not-run' : outcome.state;
+    // the earlier entry also answered for repeats: their tests have to stop showing the flaw too
+    for (const repeat of state === 'reproduced' ? [] : p.review.sameProblem ?? []) {
+      let why = null;
+      if (repeat.test) {
+        why = testProblem(repo, repeat.test);
+        const again = why ? null : await run(repeat.test.command);
+        if (again?.state === 'reproduced') { state = 'reproduced'; after = null; break; }
+        if (again && again.state !== 'not-reproduced') why = 'The test of another place in the same entry did not report a result.';
+      } else if (repeat.item !== p.review.item) why = `The same entry also covered ${cleanLine(repeat.item)}, which no confirming test checks. Check it by hand.`;
+      if (why) { state = 'did-not-run'; after ??= why; }
+    }
     if (state === 'reproduced') {
       results.set(p.fingerprint, { state, reason: CARRIED });
       if (!current) {
         current = { ...p, status: 'open', evidence: `${CARRIED} Your assistant's new review does not report it.\n${p.evidence ?? ''}`.trim() };
         delete current.blocking;
+        if (p.review.rule) current.review = { ...current.review, rule: withAnswer(p.review.rule, readOwnerRules(repo).rules) };
+        delete current.repairRecorded; // the test shows the flaw again: only a later change can repair it
         findings.push(current);
       }
-      current.confidence = 'confirmed';
-      current.review = { ...current.review, reproduction: 'reproduced', test: p.review.test };
+      // the test is recorded beside what the reviewer said, and never in its place
+      current.review = { ...current.review, reproduction: 'reproduced', evidence: p.review.evidence ?? current.review?.evidence ?? 'unstated', uncertain: (current.review?.uncertain ?? []).filter((c) => !c.startsWith('test-')), ...(own || !current.review?.test ? { test: p.review.test } : {}) };
     } else {
       results.set(p.fingerprint, state === 'not-reproduced'
         ? { state, reason: 'VSG ran the test that confirmed it, unchanged, and it no longer shows the flaw.' }

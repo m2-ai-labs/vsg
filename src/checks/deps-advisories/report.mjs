@@ -62,12 +62,13 @@ export function packageFinding(pkg, seen, advisories, kevCves) {
   const files = unique(seen.map((s) => s.file)).sort();
   const direct = seen.some((s) => s.direct);
   const devOnly = seen.every((s) => s.devOnly);
+  // a requirements file does not say which packages are only for development, so a hole attackers use still counts there
+  const unmarked = seen.some((s) => s.kind === 'requirements');
   const malicious = advisories.some((a) => a.malicious);
   const kev = !!kevCves && advisories.some((a) => a.names.some((n) => kevCves.has(n)));
   const severity = SEV.find((s) => advisories.some((a) => a.severity === s)) ?? 'medium';
   const { version, unfixed } = fixFor(advisories.flatMap((a) => a.records), pkg);
   const usable = version && safeVersion(version) && COMMAND_NAME.test(pkg.name) ? version : '';
-  const fixableSevere = usable && advisories.some((a) => ['critical', 'high'].includes(a.severity) && fixFor(a.records, pkg).version);
   const label = `${pkg.name}@${pkg.version}`;
   const count = advisories.length;
 
@@ -76,16 +77,14 @@ export function packageFinding(pkg, seen, advisories, kevCves) {
   const noFix = `No fixed version is published for ${unfixedIds.join(', ') || 'this problem'}. Remove or replace ${pkg.name}, or ask your coding assistant for an alternative.`;
   let fix;
   if (malicious) fix = `Remove ${pkg.name} now: delete it from ${lead.direct ? 'your dependencies' : `the package that brings it in (${lead.path.filter((n) => COMMAND_NAME.test(n)).join(' > ') || 'see the lockfile'})`}, delete the installed packages folder and reinstall. Treat every computer and build server that installed it as compromised: change the passwords and keys stored on them.`;
-  else if (usable) fix = severity === 'high' && !fixableSevere && !kev ? '' : `${upgrade}${unfixedIds.length ? ` Some problems have no fixed version yet: ${unfixedIds.join(', ')}.` : ''}`;
-  // the gate reads a non-empty fix on a High finding as "a fixed version exists", so High without one carries no fix text
-  else fix = severity === 'high' && !kev ? '' : noFix;
+  else if (usable) fix = `${upgrade}${unfixedIds.length ? ` Some problems have no fixed version yet: ${unfixedIds.join(', ')}.` : ''}`;
+  else fix = noFix;
 
   const notes = [
     kev ? 'Attackers are known to be using this right now (it is on the CISA exploited list).' : '',
     devOnly ? 'Only your development tools use it; it is not part of the running app.' : '',
+    kev && unmarked ? `${files.join(', ')} does not say which packages are only for development, so this one counts as part of your app.` : '',
     !direct && lead.path.length > 1 ? `Brought in by ${lead.path[0]} (${lead.path.join(' > ')}).` : '',
-    !fix && !usable ? noFix : '',
-    !fix && usable ? upgrade : '',
   ].filter(Boolean);
   const lines = advisories.slice(0, 20).map((a) => `- ${a.id} [${a.severity}]${a.names.length > 1 ? ` (also ${a.names.filter((n) => n !== a.id).slice(0, 4).join(', ')})` : ''}${a.summary ? ` ${a.summary}` : ''}`);
   if (count > 20) lines.push(`- and ${count - 20} more`);
@@ -93,9 +92,10 @@ export function packageFinding(pkg, seen, advisories, kevCves) {
   // The subject is the package without its version, so that a retest can see the same package again at another version. The key keeps
   // the version. No fixedWhenGone: a package that left the lockfile may have moved to a mirror or a fork.
   const subject = `package:${pkg.ecosystem}/${pkg.name}`;
-  const blocking = malicious || kev || (!devOnly && (severity === 'critical' || (severity === 'high' && !!fix)));
+  const blocking = malicious || (kev && (!devOnly || unmarked)) || (!devOnly && severity === 'critical');
   return {
     blocking,
+    unmarked: kev && unmarked,
     finding: {
       category: malicious ? 'malicious-package' : 'dependency-vuln', severity, confidence: malicious ? 'confirmed' : 'high', tool: 'vsg',
       goneNote: 'The package is no longer in the lockfile. If it moved to a mirror or a fork, the hole may still be there.',

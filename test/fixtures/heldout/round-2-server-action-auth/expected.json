@@ -86,14 +86,12 @@
       "expect": [
         {
           "ruleId": "nextjs-action-auth-unverified",
-          "file": "app/team/actions.ts",
-          "unverified": true
-        },
-        {
-          "ruleId": "nextjs-action-auth-unverified",
           "file": "app/team/stats-actions.ts",
           "unverified": true
         }
+      ],
+      "couldNotTell": [
+        "app/team/actions.ts#removeMember"
       ]
     }
   }

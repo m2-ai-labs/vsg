@@ -24,10 +24,11 @@ Severity `high`, confidence `high`. One finding per Stripe call, located at the 
 ## Safe
 
 1. The amount comes from a database row, a constant, a server-side map keyed by a request value (`PRICES[plan]`, `PLANS[plan].amount`), or a Stripe object retrieved by an id the server chose. It is fine for the browser to name a plan or product when the server maps that name to a price; every entry in the map must be one the customer may buy.
-2. A request value compared, before the call, with values that live on the server: membership in an array or set (`ALLOWED.includes(x)`, `ALLOWED.has(x)`, also kept in a variable and then tested), equality against constants or environment values (also an amount compared with a price looked up on the server), `find`/`some`/`indexOf` on a list written in the code, a key check on a server-side map, a `switch` that assigns constants, a schema enum or a schema `refine` that does a membership test, or a project helper that does one.
+2. A request value compared, before the call, with values that live on the server: membership in an array or set (`ALLOWED.includes(x)`, `ALLOWED.has(x)`, also kept in a variable and then tested), equality against constants or environment values (also an amount compared with a price looked up on the server), `find`/`some`/`indexOf` on a list written in the code, a project function that answers only for such a value (`getPlan(id)` tested before the charge), a key check on a server-side map, a `switch` that assigns constants, a schema enum or a schema `refine` that does a membership test, or a project helper that does one.
 3. A cart where **every** entry is checked against server values: `if (!items.every(...)) return`, `items.some(...)` refusing, a validation loop that refuses, `filter`, or a schema on each item. Only the fields checked are trusted.
 4. Amounts in a webhook handler taken from the verified Stripe event.
-5. A looked-up price times a quantity that has a lowest value, or, inside a price helper such as `computeTotal`, times a request value named `quantity`, `qty`, `count`, `seats` or `units`.
+5. An amount worked out on the server from prices read on the server, including from data loaded with `fetch` from an address whose start the server chose; the request only says which items.
+6. A looked-up price times a quantity that has a lowest value, or, inside a price helper such as `computeTotal`, times a request value named `quantity`, `qty`, `count`, `seats` or `units`.
 
 ## Ambiguous: rule `stripe-client-price-unverified`
 

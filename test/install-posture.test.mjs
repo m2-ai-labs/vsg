@@ -100,3 +100,14 @@ test('pipeline: even the High pnpm warning leaves the verdict at PASS (exit 0)',
     assert.equal(r.coverage.find((c) => c.id === 'install-posture').required, false);
   } finally { rm(out); }
 });
+
+test('a folder installed from a path is covered by the lockfile of the project that installs it', async () => {
+  const root = JSON.stringify({ name: 'shop', dependencies: { '@acme/kit': 'file:vendor/kit' } });
+  const kit = JSON.stringify({ name: '@acme/kit', dependencies: { 'tiny-thing': '^1.0.0' } });
+  const lock = JSON.stringify({ name: 'shop', lockfileVersion: 3, packages: {} });
+  const covered = await go({ 'package.json': root, 'vendor/kit/package.json': kit, 'package-lock.json': lock });
+  assert.ok(!covered.findings.some((f) => /no-lockfile/.test(f.key)), JSON.stringify(covered.findings.map((f) => f.key)));
+  // nothing installs it: it is asked for on its own
+  const alone = await go({ 'package.json': JSON.stringify({ name: 'shop', dependencies: {} }), 'vendor/kit/package.json': kit, 'package-lock.json': lock });
+  assert.ok(alone.findings.some((f) => /no-lockfile/.test(f.key) || /No lockfile/.test(f.title)));
+});

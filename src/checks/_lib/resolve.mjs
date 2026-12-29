@@ -161,8 +161,9 @@ function createProject(ctx) {
   /** { base, paths } from one config file, following relative "extends". */
   const config = (file, depth = 0) => {
     if (!configs.has(file)) {
-      configs.set(file, null); // stops an extends cycle
+      // a read that is stopped (a check out of time) must not leave the placeholder for the checks after it
       const data = json(file);
+      configs.set(file, null); // stops an extends cycle
       const dir = path.posix.dirname(file);
       let inherited = null;
       for (const parent of [data?.extends ?? []].flat()) {
@@ -197,11 +198,12 @@ function createProject(ctx) {
   /** Packages that live in this repository (workspaces): name -> folder. */
   const workspaces = () => {
     if (!packages) {
-      packages = new Map();
+      const found = new Map();
       for (const file of [...files].filter((f) => f.endsWith('/package.json')).sort()) {
         const name = json(file)?.name;
-        if (typeof name === 'string' && !packages.has(name)) packages.set(name, path.posix.dirname(file));
+        if (typeof name === 'string' && !found.has(name)) found.set(name, path.posix.dirname(file));
       }
+      packages = found; // only when every manifest was read
     }
     return packages;
   };

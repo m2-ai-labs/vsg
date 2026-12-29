@@ -84,7 +84,7 @@ export async function run(ctx) {
   const findings = mapZizmor(sarif, ctx.repo);
   return {
     status: 'ran',
-    reason: degraded ? `degraded: ${degraded}` : '',
+    degraded: Boolean(degraded), reason: degraded ? `degraded: ${degraded}` : '',
     findings,
     toolVersion: ctx.registry?.get('zizmor')?.version ?? null,
     dataVersions: { mode: online && !degraded ? 'online' : 'offline' },

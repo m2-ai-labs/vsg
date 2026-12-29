@@ -6,6 +6,7 @@ import path from 'node:path';
 import { listFiles } from '../../core/detect.mjs';
 import { isBundle, passOver } from '../../core/generated.mjs';
 import { decodeText, primedScope } from '../../core/scope.mjs';
+import { tick } from './budget.mjs';
 
 export const MAX_FILE_BYTES = 1024 * 1024;
 export const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
@@ -38,9 +39,17 @@ const base = (rel) => rel.slice(rel.lastIndexOf('/') + 1);
 const ALWAYS_MATTERS = /^(?:package\.json|requirements.*\.txt|vsg\.config\.json|vsg\.accept\.json|\.env.*)$/i;
 const DATA_NAME = /\.(?:json|jsonc|json5|geojson|ipynb|csv|tsv|svg|map|lock|txt|log|xml|ya?ml|html?|md|mdx|snap)$|\.min\.[cm]?js$|^(?:bun\.lockb|go\.sum)$/i;
 
+/** A "generatedFiles" entry of vsg.config.json: a file, a folder ending in /, or a name pattern with * (which stays in one folder). */
+export function declaredAs(pattern, rel) {
+  const wanted = String(pattern).replace(/\\/g, '/').replace(/^\.\//, '');
+  if (wanted.endsWith('/')) return rel.startsWith(wanted);
+  return new RegExp(`^${wanted.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`).test(rel);
+}
+
 /** True when a file holds data that no check needs in order to judge the project, so not reading it costs no coverage. */
 function isData(repo, full, rel, size) {
   if (!ALWAYS_MATTERS.test(base(rel)) && (DATA_NAME.test(base(rel)) || isBundle(full, rel))) return true;
+  if (!ALWAYS_MATTERS.test(base(rel)) && (primedScope(repo)?.generated ?? []).some((pattern) => declaredAs(pattern, rel))) return true;
   // what the walk passed over for its content (a data dump, generated code): the same answer for every reader
   const memo = primedScope(repo)?.memo;
   const key = `file:${rel}`;
@@ -139,6 +148,7 @@ function load(ctx, store, rel) {
  * Every refusal is remembered (see skippedReads). A large or binary data file (JSON, CSV, images, bundles) reads as ''.
  */
 export function readText(ctx, rel) {
+  tick(rel);
   const store = storeOf(ctx);
   let result = store.results.get(rel);
   if (!result) {
@@ -146,6 +156,8 @@ export function readText(ctx, rel) {
     store.results.set(rel, result);
     if (result.why) store.skipped.push({ file: rel, why: result.why });
   }
+  // who was refused which file: a check's coverage entry names them (core/pipeline.mjs)
+  if (result.why) store.onRefused?.(rel, result.why);
   return result.why ? null : result.text;
 }
 

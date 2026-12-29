@@ -178,7 +178,7 @@ export async function run(ctx, deps = {}) {
     ...(apk && mobsf.status !== 'ran' ? [`the app file ${apk} was not analyzed: ${mobsf.reason}`] : []),
   ];
   const reason = gaps.length ? `degraded: ${gaps.join('; ')}` : '';
-  return { status: 'ran', reason, findings, evidence };
+  return { status: 'ran', degraded: gaps.length > 0, reason, findings, evidence };
 }
 
 export default { id, title, modes, requiredIn, timeoutSec, applies, run, extended };

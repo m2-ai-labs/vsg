@@ -73,6 +73,8 @@ Judged by configuration, when untrusted text is converted:
 
 ## Limits
 
+Tracing one value stops after 200,000 steps (5,000,000 for a project). The value is then unverified, and the check reports reduced coverage and names the file.
+
 Follows values within a file and into imported project functions and constants, up to four steps deep. A state setter passed to `.then(...)` is followed. Matches a stored field to a write by the field name only, not by table.
 
 Not found at all:
@@ -84,7 +86,9 @@ Not found at all:
 
 Accepted although it may not be safe: a known sanitizer whatever its settings; a link test that is only a `startsWith('https://')` or a loose pattern.
 
-Not judged: test files (the shared rule in `isTestPath`), type declarations, minified, vendored and Storybook files. The result says how many of the last three it left out.
+Not judged: test files (the shared rule in `isTestPath`), type declarations, minified, vendored and Storybook files, and files under `scripts/` whose name or folder says test, fixture, harness, e2e or smoke. The result says how many of the files that are not test files or declarations it left out.
+
+A shared component that renders a property (a structured-data component, say) is safe when every file that renders it is seen and each hands over a value followed to the end with nothing from outside. An index file that passes the component on under the same name is followed to its callers. One caller VSG cannot follow, or a re-export under another name, keeps it "could not verify".
 
 Subject: `sink:<file>#<enclosing component or function>:<sink name>` with `:2`, `:3` for repeats. A file that shows an untrusted value as text (`{value}`, `textContent`, `react-markdown` without raw HTML) and holds no raw HTML sink also lists the subject as safe, which is how a retest confirms that repair.
 

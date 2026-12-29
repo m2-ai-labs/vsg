@@ -174,7 +174,7 @@ function synthetic(currentCoverage, { currentFindings = [], previous = [finding(
 
 test('compareRuns: fixed needs a clean run of the same check; reduced coverage, not applicable and not run all mean cannot verify', () => {
   assert.equal(synthetic([{ id: 'c1', status: 'ran', reason: '' }]).items[0].state, 'fixed');
-  assert.equal(synthetic([{ id: 'c1', status: 'ran', reason: 'degraded: 2 files could not be read' }]).items[0].state, 'cannot_verify');
+  assert.equal(synthetic([{ id: 'c1', status: 'ran', reason: 'degraded: 2 files could not be read', degraded: true }]).items[0].state, 'cannot_verify');
   assert.equal(synthetic([{ id: 'c1', status: 'ran', reason: '', degraded: true }]).items[0].state, 'cannot_verify');
   assert.equal(synthetic([{ id: 'c1', status: 'not_applicable', reason: '' }]).items[0].state, 'cannot_verify');
   assert.equal(synthetic([{ id: 'c1', status: 'not_run', reason: 'timed out' }]).items[0].state, 'cannot_verify');

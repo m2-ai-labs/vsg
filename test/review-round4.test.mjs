@@ -45,14 +45,14 @@ test('a rejected review says so first, once per cause, and its entries are not f
   assert.equal(flat.match(/there is other text after it/g).length, 1, out);
   assert.match(flat, /\(\d+ times, for example [^)]+\)/);
   assert.equal(flat.match(/items? (is|are) not accounted for/g), null, 'the list is not printed again under Did not run or Next');
-  assert.match(flat, /Did not run: review:[^.]*\(see the problems at the top\)/);
+  assert.match(flat, /Not finished: the expert review, in \d+ places? \(see the problems at the top\)/);
   assert.match(flat, /Next: Have your coding assistant fix the problems/);
   assert.doesNotMatch(flat, /\d info/);
   const results = readJson(path.join(p.out, 'findings.json'));
   assert.ok(results.findings.every((f) => !/^Review (finding rejected|entry ignored)/.test(f.title)));
   assert.equal(results.counts.info, 0);
   assert.ok(results.reviewProblems.total > 3);
-  assert.match(fs.readFileSync(path.join(p.out, 'report.md'), 'utf8'), /## Parts of the review file VSG did not accept[\s\S]*Review finding rejected: /);
+  assert.match(fs.readFileSync(path.join(p.out, 'report-details.md'), 'utf8'), /## Parts of the review file VSG did not accept[\s\S]*Review finding rejected: /);
 });
 
 test('a file with the wrong shape is counted and grouped the same way', async () => {
@@ -80,7 +80,7 @@ test('relatedTo adds the assistant\'s own finding under VSG\'s one', async () =>
   const run = await submit(p, completeReview(p, { findings: [finding] }));
   assert.equal(reviewFindings(run)[0].review.relatedTo, parent.id);
   const text = reportText(run);
-  const at = text.indexOf(`(${parent.id})`);
+  const at = text.indexOf(`(${parent.id})`, text.indexOf('## Must fix'));
   assert.match(text.slice(at), /^\([^)]*\)\n(?: {3}.*\n|\n)*? {3}- Related, from your assistant: \*\*Medium\*\*: The same code has a second effect/);
   assert.equal(text.match(/The same code has a second effect \(/g).length, 1, 'shown once');
 });
@@ -90,7 +90,7 @@ test('a serious related finding under a lesser VSG finding keeps its place and n
   const parent = ownOf(p).find((f) => !f.blocking);
   const run = await submit(p, completeReview(p, { findings: [invoiceFinding(p.repo, { relatedTo: parent.id })] }));
   const text = reportText(run);
-  assert.match(text, /## Reported with a cited location, no test[\s\S]*Relates to VSG's finding: /);
+  assert.match(text, /## Serious, and no test showed it[\s\S]*Relates to VSG's finding: /);
   assert.match(text, /Your assistant adds to this one: /);
 });
 
@@ -146,11 +146,11 @@ test('the terminal and report.md use the same words, one verdict line, and a pas
   const out = vsg(['report', p.repo, '--out', p.out]).stdout;
   const lines = out.split('\n');
   assert.match(lines[0], /^PASS: /);
-  assert.match(lines.find((l) => /findings do not block/.test(l)), /^\d+ findings do not block: \d+ from the review \(1 confirmed by a test VSG ran\), \d+ from VSG's own checks\. Read them in the report: .*report\.md$/);
+  assert.match(lines.find((l) => /findings do not block/.test(l)), /^\d+ findings do not block: \d+ from the review \(1 observed in a test VSG ran\), \d+ from VSG's own checks\. Read them in the report: .*report\.md$/);
   assert.ok(lines.includes('Level: Deep'));
   assert.doesNotMatch(out, /^Result: /m);
-  const report = fs.readFileSync(path.join(p.out, 'report.md'), 'utf8');
-  assert.match(report, /Found by: your coding assistant\. Confirmed by a test VSG ran \(a command your assistant wrote printed the proof line\)\./);
+  const report = fs.readFileSync(path.join(p.out, 'report-details.md'), 'utf8');
+  assert.match(report, /Found by: your coding assistant\. Observed in a test that does not say what it runs \(a command your assistant wrote printed the proof line\)\./);
   assert.match(report, /^Level: Deep$/m);
 });
 
@@ -176,8 +176,8 @@ test('the brief names the files of each area item and how to cite a secrets file
 
 test('the playbooks settle finding against suggestion, filing and fakes in one place', () => {
   const readme = read('playbook/README.md');
-  for (const words of ['paying twice by opening two checkouts', 'outlives the role', 'A missing limit is a finding when', 'never expires is a suggestion on its own', 'One finding per fix', 'alsoAffects', 'relatedTo', 'removes every schema check', 'a costly route with no per-user limit']) assert.ok(readme.includes(words), words);
+  for (const words of ['paying twice by opening two checkouts', 'outlives the role', 'A missing limit is a finding when', 'never expires is a suggestion on its own', 'One finding per fix', 'alsoAffects', 'relatedTo', 'removes every schema check', '`owner_money`: makes the owner pay:']) assert.ok(readme.includes(words), words);
   assert.doesNotMatch(readme, /two subscriptions at once|The same flaw in two routes is two findings/);
-  assert.match(read('playbook/ai-features.md'), /\*\*Medium\*\*: no per-user rate limit on a costly route/);
+  assert.match(read('playbook/ai-features.md'), /\*\*High\*\*: a costly model call that any account can repeat without a charge or a limit/);
   assert.doesNotMatch(read('src/agent/brief.mjs'), /paying twice by opening two checkouts/);
 });

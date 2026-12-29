@@ -18,7 +18,7 @@ OWASP Top 10:2025: A06 Insecure Design, A01 Broken Access Control, A05 Injection
 4. **Output handling.** Model output rendered with `dangerouslySetInnerHTML`, markdown with raw HTML, or links and images fetched automatically can exfiltrate data or run script. Treat it like user input: sanitize, and restrict image and link sources. Output must never be concatenated into SQL, shell commands or file paths.
 5. **Data leakage across tenants.** Shared conversation memory, caches, vector stores or fine-tuning data without a tenant filter; retrieval that ignores the caller's permissions (the model then summarizes documents the user cannot open).
 6. **Secrets and keys.** API keys only on the server, never in a client bundle or `NEXT_PUBLIC_` variable (a scanner flags the obvious cases; check proxies that forward a client-supplied key or model name). System prompts should not contain secrets.
-7. **Cost and abuse controls.** Authentication required, per-user rate limits and token caps on the route that calls the model, so one caller cannot run up the bill (Medium, rarely High).
+7. **Cost and abuse controls.** Authentication required, per-user rate limits and token caps on the route that calls the model, so one caller cannot run up the bill (High when any account can do it without a charge or a limit).
 8. **Logging.** Prompts and completions often contain personal data; check what is stored, for how long, and who can read it (see `privacy-account-recovery.md`).
 9. **Agents that run code or call the network.** Sandboxing, allow-listed commands and domains, no access to the product's own credentials.
 
@@ -49,8 +49,8 @@ Do not call a real model. Call the tool handler or the real route with a stubbed
 ## Severity guidance
 
 - **Critical**: model-reachable tool lets an unauthenticated or low-privilege caller change money, permissions or all tenants' data.
-- **High**: an admin-only tool without a server-side role check; cross-tenant retrieval; output rendered as HTML with script execution.
-- **Medium**: no per-user rate limit on a costly route; prompt injection with only read-only, same-user tools; verbose prompt logging.
+- **High**: a costly model call that any account can repeat without a charge or a limit; an admin-only tool without a server-side role check; cross-tenant retrieval; output rendered as HTML with script execution.
+- **Medium**: a limit that can be got round with effort; prompt injection with only read-only, same-user tools; verbose prompt logging.
 - **Observation, not a finding**: weak system prompt wording, missing refusal handling.
 
 ## Common false positives

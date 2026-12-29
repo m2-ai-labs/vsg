@@ -13,7 +13,7 @@ import { run as posture } from '../src/checks/install-posture/index.mjs';
 import { detect } from '../src/core/detect.mjs';
 import { rm, tmp } from './helpers/index.mjs';
 import {
-  INVOICE, INVOICE_FILE, INVOICE_PROOF, NOTES_GET, SQL_FILE, cite, completeReview, deep, dispositionOf, entryOf, ingestRecord, invoiceFinding,
+  INVOICE_FILE, INVOICE_PROOF, NOTES_GET, SQL_FILE, cite, completeReview, deep, dispositionOf, entryOf, ingestRecord, invoiceFinding,
   nodeTest, readJson, report, reportText, reviewFindings, reviewProject, setDisposition, submit, vsg, write, writeReview,
 } from './helpers/review.mjs';
 
@@ -22,8 +22,9 @@ before(() => { work = tmp('vsg-feedback-'); });
 after(() => rm(work));
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const SERVER = { 'server.js': "import express from 'express';\nconst app = express();\napp.get('/admin', (req, res) => res.send('all users'));\n" };
-const EXPRESS = { 'package.json': `${JSON.stringify({ name: 'x', private: true, type: 'module', dependencies: { express: '5.0.0', next: '16.0.0' } })}\n`, ...SERVER };
+// a framework whose routes are not listed one by one, so there is one item for all of its handlers
+const SERVER = { 'server.js': "import { Hono } from 'hono';\nconst app = new Hono();\napp.get('/admin', (req, res) => res.send('all users'));\n" };
+const HONO = { 'package.json': `${JSON.stringify({ name: 'x', private: true, type: 'module', dependencies: { hono: '4.0.0', next: '16.0.0' } })}\n`, ...SERVER };
 const AREA = 'area:secrets-config';
 const ENTRY = 'area:entry-points';
 const ignored = (run, item) => ingestRecord(run.outputs.dir).rejectedDispositions.find((r) => r.item === item)?.problems.join('; ') ?? '';
@@ -52,7 +53,7 @@ test('has_findings takes accepted findings and VSG\'s own, only on area items', 
 });
 
 test('an area item marked protected while a finding cites one of its own files is rejected with the status to use', async () => {
-  const p = await reviewProject(work, { files: EXPRESS });
+  const p = await reviewProject(work, { files: HONO });
   const finding = invoiceFinding(p.repo, { citations: [cite(p.repo, INVOICE_FILE, 3, 7), cite(p.repo, 'server.js', 3)] });
   const doc = completeReview(p, { findings: [finding] });
   assert.equal(dispositionOf(doc, ENTRY).status, 'has_findings');
@@ -75,12 +76,12 @@ test('observations are listed apart, counted and capped, and change no status or
   const text = reportText(run);
   assert.match(text, /## Suggestions from your assistant, not findings/);
   assert.match(text, /No header number 0 \(`route:GET \/api\/notes`, `app\/api\/invoices\/\[id\]\/route.js:1`\)/);
-  assert.match(text, /and 3 more/);
-  assert.doesNotMatch(text, /No header number 16/);
+  assert.match(text, /10 smaller ones were left out here/);
+  assert.doesNotMatch(text, /No header number 8/);
   assert.match(text, /Left out: .*nowhere.*not an item/);
-  assert.deepEqual([run.observations.total, run.observations.items.length, run.observations.more], [18, 15, 3]);
+  assert.deepEqual([run.observations.total, run.observations.items.length, run.observations.more], [18, 8, 10]);
   const cli = vsg(['report', p.repo, '--out', p.out]);
-  assert.match(cli.stdout, /Suggestions from your assistant, not findings: 18/);
+  assert.match(cli.stdout, /Suggestions from your assistant, not findings: 8 .*and 10 smaller left out/);
   assert.equal(JSON.parse(vsg(['report', p.repo, '--out', p.out, '--json']).stdout).observations.total, 18);
 });
 
@@ -124,7 +125,7 @@ test('evidence is cut between words, never inside the proof line, and Node warni
   write(p.repo, 'test/security/warn.test.mjs', `process.emitWarning('types are stripped', 'ExperimentalWarning');\n${INVOICE_PROOF}`);
   const run = await submit(p, completeReview(p, { findings: [invoiceFinding(p.repo, { reproduction: nodeTest('warn.test.mjs') })] }));
   const [finding] = reviewFindings(run);
-  assert.equal(finding.confidence, 'confirmed');
+  assert.equal(finding.review.reproduction, 'reproduced');
   assert.match(finding.evidence, /VSG-PROOF <proof token> reproduced/);
   assert.doesNotMatch(finding.evidence, /ExperimentalWarning|trace-warnings/);
 });
@@ -135,10 +136,11 @@ test('the terminal says the ratings, what a test confirmed, and that an offline 
   writeReview(p.out, completeReview(p, { findings: [invoiceFinding(p.repo, { severity: 'medium', reproduction: nodeTest('a.test.mjs') })] }));
   const out = vsg(['report', p.repo, '--out', p.out]).stdout;
   const lines = out.split('\n');
-  assert.match(lines[0], /^PASS: .*; known holes in your packages were not looked up \(offline\)$/);
+  assert.match(lines[0], /^PASS: passed the \d+ Deep checks that ran$/);
+  assert.match(out.replace(/\s+/g, ' '), /Known holes in your packages were not looked up \(offline\)\./);
   assert.ok(lines.includes('Offline: known holes in your packages were not looked up.'));
-  assert.match(out, /Findings: .*Ratings: .*medium.*Confirmed by a test VSG ran: 1\./);
-  assert.match(fs.readFileSync(path.join(p.out, 'report.md'), 'utf8'), /Offline: known holes/);
+  assert.match(out, /Findings: .*Ratings: .*medium.*Observed in a test VSG ran: 1\./);
+  assert.match(fs.readFileSync(path.join(p.out, 'report-details.md'), 'utf8'), /Offline: known holes/);
 });
 
 test('hints name the review file from the project folder, and --compare takes the output folder', async () => {
@@ -158,9 +160,9 @@ test('hints name the review file from the project folder, and --compare takes th
 
 test('no request to check vsg.accept.json and vsg.config.json by hand when neither exists', async () => {
   const p = await reviewProject(work);
-  assert.doesNotMatch(fs.readFileSync(path.join(p.out, 'report.md'), 'utf8'), /by hand\.\n|vsg\.accept\.json and vsg\.config\.json/);
+  assert.doesNotMatch(fs.readFileSync(path.join(p.out, 'report-details.md'), 'utf8'), /by hand\.\n|vsg\.accept\.json and vsg\.config\.json/);
   const some = await reviewProject(work, { config: { publicTables: ['plans'] } });
-  assert.match(fs.readFileSync(path.join(some.out, 'report.md'), 'utf8'), /Review vsg.config.json by hand/);
+  assert.match(fs.readFileSync(path.join(some.out, 'report-details.md'), 'utf8'), /Review vsg.config.json by hand/);
 });
 
 test('vsg cite --quiet prints only the tokens, one per line in argument order', async () => {
@@ -183,7 +185,7 @@ test('the playbooks rate a record read by id the same way, and state one rule fo
   assert.match(read('README.md'), /replace the outside world .* any package that is not installed/);
   for (const f of ['webhooks-integrations.md', 'payments.md']) assert.match(read(f), /stand-in verifier/);
   const skill = fs.readFileSync(path.join(root, 'skill', 'vibe-security-gate', 'SKILL.md'), 'utf8');
-  for (const words of ['results, not failures', '--out', 'Confirmed by a test VSG ran, does not block', '"unknown"', 'and nowhere else']) assert.ok(skill.includes(words), words);
+  for (const words of ['results, not failures', '--out', 'Observed in a test VSG ran, does not block', 'Shown on a copy', '"unknown"', 'and nowhere else']) assert.ok(skill.includes(words), words);
 });
 
 test('the playbook\'s example test runs by hand exactly as the brief describes, and finds any @/ import', async () => {
@@ -204,7 +206,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   // the command the brief prints for this shell names the helper; the test file itself never does
   const helper = /\nVSG_PROOF_HELPER='(.*?)' NODE_NO_WARNINGS=1 node test\/security\/x\.test\.mjs/.exec(brief)?.[1];
   assert.ok(helper && fs.existsSync(helper), 'the brief prints the command with the helper path');
-  assert.match(helper, /[\\/]bin[\\/]proof-helper\.mjs$/, 'the path given for a dry run is outside src');
+  assert.match(helper, /[\\/]bin[\\/]proof-helper\.cjs$/, 'the path given for a dry run is outside src');
   assert.ok(brief.includes(`$env:VSG_PROOF_HELPER='${helper}'; $env:NODE_NO_WARNINGS='1'; node test/security/x.test.mjs`));
   assert.ok(!brief.includes('VSG_PROOF_HELPER ??'), 'no path of this machine is offered for the test file');
   const example = /```js\n(\/\/ test\/security\/invoice-owner\.test\.mjs[\s\S]*?)```/.exec(fs.readFileSync(path.join(root, 'playbook', 'README.md'), 'utf8').replace(/\r/g, ''))[1];
@@ -215,7 +217,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const run = (extra) => spawnSync(process.execPath, ['--experimental-strip-types', 'test/security/invoice-owner.test.mjs'], { cwd: p.repo, encoding: 'utf8', env: { ...env, ...extra } });
   const unset = run({});
   assert.notEqual(unset.status, 0);
-  assert.match(unset.stderr, /Error: VSG_PROOF_HELPER is not set\. Run by hand with: VSG_PROOF_HELPER=<helper path in your VSG brief> node <this file> \(PowerShell: \$env:VSG_PROOF_HELPER=/);
+  assert.match(unset.stderr, /^This is a proof test of VSG\. Run it with: vsg proof$/m);
   const r = run({ VSG_PROOF_HELPER: helper });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /Dry run \(no VSG_PROOF_TOKEN\): this test would report "reproduced"/);

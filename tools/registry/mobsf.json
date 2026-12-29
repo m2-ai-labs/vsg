@@ -1,6 +1,7 @@
 {
   "name": "mobsf",
   "version": "v4.5.3",
+  "imageMB": 3480,
   "license": "GPL-3.0 (Mobile Security Framework)",
   "homepage": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
   "releaseUrl": "https://github.com/MobSF/Mobile-Security-Framework-MobSF/releases/tag/v4.5.3",

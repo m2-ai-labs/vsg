@@ -139,7 +139,7 @@ test('handlers that cannot be listed one by one get one required item per kind, 
   });
   const files = Object.fromEntries(inv.items.filter((i) => i.name.startsWith('entry-points')).map((i) => [i.id, i.detail.files]));
   assert.deepEqual(files, {
-    'area:entry-points': ['src/edge.ts', 'src/server.ts'],
+    'area:entry-points': ['src/edge.ts'],
     'area:entry-points-convex': ['convex/notes.ts'],
     'area:entry-points-firestore-rules': ['firestore.rules'],
     'area:entry-points-graphql': ['src/graph.ts'],
@@ -147,6 +147,8 @@ test('handlers that cannot be listed one by one get one required item per kind, 
     'area:entry-points-trpc': ['src/trpc.ts'],
     'area:entry-points-workers': ['worker/index.ts'],
   });
+  // Express routes are listed one by one, so their file is not in the item for the rest
+  assert.deepEqual(ids(inv, 'route'), ['route:DELETE /projects/:id']);
   for (const a of SERVER_AREAS) assert.ok(areas(inv).includes(a), a);
   assert.ok(byId(inv, 'area:entry-points').areas.includes('access-control'));
 });

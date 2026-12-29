@@ -196,3 +196,14 @@ export function leftoverCopies(root, files, packageJsons) {
 export const copiesSummary = (copies) => (copies?.length
   ? cleanLine(`${copies.slice(0, 3).map((c) => c.path).join(', ')}${copies.length > 3 ? ` and ${copies.length - 3} more` : ''} ${copies.length === 1 ? 'looks' : 'look'} like a second copy of this project (a leftover assistant worktree?). ${copies.length === 1 ? 'It was' : 'They were'} checked too, so a problem may be listed twice. Delete what you no longer need.`)
   : '');
+
+/**
+ * The package.json this one is a saved copy of, or null. Tools keep snapshots of files in their own hidden folders (a folder whose
+ * name starts with a dot). A package.json there with the same package name as one outside is such a copy, not a second project.
+ */
+export function savedCopyOf(file, packageJsons, nameOf) {
+  const hidden = (f) => f.split('/').slice(0, -1).some((part) => part.startsWith('.'));
+  if (!hidden(file)) return null;
+  const name = nameOf(file);
+  return name ? packageJsons.find((other) => !hidden(other) && nameOf(other) === name) ?? null : null;
+}

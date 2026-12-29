@@ -68,7 +68,7 @@ test('release: a failing test blocks, a failing lint only warns, a passing build
   assert.equal(typeof s.build.durationMs, 'number');
   assert.match(summary(r).notice, /project code ran/);
   assert.match(JSON.stringify(entry(r).dataVersions), /project code ran/, 'the report evidence states that project code ran');
-  assert.match(fs.readFileSync(path.join(r.outputs.report), 'utf8'), /project code ran/);
+  assert.match(fs.readFileSync(path.join(r.outputs.details), 'utf8'), /project code ran/);
 });
 
 test('release: a failing lint alone never blocks, and a clean project has no findings', async () => {

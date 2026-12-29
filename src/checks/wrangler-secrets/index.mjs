@@ -292,7 +292,7 @@ export async function run(ctx) {
 
   return {
     status: 'ran',
-    reason: unread.length ? `degraded: ${unread.length} file(s) could not be read completely, for example ${unread.slice(0, 3).join(', ')}` : '',
+    degraded: unread.length > 0, reason: unread.length ? `degraded: ${unread.length} file(s) could not be read completely, for example ${unread.slice(0, 3).join(', ')}` : '',
     findings,
     subjects,
     evidence: { configFiles: configs, devVarsFiles: candidates, unreadFiles: unread },

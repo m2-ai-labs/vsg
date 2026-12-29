@@ -261,7 +261,7 @@ function resolveGraph(nodes, roots, devHint = new Map()) {
     for (let at = id; at !== null && at !== undefined; at = parents.get(at)) out.unshift(nodes.get(at).name);
     return out;
   };
-  return [...nodes.keys()].sort(byText).map((id) => {
+  const list = [...nodes.keys()].sort(byText).map((id) => {
     const n = nodes.get(id);
     return {
       name: n.name, version: n.version, ecosystem: n.ecosystem, skip: n.skip ?? null, direct: direct.has(id),
@@ -271,6 +271,8 @@ function resolveGraph(nodes, roots, devHint = new Map()) {
       path: prod.has(id) ? pathOf(prod, id) : all.has(id) ? pathOf(all, id) : [],
     };
   });
+  // the graph itself, for reach.mjs (who brings a package in, and which version ranges ask for it). Not enumerable: not part of the list.
+  return Object.defineProperty(list, 'graph', { value: { nodes, roots: ordered } });
 }
 
 const DEP_FIELDS = [['dependencies', false], ['optionalDependencies', false], ['peerDependencies', false], ['devDependencies', true]];
@@ -333,6 +335,8 @@ function npmGraph(text, { policy }) {
   const target = (key) => (entries[key]?.link ? String(entries[key].resolved ?? '') : key);
   const depIds = (key, v) => Object.keys({ ...obj(v.dependencies), ...obj(v.optionalDependencies), ...obj(v.peerDependencies) })
     .map((n) => lookup(key, n)).filter(Boolean);
+  const rangesOf = (key, v) => new Map(Object.entries({ ...obj(v.peerDependencies), ...obj(v.optionalDependencies), ...obj(v.dependencies) })
+    .map(([n, range]) => [lookup(key, n), String(range)]).filter(([id]) => id));
   for (const [key, v] of Object.entries(entries)) {
     if (!v || typeof v !== 'object') continue;
     if (!key.includes('node_modules/')) { // the project itself and its local packages
@@ -356,7 +360,7 @@ function npmGraph(text, { policy }) {
     const skip = p.bundleConfirmed ? 'bundled inside another package'
       : resolved !== null ? (isPublicUrl(resolved) ? null : NOT_PUBLIC)
         : v.inBundle ? 'bundled inside another package' : defaultRegistrySkip(p.name, policy);
-    nodes.set(key, { name: p.name, version: p.version, ecosystem: 'npm', skip, assumed: resolved === null, deps: depIds(key, v) });
+    nodes.set(key, { name: p.name, version: p.version, ecosystem: 'npm', skip, assumed: resolved === null, deps: depIds(key, v), ranges: rangesOf(key, v) });
     devHint.set(key, v.dev === true);
   }
   // the folders whose package.json npm installs in full: the project and its workspace packages
@@ -478,7 +482,11 @@ function yarnGraph(text, { policy, manifests }) {
   if (!entries && !berry && !/yarn lockfile v1/.test(text)) throw new Error('no yarn.lock entries were found in it');
   const find = (name, spec) => byDescriptor.get(`${name}@${spec}`) ?? byDescriptor.get(`${name}@npm:${spec}`)
     ?? (byName.get(name)?.length === 1 ? byName.get(name)[0] : null);
-  for (const [id, deps] of pendingDeps) nodes.get(id).deps = Object.entries(deps).map(([n, spec]) => find(n, spec)).filter(Boolean);
+  for (const [id, deps] of pendingDeps) {
+    const found = Object.entries(deps).map(([n, spec]) => [find(n, spec), String(spec).replace(/^npm:/, '')]).filter(([to]) => to);
+    nodes.get(id).deps = found.map(([to]) => to);
+    nodes.get(id).ranges = new Map(found);
+  }
   const roots = [];
   const localNames = new Set([...manifests.values()].map((m) => m?.name).filter(Boolean));
   for (const pj of manifests.values()) {

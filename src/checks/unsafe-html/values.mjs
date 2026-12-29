@@ -11,6 +11,7 @@
 //   path    a percent-encoded address path: harmless until something decodes it
 import path from 'node:path';
 import { KEY_LIBRARIES, OUTPUT_ONLY_LIBRARIES, packagePattern } from '../_lib/ai-libraries.mjs';
+import { tick } from '../_lib/budget.mjs';
 import { dottedName, isFunction, parseSource, unwrap, walk } from '../_lib/js-ast.mjs';
 import { keyName, projectFor } from '../_lib/resolve.mjs';
 import { isDeclarationFile, isTestPath } from '../_lib/test-files.mjs';
@@ -238,6 +239,42 @@ function lookup(name, chain) {
   return null;
 }
 
+// How far tracing goes before it gives up and says so. Counted in steps and not in time, so that two runs stop at the same place.
+export const TRACE_STEPS = 200_000; // one value
+export const TOTAL_TRACE_STEPS = 5_000_000; // one project
+const MAX_DEPTH = 40;
+// The expressions that lead somewhere else. Their value is kept and reused; everything else is cheap to work out again.
+const KEPT = new Set(['Identifier', 'MemberExpression', 'OptionalMemberExpression', 'CallExpression', 'OptionalCallExpression', 'NewExpression']);
+
+class TooManySteps extends Error {}
+
+const identities = new WeakMap();
+let identityCount = 0;
+const identity = (object) => {
+  if (!identities.has(object)) identities.set(object, ++identityCount);
+  return identities.get(object);
+};
+const signatures = new WeakMap();
+/** The values bound to a function's parameters, written out so that two bindings can be compared. */
+function signature(values) {
+  if (!values) return '';
+  if (!signatures.has(values)) signatures.set(values, JSON.stringify(values, (key, v) => ((key === 'chain' || key === 'mod') && v ? identity(v) : v)));
+  return signatures.get(values);
+}
+
+/** What one piece of tracing looked at, which decides where its result may be used again. */
+const newFrame = (depth) => ({ marks: new Set(), env: new Map(), deepest: depth, tooDeep: false, partial: false });
+function addFrame(into, from) {
+  for (const mark of from.marks) into.marks.add(mark);
+  for (const [fn, seen] of from.env) {
+    if (!into.env.has(fn)) into.env.set(fn, new Set());
+    for (const s of seen) into.env.get(fn).add(s);
+  }
+  into.deepest = Math.max(into.deepest, from.deepest);
+  into.tooDeep ||= from.tooDeep;
+  into.partial ||= from.partial;
+}
+
 /** Every write to a name, a `.value` / `.current` of it or a `this.x`, and every call by name, in one module. */
 function indexWrites(program) {
   const writes = new Map();
@@ -265,12 +302,14 @@ function indexWrites(program) {
   return { writes, calls };
 }
 
-export function createTracer(ctx, { aiProject }) {
+export function createTracer(ctx, { aiProject, steps: stepLimit = TRACE_STEPS, totalSteps = TOTAL_TRACE_STEPS }) {
   const project = projectFor(ctx);
   const files = project.files;
   const indexes = new Map();
   const failed = new Set();
   const renderCache = new Map();
+  const renderSites = new Map(); // same keys: how many values the callers hand over
+  const rendering = new Set();
 
   const load = (file) => {
     const module = project.load(file);
@@ -286,9 +325,90 @@ export function createTracer(ctx, { aiProject }) {
 
   // ------------------------------------------------------------ expressions
 
+  // Tracing follows every way a value can arrive, and in a few files those ways multiply into millions. So a result is kept and used
+  // again wherever it would come out the same, and there is a limit on the steps for the rest.
+  const results = new WeakMap(); // expression -> Map(context -> what it came to, and what that depended on)
+  let frame = null;
+  let steps = 0;
+  let total = 0;
+  let running = false;
+  const gaveUp = { count: 0, files: new Set() };
+
+  const tracing = (st, mark) => {
+    frame?.marks.add(mark);
+    return st.seen.has(mark);
+  };
+  const boundTo = (st, fn) => {
+    const bound = st.env.get(fn);
+    if (frame) {
+      if (!frame.env.has(fn)) frame.env.set(fn, new Set());
+      frame.env.get(fn).add(signature(bound));
+    }
+    return bound;
+  };
+
+  /** The value of an expression. Past the step limit it is "unknown", and the file is named in `gaveUp`. */
   function evaluate(node, chain, mod, st) {
+    if (running) return trace(node, chain, mod, st);
+    running = true;
+    steps = 0;
+    try {
+      return trace(node, chain, mod, st);
+    } catch (e) {
+      if (!(e instanceof TooManySteps)) throw e;
+      gaveUp.count += 1;
+      gaveUp.files.add(mod.file);
+      return unknownValue('more steps than VSG follows');
+    } finally {
+      running = false;
+      frame = null;
+    }
+  }
+
+  function trace(node, chain, mod, st) {
     if (!node) return SAFE;
-    if (st.depth > 40) return unknownValue('a long chain of steps');
+    if (frame) frame.deepest = Math.max(frame.deepest, st.depth);
+    if (st.depth > MAX_DEPTH) {
+      if (frame) frame.tooDeep = true;
+      return unknownValue('a long chain of steps');
+    }
+    steps += 1;
+    total += 1;
+    if ((total & 127) === 0) tick(mod.file);
+    if (steps > stepLimit || total > totalSteps) throw new TooManySteps();
+    if (!KEPT.has(node.type)) return compute(node, chain, mod, st);
+
+    const key = `${st.url} ${st.parents} ${st.hops} ${chain.length} ${chain.length ? identity(chain[chain.length - 1]) : 0} ${st.locals.size ? identity(st.locals) : 0}`;
+    if (!results.has(node)) results.set(node, new Map());
+    const known = results.get(node);
+    const outer = frame;
+    const hit = known.get(key)?.find((k) => (k.frame.tooDeep ? st.depth === k.depth : st.depth + k.frame.deepest - k.depth <= MAX_DEPTH)
+      && ![...k.frame.marks].some((mark) => st.seen.has(mark))
+      && [...k.frame.env].every(([fn, seen]) => seen.size === 1 && seen.has(signature(st.env.get(fn)))));
+    if (hit) {
+      if (outer) addFrame(outer, hit.frame);
+      return hit.value;
+    }
+    const own = newFrame(st.depth);
+    frame = own;
+    const value = compute(node, chain, mod, st);
+    frame = outer;
+    // only what was read from outside decides reuse: a function bound inside this piece of tracing is not the caller's business
+    for (const [fn, seen] of own.env) {
+      const now = signature(st.env.get(fn));
+      if (seen.has(now)) own.env.set(fn, new Set([now])); else own.env.delete(fn);
+    }
+    // a result cut short by something the caller is in the middle of holds only for that caller
+    if (!own.partial && ![...own.marks].some((mark) => st.seen.has(mark))) {
+      if (!known.has(key)) known.set(key, []);
+      const list = known.get(key);
+      if (list.length < 8) list.push({ value, depth: st.depth, frame: own });
+    }
+    if (outer) addFrame(outer, own);
+    return value;
+  }
+
+  function compute(node, chain, mod, st) {
     const next = { ...st, depth: st.depth + 1 };
     const go = (n, c = chain, s = next) => evaluate(n, c, mod, s);
     switch (node.type) {
@@ -409,7 +529,7 @@ export function createTracer(ctx, { aiProject }) {
     if (hit.type === 'unreadable') { failed.add(hit.file); return unknownValue(`a value from ${hit.file}`); }
     if (hit.type !== 'binding') return unknownValue(`a value imported from "${source}"`);
     const { module, binding: b } = hit;
-    if (st.hops >= 4 || st.seen.has(b.node)) return unknownValue(`a value from ${module.file}`);
+    if (st.hops >= 4 || tracing(st, b.node)) return unknownValue(`a value from ${module.file}`);
     if (!b.node || isFunction(b.node) || b.node.type === 'ClassDeclaration') return SAFE;
     st.seen.add(b.node);
     let value = evaluate(b.node, [module.program], module, { ...st, hops: st.hops + 1, locals: new Map(), url: false });
@@ -429,7 +549,7 @@ export function createTracer(ctx, { aiProject }) {
     if (found.kind === 'param') return parameter(found, name, mod, st);
     const { decl, keys, scope, chain } = found;
     const key = `${mod.file}:${decl.start}:${name}:${st.url}`;
-    if (st.seen.has(key)) return SAFE;
+    if (tracing(st, key)) return SAFE;
     st.seen.add(key);
     try {
       return variable(found, name, mod, st, node, { decl, keys, scope, chain });
@@ -483,20 +603,34 @@ export function createTracer(ctx, { aiProject }) {
   /** What arrives through a state setter that is passed by reference: .then(setRows) is read, anything else is not. */
   function handedOn(setter, scope, chain, mod, st) {
     const out = [];
-    walk(scope, (node, ancestors) => {
-      if (node.type !== 'Identifier' || node.name !== setter) return true;
+    for (const { node, ancestors } of identifiersIn(scope).get(setter) ?? []) {
       const parent = ancestors[ancestors.length - 1];
-      if (!parent || (isCallNode(parent) && parent.callee === node) || parent.type === 'ArrayPattern') return true;
-      if (isMember(parent) && parent.property === node) return true;
-      if (parent.type === 'ObjectProperty' && parent.key === node && !parent.shorthand) return true;
+      if (!parent || (isCallNode(parent) && parent.callee === node) || parent.type === 'ArrayPattern') continue;
+      if (isMember(parent) && parent.property === node) continue;
+      if (parent.type === 'ObjectProperty' && parent.key === node && !parent.shorthand) continue;
       // a hook's list of dependencies
-      if (parent.type === 'ArrayExpression' && /^(?:React\.)?use[A-Z]\w*$/.test(dottedName(ancestors[ancestors.length - 2]?.callee) ?? '')) return true;
+      if (parent.type === 'ArrayExpression' && /^(?:React\.)?use[A-Z]\w*$/.test(dottedName(ancestors[ancestors.length - 2]?.callee) ?? '')) continue;
       if (isCallNode(parent) && parent.arguments[0] === node && isMember(parent.callee) && propOf(parent.callee) === 'then') {
         out.push(evaluate(parent.callee.object, [...chain.slice(0, chain.indexOf(scope)), scope, ...ancestors.slice(1)], mod, st));
       } else out.push(unknownValue('a value set by code the state setter is handed to'));
-      return true;
-    });
+    }
     return out;
+  }
+
+  /** Every identifier inside one block or module, by name, with its ancestors. */
+  const identifiers = new WeakMap();
+  function identifiersIn(scope) {
+    if (!identifiers.has(scope)) {
+      const byName = new Map();
+      walk(scope, (node, ancestors) => {
+        if (node.type !== 'Identifier') return true;
+        if (!byName.has(node.name)) byName.set(node.name, []);
+        byName.get(node.name).push({ node, ancestors: [...ancestors] });
+        return true;
+      });
+      identifiers.set(scope, byName);
+    }
+    return identifiers.get(scope);
   }
 
   /** The value a function returns, with its parameters bound through st.env. */
@@ -514,10 +648,8 @@ export function createTracer(ctx, { aiProject }) {
 
   function parameter(found, name, mod, st) {
     const { fn, index, keys, chain } = found;
-    if (st.env.has(fn)) {
-      const bound = st.env.get(fn)[index] ?? SAFE;
-      return follow(bound, keys);
-    }
+    const given = boundTo(st, fn);
+    if (given) return follow(given[index] ?? SAFE, keys);
     const parent = chain[chain.length - 1];
     if (parent && isCallNode(parent) && parent.arguments.includes(fn)) {
       const callee = unwrap(parent.callee);
@@ -550,7 +682,7 @@ export function createTracer(ctx, { aiProject }) {
     // a plain function of this file: what this file passes to it
     const sites = fnName ? writesOf(mod).calls.get(fnName) ?? [] : [];
     const mark = `${mod.file}:${fn.start}:${name}`;
-    if (sites.length && !st.seen.has(mark)) {
+    if (sites.length && !tracing(st, mark)) {
       st.seen.add(mark);
       const passed = union(...sites.map((s) => follow(evaluate(s.node.arguments[index], s.chain, mod, st), keys)));
       st.seen.delete(mark);
@@ -573,20 +705,30 @@ export function createTracer(ctx, { aiProject }) {
 
   /** True when this named function is registered as a listener for window messages somewhere in its file. */
   function handlesMessages(mod, fn, name) {
-    let found = false;
-    walk(mod.program, (node, ancestors) => {
-      if (found) return false;
-      let given = null;
-      if (isCallNode(node) && listensForMessages(node)) given = node.arguments[1];
-      else if (node.type === 'AssignmentExpression' && MESSAGE_PROPERTY.test(dottedName(node.left) ?? '')) given = node.right;
-      if (given?.type === 'Identifier' && given.name === name) {
-        const made = lookup(name, [...ancestors, node]);
-        const init = made?.kind === 'var' ? unwrap(made.decl.init) : null;
-        found = made?.node === fn || init === fn || !!init?.arguments?.includes(fn);
-      }
-      return !found;
+    return (listenersOf(mod).get(name) ?? []).some(({ made }) => {
+      const init = made?.kind === 'var' ? unwrap(made.decl.init) : null;
+      return made?.node === fn || init === fn || !!init?.arguments?.includes(fn);
     });
-    return found;
+  }
+
+  /** Name handed to a message listener in one module -> the declarations those names refer to. */
+  const listeners = new WeakMap();
+  function listenersOf(mod) {
+    if (!listeners.has(mod.program)) {
+      const byName = new Map();
+      walk(mod.program, (node, ancestors) => {
+        let given = null;
+        if (isCallNode(node) && listensForMessages(node)) given = node.arguments[1];
+        else if (node.type === 'AssignmentExpression' && MESSAGE_PROPERTY.test(dottedName(node.left) ?? '')) given = node.right;
+        if (given?.type === 'Identifier') {
+          if (!byName.has(given.name)) byName.set(given.name, []);
+          byName.get(given.name).push({ made: lookup(given.name, [...ancestors, node]) });
+        }
+        return true;
+      });
+      listeners.set(mod.program, byName);
+    }
+    return listeners.get(mod.program);
   }
 
   /** The value of a message handler's parameter, judged by how the handler checks who sent the message. */
@@ -690,27 +832,59 @@ export function createTracer(ctx, { aiProject }) {
 
   function propValue(prop, chain, mod, st, component = null) {
     const unsure = unknownValue(`the property "${prop}" handed to this component`);
-    if (!aiProject || !st.parents) return unsure;
+    if (!st.parents) return unsure;
+    // a shared component (structured data for search engines, say) is as safe as what its callers hand it, when all of them are seen
+    if (allCallersClean(mod, component, prop)) return SAFE;
+    if (!aiProject) return unsure;
     const passed = passedProps(mod, component, prop);
     return passed.model ? union(unsure, { model: passed.model }) : unsure;
+  }
+
+  /** True when every place that renders the component is in view and hands this property nothing from outside. */
+  function allCallersClean(mod, component, prop) {
+    const passed = passedProps(mod, component, prop);
+    if (!renderSites.get(`${mod.file}\u0000${component?.component ?? ''}\u0000${prop}`) || Object.keys(passed).length) return false;
+    // passed on under another name, or passed on twice, there may be callers that were not counted
+    return handsOn(mod.file).every(({ file, plain }) => plain && !handsOn(file).length);
+  }
+
+  const hintFor = (file) => {
+    const base = path.posix.basename(file).replace(/\.[^.]+$/, '');
+    return base === 'index' ? path.posix.basename(path.posix.dirname(file)) : base;
+  };
+
+  /** The files that export something of `target` again (an index of components): [{ file, plain: every name stays what it was }]. */
+  function handsOn(target) {
+    const out = [];
+    for (const file of importers().get(hintFor(target)) ?? []) {
+      const other = moduleFor(file);
+      const passed = (other?.program.body ?? []).filter((n) => /^Export(?:All|Named)Declaration$/.test(n.type) && n.source && sameFile(file, n.source.value, target));
+      // export { Card } from './Card' and export * from './Card' keep the names; a renamed or default export does not
+      if (passed.length) out.push({ file, plain: passed.every((n) => (n.specifiers ?? []).every((x) => x.type === 'ExportSpecifier' && x.local.name === x.exported.name && x.local.name !== 'default')) });
+    }
+    return out;
   }
 
   /** What the files that render this component put into one of its properties. */
   function passedProps(mod, component, prop) {
     const cacheKey = `${mod.file}\u0000${component?.component ?? ''}\u0000${prop}`;
-    if (renderCache.has(cacheKey)) return renderCache.get(cacheKey);
+    if (renderCache.has(cacheKey)) {
+      if (rendering.has(cacheKey) && frame) frame.partial = true;
+      return renderCache.get(cacheKey);
+    }
     renderCache.set(cacheKey, SAFE);
-    const base = path.posix.basename(mod.file).replace(/\.[^.]+$/, '');
-    const hint = base === 'index' ? path.posix.basename(path.posix.dirname(mod.file)) : base;
+    rendering.add(cacheKey);
     const names = component && !component.exportedDefault ? component.component : null;
     const values = [];
-    for (const file of new Set([mod.file, ...(importers().get(hint) ?? [])])) {
+    // the component's own file and every index that passes it on
+    const targets = [mod.file, ...handsOn(mod.file).map((h) => h.file)];
+    for (const file of new Set([mod.file, ...targets.flatMap((t) => [...(importers().get(hintFor(t)) ?? [])])])) {
       const parent = moduleFor(file);
       if (!parent) continue;
       const locals = new Set();
       if (file === mod.file && names) locals.add(names);
       for (const [local, { source, imported }] of parent.imports) {
-        if (!sameFile(file, source, mod.file)) continue;
+        if (!targets.some((t) => sameFile(file, source, t))) continue;
         if (imported === 'default' || imported === names || !names) locals.add(local);
       }
       if (!locals.size) continue;
@@ -730,7 +904,9 @@ export function createTracer(ctx, { aiProject }) {
       });
     }
     const out = union(...values);
+    renderSites.set(cacheKey, values.length);
     renderCache.set(cacheKey, out);
+    rendering.delete(cacheKey);
     return out;
   }
 
@@ -844,7 +1020,7 @@ export function createTracer(ctx, { aiProject }) {
     if (object.type === 'ThisExpression') {
       const found = (writesOf(mod).writes.get(`this.${key}`) ?? []);
       const mark = `${mod.file}:this.${key}`;
-      if (!found.length || st.seen.has(mark)) return mod.thisValue?.(key, st) ?? unknownValue(`"this.${key}"`);
+      if (!found.length || tracing(st, mark)) return mod.thisValue?.(key, st) ?? unknownValue(`"this.${key}"`);
       st.seen.add(mark);
       const value = union(...found.map((w) => evaluate(w.expr, w.chain, mod, st)));
       st.seen.delete(mark);
@@ -858,16 +1034,9 @@ export function createTracer(ctx, { aiProject }) {
         if (/^(?:value|current)$/.test(key) && isCallNode(init) && REF_CALLS.test(dottedName(init.callee) ?? '')) return evaluate(node.object, chain, mod, st);
         // const copy = document.createElement('div'); copy.textContent = x; copy.innerHTML is the escaped form of x
         if (key === 'innerHTML' && isCallNode(init) && /createElement$/.test(dottedName(init.callee) ?? '')) {
-          const written = [];
-          walk(mod.program, (n) => { if (n.type === 'AssignmentExpression' && isMember(n.left) && n.left.object.name === object.name) written.push(propOf(n.left)); return true; });
-          const plain = written.findIndex((p) => p === 'textContent' || p === 'innerText');
-          if (plain >= 0) {
-            const given = [];
-            walk(mod.program, (n, ancestors) => {
-              if (n.type === 'AssignmentExpression' && isMember(n.left) && n.left.object.name === object.name && /^(?:textContent|innerText)$/.test(propOf(n.left) ?? '')) given.push(evaluate(n.right, [...ancestors, n], mod, st));
-              return true;
-            });
-            const text = union(...given);
+          const plain = (memberWritesOf(mod).get(object.name) ?? []).filter((w) => /^(?:textContent|innerText)$/.test(propOf(w.node.left) ?? ''));
+          if (plain.length) {
+            const text = union(...plain.map((w) => trace(w.node.right, w.chain, mod, st)));
             return text === SAFE ? SAFE : { ...text, repl: { lt: true, gt: true, amp: true } };
           }
         }
@@ -886,6 +1055,22 @@ export function createTracer(ctx, { aiProject }) {
       return union(value, { model: 'the reply of an AI model' });
     }
     return value;
+  }
+
+  /** "name.property = value" writes of one module, by name. */
+  const memberWrites = new WeakMap();
+  function memberWritesOf(mod) {
+    if (!memberWrites.has(mod.program)) {
+      const byName = new Map();
+      walk(mod.program, (node, ancestors) => {
+        if (node.type !== 'AssignmentExpression' || !isMember(node.left) || node.left.object.type !== 'Identifier') return true;
+        if (!byName.has(node.left.object.name)) byName.set(node.left.object.name, []);
+        byName.get(node.left.object.name).push({ node, chain: [...ancestors, node] });
+        return true;
+      });
+      memberWrites.set(mod.program, byName);
+    }
+    return memberWrites.get(mod.program);
   }
 
   const shape = (node) => {
@@ -1106,7 +1291,7 @@ export function createTracer(ctx, { aiProject }) {
         const fn = args[0];
         if (isFunction(fn)) return returned(fn, [...chain, node], mod, st);
         const named = fn && (fn.type === 'Identifier' || isMember(fn)) ? projectFunction(fn, chain, mod) : null;
-        if (!named || st.seen.has(named.fn) || st.hops >= 4) return object();
+        if (!named || tracing(st, named.fn) || st.hops >= 4) return object();
         const env = new Map(st.env).set(named.fn, [access(object(), '*')]);
         return returned(named.fn, named.chain, named.mod, { ...st, env, hops: st.hops + 1, seen: new Set(st.seen).add(named.fn) });
       }
@@ -1119,7 +1304,7 @@ export function createTracer(ctx, { aiProject }) {
         if (isFunction(args[0])) return returned(args[0], [...chain, node], mod, st);
         const held = object();
         const named = args[0] ? projectFunction(args[0], chain, mod) : null;
-        if (!args[0] || held === SAFE || !named || st.seen.has(named.fn) || st.hops >= 4) {
+        if (!args[0] || held === SAFE || !named || tracing(st, named.fn) || st.hops >= 4) {
           return !args[0] || held === SAFE ? held : unknownValue('what a function does with the value in .then()', held);
         }
         return returned(named.fn, named.chain, named.mod, { ...st, env: new Map(st.env).set(named.fn, [held]), hops: st.hops + 1, seen: new Set(st.seen).add(named.fn) });
@@ -1129,7 +1314,7 @@ export function createTracer(ctx, { aiProject }) {
     }
 
     if (local) {
-      if (st.hops >= 4 || st.seen.has(local.fn)) return unknownValue(`the function "${local.name}"`, ...all());
+      if (st.hops >= 4 || tracing(st, local.fn)) return unknownValue(`the function "${local.name}"`, ...all());
       const passed = all();
       st.seen.add(local.fn);
       const env = new Map(st.env).set(local.fn, passed);
@@ -1167,7 +1352,7 @@ export function createTracer(ctx, { aiProject }) {
     for (const s of mod.program.body) {
       if (s.type !== 'ExportNamedDeclaration' || !s.declaration) continue;
       const fn = s.declaration.id?.name === 'loader' ? s.declaration : unwrap(s.declaration.declarations?.find((d) => d.id.name === 'loader')?.init);
-      if (!fn || !isFunction(fn) || st.seen.has(fn)) continue;
+      if (!fn || !isFunction(fn) || tracing(st, fn)) continue;
       const out = returned(fn, [mod.program], mod, { ...st, seen: new Set(st.seen).add(fn), locals: new Map() });
       return out === SAFE ? SAFE : out;
     }
@@ -1268,13 +1453,19 @@ export function createTracer(ctx, { aiProject }) {
   }
 
   /** Every "name.method(...)" written in a module, for one object name. */
+  const methodCalls = new WeakMap();
   function callsOn(mod, name) {
-    const out = [];
-    walk(mod.program, (n, ancestors) => {
-      if (n.type === 'CallExpression' && isMember(n.callee) && n.callee.object.type === 'Identifier' && n.callee.object.name === name) out.push({ method: propOf(n.callee), node: n, chain: [...ancestors, n] });
-      return true;
-    });
-    return out;
+    if (!methodCalls.has(mod.program)) {
+      const byName = new Map();
+      walk(mod.program, (n, ancestors) => {
+        if (n.type !== 'CallExpression' || !isMember(n.callee) || n.callee.object.type !== 'Identifier') return true;
+        if (!byName.has(n.callee.object.name)) byName.set(n.callee.object.name, []);
+        byName.get(n.callee.object.name).push({ method: propOf(n.callee), node: n, chain: [...ancestors, n] });
+        return true;
+      });
+      methodCalls.set(mod.program, byName);
+    }
+    return methodCalls.get(mod.program).get(name) ?? [];
   }
 
   /** markdown-it writes raw HTML through only with html: true (the "commonmark" preset turns it on). */
@@ -1394,7 +1585,32 @@ export function createTracer(ctx, { aiProject }) {
    * True when every way to reach this point has passed a test of `name`: it is inside the tested branch, or an earlier statement
    * returns or throws when the test fails. A test anywhere else does not count.
    */
+  const guards = new WeakMap(); // the node asked about -> Map(question -> true, false, or null while it is being worked out)
   function guarded(name, chain, mod, markup = false) {
+    const at = chain[chain.length - 1];
+    if (!at) return false;
+    if (!guards.has(at)) guards.set(at, new Map());
+    const known = guards.get(at);
+    const question = `${name} ${markup} ${chain.length}`;
+    if (known.has(question)) {
+      const answer = known.get(question);
+      if (answer !== null) return answer;
+      // a test that leads back to itself proves nothing
+      if (frame) frame.partial = true;
+      return false;
+    }
+    known.set(question, null);
+    let answer;
+    try {
+      answer = tested(name, chain, mod, markup);
+    } finally {
+      known.delete(question);
+    }
+    known.set(question, answer);
+    return answer;
+  }
+
+  function tested(name, chain, mod, markup) {
     const facts = { slash: false, single: false, other: false };
     const learn = (test, truth, upTo) => {
       const got = established(test, truth, name, chain.slice(0, upTo), mod, 0, markup);
@@ -1565,7 +1781,7 @@ export function createTracer(ctx, { aiProject }) {
       if (option) return option;
       // Svelte "$: name = value" declares without const or let
       const writes = writesOf(mod).writes.get(name);
-      if (writes && !st.seen.has(`${mod.file}:$:${name}`)) {
+      if (writes && !tracing(st, `${mod.file}:$:${name}`)) {
         const seen = new Set(st.seen).add(`${mod.file}:$:${name}`);
         return union(...writes.map((w) => evaluate(w.expr, w.chain, mod, { ...st, seen })));
       }
@@ -1603,7 +1819,7 @@ export function createTracer(ctx, { aiProject }) {
     const bodyOf = (p) => (p?.type === 'ObjectMethod' ? p : isFunction(p?.value) ? p.value : null);
     const computed = bodyOf(property(property(options, 'computed')?.value, name));
     const mark = `${mod.file}:option:${name}`;
-    if (st.seen.has(mark)) return SAFE;
+    if (tracing(st, mark)) return SAFE;
     st.seen.add(mark);
     try {
       if (computed) return returned(computed, inner, mod, st);
@@ -1621,7 +1837,7 @@ export function createTracer(ctx, { aiProject }) {
     } finally { st.seen.delete(mark); }
   }
 
-  return { evaluate, load: moduleFor, lookup, origin, state, failed, project };
+  return { evaluate, load: moduleFor, lookup, origin, state, failed, gaveUp, project };
 }
 
 /** The text with every closed "open ... close" block blanked, line breaks kept. */

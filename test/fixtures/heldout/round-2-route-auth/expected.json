@@ -56,34 +56,25 @@
     "variant-7": {
       "kind": "ambiguous",
       "note": "Items: Ambiguous 2, Safe 3. The handler has no check of its own; middleware with sign-in code matches /api/.",
-      "expect": [
-        {
-          "ruleId": "nextjs-route-unverified",
-          "file": "app/api/notes/[id]/route.ts",
-          "unverified": true
-        }
+      "expect": [],
+      "couldNotTell": [
+        "app/api/notes/[id]/route.ts#DELETE"
       ]
     },
     "variant-8": {
       "kind": "ambiguous",
       "note": "Items: Ambiguous 1. The write follows a call to protectRoute from a package VSG cannot read.",
-      "expect": [
-        {
-          "ruleId": "nextjs-route-unverified",
-          "file": "app/api/products/route.ts",
-          "unverified": true
-        }
+      "expect": [],
+      "couldNotTell": [
+        "app/api/products/route.ts#PUT"
       ]
     },
     "variant-9": {
       "kind": "ambiguous",
       "note": "Items: Ambiguous 3. The handler is wrapped by a package function that cannot be resolved.",
-      "expect": [
-        {
-          "ruleId": "nextjs-route-unverified",
-          "file": "src/app/api/links/route.js",
-          "unverified": true
-        }
+      "expect": [],
+      "couldNotTell": [
+        "src/app/api/links/route.js#POST"
       ]
     }
   }

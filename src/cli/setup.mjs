@@ -24,6 +24,19 @@ export async function runSetup({ flags, positionals }, io, { processRunner = run
   const names = positionals.length ? [...positionals] : [...registry.keys()];
   for (const name of names) if (!registry.has(name)) throw new UsageError(`Unknown tool "${name}". Run vsg doctor to list registry tools.`);
   const results = [];
+  // said before anything is fetched, so that nobody is surprised by gigabytes
+  const chosen = names.map((name) => registry.get(name));
+  const total = (key) => chosen.reduce((sum, t) => sum + (t[key] ?? 0), 0);
+  const size = (mb) => (mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`);
+  const downloads = total('downloadMB');
+  const images = total('imageMB');
+  if (downloads || images) {
+    io.stderr([
+      'What vsg setup fetches, at most (anything already here is not fetched again):',
+      ...(downloads ? [`  tools: about ${size(downloads)} of downloads.`] : []),
+      ...(images ? [`  Docker images (sealed boxes that some checks run in): about ${size(images)} of disk. The download is smaller.`] : []),
+    ].join('\n'));
+  }
     for (const name of names) {
       const tool = registry.get(name);
       try {

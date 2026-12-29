@@ -264,7 +264,7 @@ test('a PASS report says what was tested and what never is, in the report, the t
   try {
     const r = await run(app, makeRepo({ db: db.origin, live: LIVE() }));
     assert.equal(r.code, 0, r.text);
-    for (const text of [r.read('report.md'), r.text, JSON.stringify(r.doc.activeTests)].map((t) => t.replace(/\s+/g, ' '))) {
+    for (const text of [r.read('report-details.md'), r.text, JSON.stringify(r.doc.activeTests)].map((t) => t.replace(/\s+/g, ' '))) {
       assert.match(text, /no rows visible to a visitor; an empty table looks the same/);
       assert.match(text, /inv_1/);
       assert.match(text, /refused/);
@@ -272,7 +272,7 @@ test('a PASS report says what was tested and what never is, in the report, the t
       assert.match(text, /File storage/);
     }
     assert.equal(r.doc.activeTests.database.host, new URL(db.origin).host);
-    assert.match(r.read('report.md'), /## Active tests/);
+    assert.match(r.read('report-details.md'), /## Active tests/);
   } finally { await app.close(); await db.close(); }
 });
 
@@ -283,7 +283,7 @@ test('a token in the target path, data used as field names and query values are 
   const app = await site((w, p, res) => p === '/api/balances' && (json(res, w === 'anon' ? 401 : 200, w === 'anon' ? {} : Object.fromEntries(names.map((n) => [n, `of-${w}-000111`]))), true));
   try {
     const r = await run(app, makeRepo({ live: LIVE(['/api/balances?email=jane.doe@example.com&q=plainword']) }), { target: `${app.origin}/share/${token}/doc` });
-    const everything = [r.text, r.read('report.md'), r.read('findings.json'), r.read('results.sarif'), r.read('coverage.json'), r.read('raw/live-isolation/summary.json')].join('\n');
+    const everything = [r.text, r.read('report-details.md'), r.read('findings.json'), r.read('results.sarif'), r.read('coverage.json'), r.read('raw/live-isolation/summary.json')].join('\n');
     for (const value of [token, ...names, 'jane.doe', 'plainword']) assert.ok(!everything.includes(value), value);
   } finally { await app.close(); }
 });
@@ -295,7 +295,7 @@ test('header values and cookie names from the site reach no output as markup', a
   });
   try {
     const r = await run(app, makeRepo({}), { env: {}, extra: ['live-basic'] });
-    const everything = [r.text, r.read('report.md'), r.read('findings.json'), r.read('results.sarif')].join('\n');
+    const everything = [r.text, r.read('report-details.md'), r.read('findings.json'), r.read('results.sarif')].join('\n');
     assert.match(everything, /PASS all clear/);
     for (const markup of ['](https://evil', '<img', '<script', '<b>']) assert.ok(!everything.includes(markup), markup);
   } finally { await app.close(); }
@@ -393,7 +393,7 @@ test('tables of every schema the SQL opens to visitors are asked, and the output
     const r = await run(app, makeRepo({ db: db.origin, sql }), { env: {} });
     assert.equal(r.code, 1, r.text);
     assert.match(r.blocking().join(), /live-table-readable-anon/);
-    assert.match(r.read('report.md'), /only the tables found in the project files were asked \(2\)/);
+    assert.match(r.read('report-details.md'), /only the tables found in the project files were asked \(2\)/);
   } finally { await app.close(); await db.close(); }
 });
 
@@ -607,11 +607,11 @@ test('a live run says for each active test whether it ran, and if not why', asyn
     await main(['url', app.origin, '--out', out], { stdout: (l) => text.push(l), stderr: (l) => text.push(l), cwd: work, env: { ...process.env, VSG_HOME: home }, checks: checks([]) });
     const passive = text.join('\n').replace(/\s+/g, ' ');
     assert.match(passive, /Active tests: Database exposure test: not run\. .*--active.* Cross-account test: not run\. .*--active/);
-    assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /## Active tests\n\n- Database exposure test: not run\. [\s\S]*- Cross-account test: not run\. /);
+    assert.match(fs.readFileSync(path.join(out, 'report-details.md'), 'utf8'), /## Active tests\n\n- Database exposure test: not run\. [\s\S]*- Cross-account test: not run\. /);
 
     // active, but the database test has nothing to ask with: it says so and what it needs
     const r = await run(app, makeRepo({ db: 'https://abcdefghijklmnopqrst.supabase.co', sql: null, live: LIVE() }), { confirm: false });
-    assert.match(r.read('report.md'), /## Active tests[\s\S]*- Database exposure test: not run\. No table was found .* run again\./);
+    assert.match(r.read('report-details.md'), /## Active tests[\s\S]*- Database exposure test: not run\. No table was found .* run again\./);
     assert.match(r.text.replace(/\s+/g, ' '), /Database exposure test: not run\. No table was found/);
     assert.match(r.doc.activeTests.database.didNotRun, /No table was found/);
   } finally { await app.close(); }
@@ -622,7 +622,7 @@ test('no line of a live run shows the internal name of a check, outside the tech
   const app = await site((w, p, res) => p === ITEM && (json(res, w === 'anon' ? 401 : 200, DATA), true));
   const moved = await serve((req, res) => { res.writeHead(302, { location: 'https://elsewhere.example/' }); res.end(); });
   const check = (name, r) => {
-    const report = r.read('report.md').split('## Tools and data versions')[0];
+    const report = r.read('report-details.md').split('## Tools and data versions')[0];
     for (const line of [...r.text.split('\n'), ...report.split('\n')]) assert.doesNotMatch(line, INTERNAL, name);
   };
   try {

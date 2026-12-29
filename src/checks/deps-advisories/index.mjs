@@ -100,6 +100,7 @@ export async function run(ctx) {
   const findings = [];
   const subjects = [];
   const vulnerableFiles = new Set();
+  const unmarked = new Set(); // lockfiles that hold a hole attackers use and cannot say whether it is only for development
   // one subject per package name: vulnerable beats could-not-verify beats safe
   const packages = new Map();
   const RANK = { safe: 0, unverified: 1, vulnerable: 2 };
@@ -114,7 +115,8 @@ export async function run(ctx) {
     const advisories = records.length ? mergeAdvisories(records) : [];
     const { ecosystem, name } = entry.pkg;
     if (!advisories.length) { note(ecosystem, name, hidden.has(ecosystem) ? 'unverified' : 'safe', entry.seen[0].file); return; } // nothing known, or withdrawn
-    const { finding } = packageFinding(entry.pkg, entry.seen, advisories, result.kev?.cves);
+    const { finding, unmarked: unsure } = packageFinding(entry.pkg, entry.seen, advisories, result.kev?.cves);
+    if (unsure) for (const s of entry.seen) if (s.kind === 'requirements') unmarked.add(s.file);
     findings.push(finding);
     note(ecosystem, name, 'vulnerable', finding.location.file);
     for (const f of entry.files) vulnerableFiles.add(f);
@@ -150,9 +152,11 @@ export async function run(ctx) {
     locks.some((l) => l.missing.length) ? 'a lockfile does not record every package the project asks for' : '',
   ].filter(Boolean);
   const found = unread.length ? `found, not read: ${unread.map((u) => u.file).join(', ')}` : '';
+  // not a gap in what was looked up: it says why a package there is counted as part of the app
+  const marks = unmarked.size ? `${[...unmarked].sort().join(', ')} does not say which packages are only for development, so a hole attackers use there counts as in your app` : '';
   return {
     status: 'ran',
-    reason: gaps.length ? `degraded: ${[...gaps, found].filter(Boolean).join(' and ')}` : found,
+    degraded: gaps.length > 0, reason: gaps.length ? `degraded: ${[...gaps, found, marks].filter(Boolean).join(' and ')}` : [found, marks].filter(Boolean).join(' and '),
     findings,
     subjects,
     ...(result.kev ? { dataVersions: { kev: result.kev.version } } : {}),

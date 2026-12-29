@@ -228,6 +228,38 @@
           "unverified": false
         }
       ]
+    },
+    "safe-shared-json-ld": {
+      "kind": "safe",
+      "note": "a shared structured-data component whose only callers pass fixed content, and a test harness under scripts/",
+      "expect": []
+    },
+    "ambiguous-shared-json-ld-unknown-caller": {
+      "kind": "ambiguous",
+      "note": "one caller hands it something VSG cannot follow",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "components/JsonLd.tsx",
+          "unverified": true
+        }
+      ]
+    },
+    "safe-json-ld-through-component-index": {
+      "kind": "safe",
+      "note": "a structured-data component imported through an index, handed fixed content",
+      "expect": []
+    },
+    "ambiguous-json-ld-through-index-unknown-caller": {
+      "kind": "ambiguous",
+      "note": "one caller hands it something VSG cannot follow",
+      "expect": [
+        {
+          "ruleId": "unsafe-html-unverified",
+          "file": "components/Schema.tsx",
+          "unverified": true
+        }
+      ]
     }
   }
 }

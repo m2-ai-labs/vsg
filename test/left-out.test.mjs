@@ -35,7 +35,7 @@ async function scan(root, env = {}) {
   const lines = [];
   const code = await main(['scan', root, '--out', out], { stdout: (l) => lines.push(l), stderr: () => {}, cwd: work, env });
   const doc = JSON.parse(fs.readFileSync(path.join(out, 'findings.json'), 'utf8'));
-  return { code, doc, out, text: lines.join('\n'), report: fs.readFileSync(path.join(out, 'report.md'), 'utf8'), left: doc.notLookedAt.map((u) => u.path) };
+  return { code, doc, out, text: lines.join('\n'), report: fs.readFileSync(path.join(out, 'report-details.md'), 'utf8'), left: doc.notLookedAt.map((u) => u.path) };
 }
 const blockedIn = (r, prefix) => r.doc.findings.some((f) => f.blocking && f.location.file?.startsWith(prefix));
 const gaps = (r) => r.doc.checks.filter((c) => (c.required && c.status === 'not_run') || c.degraded).map((c) => `${c.id}: ${c.reason}`);

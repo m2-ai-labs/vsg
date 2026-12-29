@@ -55,7 +55,7 @@ Call the real handler as the wrong user and report through the proof helper (ful
 ## Severity guidance
 
 - **Critical**: any signed-in user, or a signed-out one, can read or change every tenant's data at scale, or reach full admin power.
-- **High**: a signed-in user reads or changes another user's or tenant's records by id, or performs an admin-only action. The one exception is Medium, below. A table that is open to reading, or an address that returns a list, makes ids obtainable.
+- **High**: a signed-in user reaches the records of some other users or one other tenant, but cannot pick anybody at will. When ids can be counted up or listed, everybody can be reached, and that is Critical. A table that is open to reading, or an address that returns a list, makes ids obtainable.
 - **Medium**: the id is a long random value that is never shown to anyone but its owner, or the role check exists but is bypassable only in an edge case.
 - **Low**: a real path to a small harm (for example an extra field in a response that tells a user something small about another).
 - An inconsistency nobody can use is an observation, not a finding.

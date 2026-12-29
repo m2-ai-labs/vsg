@@ -42,8 +42,10 @@ function linkFinding(sink) {
 }
 
 // JSON placed in a <script>: "</script>" inside the data ends the block, and what follows is read as part of the page.
+// printed as it must be typed: the two backslashes are part of the code, or it puts "<" back where it took it out
+export const ESCAPE_JSON = "JSON.stringify(data).replace(/</g, '\\\\u003c')";
 export const SCRIPT_JSON = 'JSON.stringify does not change "<", so text containing </script> ends the script block and whatever follows runs as page code. '
-  + "Escape it after converting: JSON.stringify(data).replace(/</g, '\\u003c').";
+  + `Escape it after converting: ${ESCAPE_JSON}.`;
 
 function limitedFinding(sink) {
   return finding(sink, {
@@ -52,7 +54,7 @@ function limitedFinding(sink) {
     description: `${sink.sink} in ${sink.component} is given a route parameter. The page stops for values it does not know (notFound, redirect or dynamicParams = false), `
       + 'so only values the app already knows can be rendered. VSG cannot tell whether one of those stored values could contain markup.',
     impact: 'If a value the app knows was saved with markup in it, that markup runs as script in your visitors\' browsers.',
-    fix: `In ${sink.file}, line ${sink.line}: ${sink.script && sink.value.json ? SCRIPT_JSON : `render the value as text ({value}) instead of as HTML. If it is JSON inside a <script>, escape "<": JSON.stringify(data).replace(/</g, '\\\\u003c').`}`,
+    fix: `In ${sink.file}, line ${sink.line}: ${sink.script && sink.value.json ? SCRIPT_JSON : `render the value as text ({value}) instead of as HTML. If it is JSON inside a <script>, escape "<": ${ESCAPE_JSON}.`}`,
     verify: CLEAN_VERIFY,
   });
 }

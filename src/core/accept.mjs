@@ -66,7 +66,8 @@ export function loadAcceptances(repo, { now = Date.now() } = {}) {
 /** Marks findings accepted (valid, unexpired entry) or expired-acceptance. Everything else is left open. */
 export function applyAcceptances(findings, { valid }) {
   for (const f of findings) {
-    const mine = valid.filter((a) => a.fingerprint === f.fingerprint);
+    const ids = new Set([f.fingerprint, ...(f.alsoFingerprints ?? [])]);
+    const mine = valid.filter((a) => ids.has(a.fingerprint));
     const live = mine.find((a) => !a.expired);
     if (live) { f.status = 'accepted'; f.acceptedBy = cleanLine(live.approvedBy); }
     else if (mine.length) f.status = 'expired-acceptance';
@@ -105,6 +106,7 @@ export function loadConfig(repo) {
     authHelpers: authHelperNames(data.authHelpers),
     artifacts: strArray(data.artifacts, 'artifacts'),
     licenseAllow: strArray(data.licenseAllow, 'licenseAllow'),
+    generatedFiles: strArray(data.generatedFiles, 'generatedFiles'),
     agentReview: { command: data.agentReview?.command ?? null },
     mobile: { apk: typeof data.mobile?.apk === 'string' && data.mobile.apk ? data.mobile.apk : null },
     requiredChecks: { remove },
@@ -124,7 +126,7 @@ const parseJson = (text) => { try { return JSON.parse(stripBom(text)); } catch {
 export function reviewItems(repo, baseRef, why) {
   if (!baseRef) {
     // With nothing to compare against, only a file that is there can hold something the owner should look at.
-    const present = ['vsg.accept.json', 'vsg.config.json'].filter((file) => fs.existsSync(path.join(repo, file)));
+    const present = ['vsg.accept.json', 'vsg.config.json', 'vsg.rules.json'].filter((file) => fs.existsSync(path.join(repo, file)));
     if (!present.length) return [];
     return [`No base ref is available (${why ?? 'no git history or remote default branch'}), so acceptance and policy changes could not be compared. Review ${present.join(' and ')} by hand.`];
   }
@@ -142,6 +144,12 @@ export function reviewItems(repo, baseRef, why) {
   }
   for (const fp of before.keys()) if (!after.has(fp)) items.push(`Acceptance removed for ${String(fp).slice(0, 12)}.`);
 
+  // an answer in the owner's rules can close a finding, so each new or changed one is listed
+  const ruleList = (d) => (Array.isArray(d?.rules) ? d.rules : []).filter((r) => r && typeof r === 'object');
+  const saidOf = (r) => `"${cleanLine(String(r.asked ?? ''))}": ${cleanLine(String(r.answer ?? 'no answer'))}${r.answer === 'changed' ? ` ("${cleanLine(String(r.rule ?? ''))}")` : ''}`;
+  const ruled = new Set(ruleList(baseOf('vsg.rules.json')).map(saidOf));
+  for (const r of ruleList(nowOf('vsg.rules.json'))) if (!ruled.has(saidOf(r))) items.push(`Owner's rule added or changed in vsg.rules.json: ${saidOf(r)}.`);
+
   const b = baseOf('vsg.config.json') ?? {};
   const n = nowOf('vsg.config.json') ?? {};
   const diff = (label, was, is) => {
@@ -152,6 +160,7 @@ export function reviewItems(repo, baseRef, why) {
   };
   diff('publicTables entry', b.publicTables ?? [], n.publicTables ?? []);
   diff('authHelpers entry', b.authHelpers ?? [], n.authHelpers ?? []);
+  diff('generatedFiles entry', b.generatedFiles ?? [], n.generatedFiles ?? []);
   diff('requiredChecks.remove entry', b.requiredChecks?.remove ?? [], n.requiredChecks?.remove ?? []);
   return items;
 }

@@ -259,3 +259,20 @@ test('history: git that cannot be started is degraded, not silent', async () => 
   assert.match(res.reason, /^degraded: git history: git could not be started/);
   assert.deepEqual(brief(res), ['secret-keys-unverified -']);
 });
+
+test('history: a history too large for one read is read in parts, and what was left is named', needsGit, async () => {
+  const { repo } = repoWithHistory();
+  for (let i = 0; i < 6; i++) { fs.writeFileSync(path.join(repo, `note${i}.ts`), `export const n = ${i};\n`); commit(repo, `note ${i}`); }
+  const deep = (historyLimits) => check.run({ repo, mode: 'deep', historyLimits, runProcess: (o) => runProcess(o) });
+  const whole = await deep({});
+  assert.equal(whole.evidence.history, 'read, all 8 commits');
+  // two commits to a part, and room for only a little output: parts are halved until they fit
+  const parts = await deep({ commits: 2, bytes: 3000 });
+  assert.equal(parts.reason, '', JSON.stringify(parts.evidence));
+  assert.deepEqual(brief(parts), brief(whole));
+  // one commit that does not fit by itself is named, with what to run
+  const tight = await deep({ bytes: 400 });
+  assert.match(tight.reason, /^degraded: git history: \d+ of 8 commits (?:is|are) too large to search in full .*git show [0-9a-f]{10}.*--extended/);
+  const late = await deep({ commits: 2, totalMs: 1 });
+  assert.match(late.reason, /only the newest 2 of 8 commits were searched.*--extended/);
+});

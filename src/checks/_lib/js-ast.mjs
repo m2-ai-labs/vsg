@@ -2,6 +2,7 @@
 // Reads text only: nothing here imports, evaluates or runs the code it is given.
 import { createHash } from 'node:crypto';
 import { parse } from '@babel/parser';
+import { tick } from './budget.mjs';
 
 const TS = /\.(?:ts|mts|cts)$/i;
 const TSX = /\.tsx$/i;
@@ -69,6 +70,7 @@ function parseFresh(text, file) {
  * The ast may be the same object another caller got for this file name and text: never change it.
  */
 export function parseSource(text, file = 'file.tsx') {
+  tick(sourceName(file));
   let entry = cache.get(file);
   let parsed;
   if (entry && entry.text === text) {
@@ -95,7 +97,10 @@ export function walk(root, visit) {
   // A stack of its own, not the call stack: a generated chain of thousands of "+" terms would overflow recursion.
   const LEAVE = Symbol('leave');
   const stack = [root?.type === 'File' ? root.program : root];
+  let steps = 0;
   while (stack.length) {
+    // the first turn too, so that many small walks count
+    if ((steps++ & 511) === 0) tick();
     const node = stack.pop();
     if (node === LEAVE) { ancestors.pop(); continue; }
     if (!isNode(node)) continue;

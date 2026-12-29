@@ -386,7 +386,7 @@ export async function run(ctx) {
   ];
   return {
     status: 'ran',
-    reason: gaps.length ? `degraded: ${gaps.join('; ')}` : '',
+    degraded: gaps.length > 0, reason: gaps.length ? `degraded: ${gaps.join('; ')}` : '',
     findings,
     toolVersion: gd.ran ? `guarddog ${gd.version}` : null,
     dataVersions: { registries: 'registry.npmjs.org and pypi.org (live)', ...(baseInfo.sha ? { base: baseInfo.sha.slice(0, 12) } : {}), ...(gd.ran ? { guarddogImage: gd.image } : {}) },

@@ -1,6 +1,7 @@
 {
   "name": "semgrep-rules",
   "version": "a84ff9cc2453ca91d581380de4b8b3f272f6f4be",
+  "downloadMB": 2,
   "license": "Semgrep Rules License v1.0 (internal use)",
   "homepage": "https://github.com/semgrep/semgrep-rules",
   "releaseUrl": "https://github.com/semgrep/semgrep-rules/tree/a84ff9cc2453ca91d581380de4b8b3f272f6f4be",

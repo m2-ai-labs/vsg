@@ -354,5 +354,5 @@ export async function run(ctx) {
     `checked ${handlers.length} request handler(s)`,
   ].join('; ');
   const reason = broken.size || tooDeep.size ? `degraded: ${said}` : said;
-  return { status: 'ran', reason, findings, subjects, evidence: { handlers: handlers.length, webhookHandlers: found, summary: said, unread: [...notes, ...tooDeep].sort() } };
+  return { status: 'ran', degraded: broken.size > 0 || tooDeep.size > 0, reason, findings, subjects, evidence: { handlers: handlers.length, webhookHandlers: found, summary: said, unread: [...notes, ...tooDeep].sort() } };
 }

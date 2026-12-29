@@ -111,6 +111,10 @@ const cleanDeep = (value) => (typeof value === 'string' ? cleanLine(value) : Arr
 
 const posix = (p) => String(p).replace(/\\/g, '/').replace(/^\.\//, '');
 
+const fingerprintFrom = (parts) => sha256(parts.join('\u0000'));
+/** The fingerprint of a review finding that was folded into another one, so that a later run still recognises it. */
+export const repeatFingerprint = (key, file) => fingerprintFrom(['agent-finding', cleanLine(key), file, '', '', '', '']);
+
 /** Builds a schema-shaped finding from an adapter's raw finding. Throws on an invalid one. */
 export const EVIDENCE_TYPES = ['fast-check', 'assistant-review', 'live-test'];
 
@@ -137,8 +141,8 @@ export function makeFinding(raw, checkId) {
   const title = typeof raw.title === 'string' ? cleanLine(scrubText(raw.title)) : raw.title;
   const key = cleanLine(raw.key ?? raw.ruleId ?? title); // fingerprints come from the scrubbed values, so a rotated secret does not change them
   // fingerprintFile lets a finding that is not tied to one file (a review area question) keep its id when the cited file changes.
-  const fingerprint = sha256([raw.category, key, typeof raw.fingerprintFile === 'string' ? raw.fingerprintFile : location.file ?? '', location.package ?? '', location.version ?? '',
-    location.ecosystem ?? '', location.url ?? ''].join('\u0000'));
+  const fingerprint = fingerprintFrom([raw.category, key, typeof raw.fingerprintFile === 'string' ? raw.fingerprintFile : location.file ?? '', location.package ?? '', location.version ?? '',
+    location.ecosystem ?? '', location.url ?? '']);
   // The same problem wherever it sits: used to recognize a finding that moved to another file (retest comparison).
   // A subject names its file (action:<file>#<name>), so the file part is left out here: the same action in another file is the same problem.
   const movable = typeof raw.subject === 'string' && raw.subject.includes('#') ? cleanLine(`${raw.ruleId ?? ''}:${raw.subject.replace(/^([A-Za-z-]+:)[^#]*#/, '$1#')}`) : key;
@@ -173,13 +177,20 @@ export function makeFinding(raw, checkId) {
     verify: cleanLine(scrubText(raw.verify ?? '')),
     // true when the check saw something it could not decide either way. Reported as "could not verify"; never blocks.
     unverified: raw.unverified === true,
+    // what would let VSG verify it, in the check's own words, when that is not the fix
+    ...(typeof raw.unlock === 'string' && raw.unlock ? { unlock: cleanLine(scrubText(raw.unlock)).slice(0, 500) } : {}),
     // true when the file's presence is itself the problem (a served or committed secrets file), so removing it is the fix.
     subjectIsFile: raw.subjectIsFile === true,
     // Where the evidence came from: a check VSG ran itself, the assistant's review (VSG checked only that the cited lines exist) or a test against the live site.
     evidenceType: EVIDENCE_TYPES.includes(raw.evidenceType) ? raw.evidenceType : String(checkId).startsWith('live') ? 'live-test' : 'fast-check',
     // Review findings only: the inventory item, weakness class, citation tokens and reproduction state.
     ...(raw.review ? { review: cleanDeep(raw.review) } : {}),
+    // Fingerprints of repeats folded into this finding. The comparison reads them; an acceptance does not, so accepting one never hides another.
+    ...(raw.absorbedFingerprints?.length ? { absorbedFingerprints: raw.absorbedFingerprints } : {}),
     exploited: { kev: raw.exploited?.kev ?? false, epss: raw.exploited?.epss ?? null },
+    // Dependency findings only. A later review step sets this on a High hole after showing that the running app reaches the
+    // vulnerable code; the gate then blocks it (gate.mjs, dependency-vuln). Nothing in VSG's own checks sets it.
+    ...(raw.reachConfirmed === true ? { reachConfirmed: true } : {}),
     owasp,
     blocking: false,
     blockReason: '',
@@ -250,7 +261,57 @@ export function dedupe(findings) {
     merged.sources.sort((a, b) => `${a.tool}${a.ruleId}`.localeCompare(`${b.tool}${b.ruleId}`));
     out.push(merged);
   }
-  return sortFindings(out);
+  return sortFindings(mergeDependencyTwins(out));
+}
+
+const DEPENDENCY = new Set(['dependency-vuln', 'malicious-package']);
+const versionParts = (v) => String(v).replace(/^v/i, '').split(/[.\-+_]/).map((x) => (/^\d+$/.test(x) ? Number(x) : 0));
+const higherVersion = (a, b) => {
+  const [x, y] = [versionParts(a), versionParts(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0) ? a : b;
+  return a;
+};
+
+/**
+ * Two dependency checks can report the same installed package version (deps-advisories, and deps-vuln with --extended). That is one
+ * problem, so it is one finding with one fix. The deps-advisories finding leads, so that it keeps the same id with and without
+ * --extended; the other ids stay on it as `alsoFingerprints`, so that an earlier run or an acceptance that used one still matches.
+ */
+function mergeDependencyTwins(findings) {
+  const groups = new Map();
+  const out = [];
+  for (const f of findings) {
+    const { ecosystem = '', package: name, version } = f.location ?? {};
+    if (!DEPENDENCY.has(f.category) || f.unverified === true || !name || !version) { out.push(f); continue; }
+    const key = [ecosystem.toLowerCase(), ecosystem === 'PyPI' ? name.toLowerCase().replace(/[-_.]+/g, '-') : name, version].join('\u0000');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(f);
+  }
+  const lead = (f) => [f.category === 'malicious-package' ? 0 : 1, f.check === 'deps-advisories' ? 0 : 1, -severityRank(f.severity)];
+  const order = (a, b) => { const [x, y] = [lead(a), lead(b)]; return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.fingerprint.localeCompare(b.fingerprint); };
+  for (const group of groups.values()) {
+    if (group.length === 1) { out.push(group[0]); continue; }
+    group.sort(order);
+    const merged = structuredClone(group[0]);
+    for (const g of group.slice(1)) {
+      if (severityRank(g.severity) > severityRank(merged.severity)) merged.severity = g.severity;
+      merged.sources.push(...g.sources.filter((s) => !merged.sources.some((m) => m.tool === s.tool && m.ruleId === s.ruleId)));
+      merged.refs = [...new Set([...merged.refs, ...g.refs])];
+      merged.owasp = [...new Set([...merged.owasp, ...g.owasp])];
+      merged.exploited.kev ||= g.exploited.kev;
+      if (g.exploited.epss != null && (merged.exploited.epss == null || g.exploited.epss > merged.exploited.epss)) merged.exploited.epss = g.exploited.epss;
+      if (!merged.fix && g.fix) merged.fix = g.fix;
+      // one version must fix both lists: the higher of the two
+      if (g.fixedVersion) merged.fixedVersion = merged.fixedVersion ? higherVersion(merged.fixedVersion, g.fixedVersion) : g.fixedVersion;
+      if (g.devOnly !== true) delete merged.devOnly;
+      if (g.direct === true) merged.direct = true;
+      if (g.reachConfirmed === true) merged.reachConfirmed = true;
+    }
+    const others = group.flatMap((g) => [g.fingerprint, ...(g.alsoFingerprints ?? [])]).filter((x) => x !== merged.fingerprint);
+    merged.alsoFingerprints = [...new Set(others)].sort();
+    out.push(merged);
+  }
+  return out;
 }
 
 export function sortFindings(findings) {

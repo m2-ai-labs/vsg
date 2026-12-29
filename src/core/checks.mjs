@@ -41,6 +41,7 @@ export async function discoverChecks(dirs = [defaultChecksDir]) {
         throw new UsageError(`The folder in VSG_EXTRA_CHECKS_DIR (${dir}) has a check called "${check.id}", which is the name of a check VSG already has. Extra checks can only add to VSG, not replace a part of it. Give the check another name, or unset VSG_EXTRA_CHECKS_DIR.`);
       }
       byId.set(check.id, { ...(extra ? { extraDir: path.resolve(dir) } : {}), id: check.id, title: check.title, modes: check.modes, requiredIn: check.requiredIn, applies: check.applies, run: check.run, timeoutSec: check.timeoutSec,
+        timeBudgetSec: check.timeBudgetSec,
         // A small phase number is an ordering barrier, not a dependency graph. Checks in one phase still run concurrently.
         phase: Number.isInteger(check.phase) && check.phase >= 0 ? check.phase : 0,
         last: check.last === true, requiredIfApplied: check.requiredIfApplied === true,

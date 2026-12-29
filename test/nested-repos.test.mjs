@@ -244,7 +244,7 @@ test('report: the skip is listed in report.md and coverage.json, and no check be
   assert.deepEqual(seen.map((x) => x.path), [WORKTREE_ID, COPY_ID]);
   assert.equal(r.coverage.find((c) => c.id === 'stub').status, 'ran');
   const text = nestedSummary(seen);
-  assert.match(fs.readFileSync(r.outputs.report, 'utf8'), new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.match(fs.readFileSync(r.outputs.details, 'utf8'), new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   const cov = JSON.parse(fs.readFileSync(r.outputs.coverage, 'utf8'));
   assert.equal(cov.skippedNestedRepos.count, 2);
   assert.equal(cov.skippedNestedRepos.summary, text);
@@ -273,7 +273,7 @@ test('live: nested worktrees add no secret, vulnerable dependency, code, IaC or 
   assert.deepEqual(inNested.map((f) => `${f.check}: ${f.location.file} ${f.title}`), []);
   assert.ok(!JSON.stringify(r.findings).includes(secret));
   assert.equal(r.findings.filter((f) => ['secrets-tree', 'code', 'deps-vuln'].includes(f.check)).length, 0);
-  assert.match(fs.readFileSync(r.outputs.report, 'utf8'), /Skipped 2 nested git repositories or worktrees/);
+  assert.match(fs.readFileSync(r.outputs.details, 'utf8'), /Skipped 2 nested git repositories or worktrees/);
 
   // control: the same checkout without a .git entry is part of the repository, and is reported
   for (const id of [WORKTREE_ID, COPY_ID]) fs.rmSync(path.join(root, id, '.git'));

@@ -76,12 +76,9 @@
     "ambiguous-1": {
       "kind": "ambiguous",
       "note": "no check in the handler, but middleware covers the path",
-      "expect": [
-        {
-          "ruleId": "nextjs-route-unverified",
-          "file": "app/api/things/route.ts",
-          "unverified": true
-        }
+      "expect": [],
+      "couldNotTell": [
+        "app/api/things/route.ts#POST"
       ]
     },
     "ambiguous-2": {
@@ -90,19 +87,13 @@
       "expect": [
         {
           "ruleId": "nextjs-route-unverified",
-          "file": "app/api/a/route.ts",
-          "unverified": true
-        },
-        {
-          "ruleId": "nextjs-route-unverified",
-          "file": "app/api/b/route.ts",
-          "unverified": true
-        },
-        {
-          "ruleId": "nextjs-route-unverified",
           "file": "pages/api/c.ts",
           "unverified": true
         }
+      ],
+      "couldNotTell": [
+        "app/api/a/route.ts#POST",
+        "app/api/b/route.ts#POST"
       ]
     },
     "ambiguous-3": {
@@ -112,6 +103,115 @@
         {
           "ruleId": "nextjs-route-unverified",
           "file": "app/api/cart/route.ts",
+          "unverified": true
+        }
+      ]
+    },
+    "safe-guard-with-change-branch": {
+      "kind": "safe",
+      "note": "guard with change branch",
+      "expect": []
+    },
+    "vulnerable-guard-only-on-change": {
+      "kind": "vulnerable",
+      "note": "guard only on change",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/admin/thing/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-guard-in-callback": {
+      "kind": "safe",
+      "note": "guard in callback",
+      "expect": []
+    },
+    "vulnerable-callback-without-guard": {
+      "kind": "vulnerable",
+      "note": "callback without guard",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/admin/thing/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-guard-picked-by-header": {
+      "kind": "safe",
+      "note": "guard picked by header",
+      "expect": []
+    },
+    "vulnerable-header-branch-lets-through": {
+      "kind": "vulnerable",
+      "note": "header branch lets through",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/admin/thing/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-token-checked-by-worker": {
+      "kind": "safe",
+      "note": "token checked by worker",
+      "expect": []
+    },
+    "vulnerable-worker-without-check": {
+      "kind": "vulnerable",
+      "note": "worker without check",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/admin/thing/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-guard-three-helpers-deep": {
+      "kind": "safe",
+      "note": "guard three helpers deep",
+      "expect": []
+    },
+    "vulnerable-three-helpers-without-guard": {
+      "kind": "vulnerable",
+      "note": "three helpers without guard",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-write-no-auth",
+          "file": "app/api/admin/things/[id]/route.ts",
+          "unverified": false
+        }
+      ]
+    },
+    "safe-guard-in-imported-wrapper": {
+      "kind": "safe",
+      "note": "guard in imported wrapper",
+      "expect": []
+    },
+    "safe-guard-either-way-by-header": {
+      "kind": "safe",
+      "note": "guard either way by header",
+      "expect": []
+    },
+    "ambiguous-guard-further-than-followed": {
+      "kind": "ambiguous",
+      "note": "a helper named like a guard, more files away than VSG follows",
+      "expect": [],
+      "couldNotTell": [
+        "app/api/admin/things/[id]/route.ts#DELETE"
+      ]
+    },
+    "ambiguous-header-picks-no-guard": {
+      "kind": "ambiguous",
+      "note": "one way through checks the caller and the other does not",
+      "expect": [
+        {
+          "ruleId": "nextjs-route-unverified",
+          "file": "app/api/admin/things/[id]/route.ts",
           "unverified": true
         }
       ]

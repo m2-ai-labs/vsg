@@ -14,7 +14,7 @@ import { installTool, resolveTool, resolveVerifiedArchive } from '../src/core/in
 import { defaultRegistryDir, platformKey } from '../src/core/paths.mjs';
 import { runPipeline } from '../src/core/pipeline.mjs';
 import { runProcess } from '../src/core/runner.mjs';
-import { renderReport } from '../src/core/report.mjs';
+import { renderDetails } from '../src/core/report.mjs';
 import { loadRegistry } from '../src/core/registry.mjs';
 import { runOpengrepContainer } from '../src/checks/code/opengrep-container.mjs';
 import { makeTarGz, rm, serve, sha256, tmp } from './helpers/index.mjs';
@@ -336,9 +336,9 @@ test('run() uses the recorded output and reports versions; failures are not_run,
 
 test('report.md: a check that ran with reduced coverage is listed under "Not fully tested" with the files it missed; full coverage adds no such section', () => {
   const base = { verdict: 'PASS', counts: { blocking: 0 }, mode: 'scan', target: 'T', finishedAt: 'D', findings: [], review: [], acceptances: { valid: [], invalid: [] }, detection: { stacks: [] }, vsgVersion: '0', coverage: [] };
-  const clean = renderReport({ ...base, coverage: [{ id: 'code', status: 'ran', reason: '', durationMs: 1 }] });
+  const clean = renderDetails({ ...base, coverage: [{ id: 'code', status: 'ran', reason: '', durationMs: 1 }] });
   assert.ok(!clean.includes('Not fully tested'));
-  const text = renderReport({ ...base, coverage: [{ id: 'code', status: 'ran', reason: 'degraded: Opengrep could not parse 2 file(s), so the code rules may have missed findings in them (a parser limitation, not a finding): scripts/b.mjs, src/app/a.tsx', durationMs: 1 }, { id: 'licenses', status: 'ran', reason: '', durationMs: 1 }] });
+  const text = renderDetails({ ...base, coverage: [{ id: 'code', status: 'ran', reason: 'degraded: Opengrep could not parse 2 file(s), so the code rules may have missed findings in them (a parser limitation, not a finding): scripts/b.mjs, src/app/a.tsx', degraded: true, durationMs: 1 }, { id: 'licenses', status: 'ran', reason: '', durationMs: 1 }] });
   assert.match(text, /## Not tested\n[\s\S]*## Not fully tested\n\n1\. code: ran, but with reduced coverage: Opengrep could not parse 2 file\(s\).*scripts\/b\.mjs, src\/app\/a\.tsx\n\n## Other findings/);
   assert.ok(!text.includes('licenses: ran, but'));
 });

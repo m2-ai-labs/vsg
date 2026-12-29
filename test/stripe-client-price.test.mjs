@@ -151,10 +151,12 @@ test('a browser discount or currency is named for what it is', async () => {
   assert.deepEqual(await rules(post(`const { currency } = await req.json(); ${pay('PRICES[currency]').replace("'usd'", 'currency')}`, 'const PRICES = { usd: 500 };')), []);
 });
 
-test('the advice uses the project\'s own names, or none', async () => {
-  const fix = async (head) => (await scan(post(`const { priceId } = await req.json(); ${buy('[{ price: priceId }]')}`, head))).findings[0].fix;
-  assert.match(await fix('const TIER_PRICES = { solo: process.env.STRIPE_PRICE_SOLO };'), /`TIER_PRICES`/);
-  assert.match(await fix('const x = process.env.STRIPE_PRICE_TEAM;'), /`STRIPE_PRICE_TEAM`/);
+test('the advice uses the names the flagged code itself uses, or none', async () => {
+  const fix = async (head, price = 'priceId') => (await scan(post(`const { priceId, tier } = await req.json(); ${buy(`[{ price: ${price} }]`)}`, head))).findings[0].fix;
+  const LIST = 'const TIER_PRICES = { solo: process.env.STRIPE_PRICE_SOLO };';
+  assert.match(await fix(LIST, 'TIER_PRICES[tier] ?? priceId'), /`TIER_PRICES`/);
+  assert.match(await fix('const x = process.env.STRIPE_PRICE_TEAM;', 'priceId || x'), /`STRIPE_PRICE_TEAM`/);
+  assert.doesNotMatch(await fix(LIST), /TIER_PRICES|STRIPE_PRICE/, 'a list the flagged code never touches is not named');
   assert.doesNotMatch(await fix(''), /basic|`pro`/);
   assert.match(await fix(''), /fine for the browser to say which product or plan/);
 });

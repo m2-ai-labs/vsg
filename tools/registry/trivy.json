@@ -1,6 +1,7 @@
 {
   "name": "trivy",
   "version": "0.75.0",
+  "downloadMB": 53,
   "license": "Apache-2.0",
   "homepage": "https://github.com/aquasecurity/trivy",
   "releaseUrl": "https://github.com/aquasecurity/trivy/releases/tag/v0.75.0",

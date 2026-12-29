@@ -59,7 +59,7 @@ Post a forged or unsigned event to the real handler with a fake database and rep
 - **Critical**: an unauthenticated request can forge payment, account-upgrade or deletion events, or trigger destructive cron work.
 - **High**: signature present but bypassable (for example verified only for some event types), or replays repeat a financial side effect.
 - **Medium**: no replay tolerance where the handler is idempotent anyway; webhook secret shared across test and live.
-- **Medium**: missing rate limiting where each call costs money or reaches other people.
+- Missing rate limiting where each call costs money or reaches other people: **High** when any account can do it without a limit and the owner pays an outside service, **Medium** when it only repeats the app's own fixed message.
 - **Observation, not a finding**: verbose errors that give away nothing usable.
 
 ## Common false positives

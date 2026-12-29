@@ -17,7 +17,7 @@ A real-shaped key in a test file (the shared `isTestPath` rule); an AWS access k
 - Files the operating system writes and files that are not text are passed over and listed under "Not looked at".
 - Files git ignores are not reported (outside build output). Without git the `.gitignore` files decide, so an ignored `.env.local` is skipped in a folder that is not a repository too (a local file is where a key belongs; `env-exposure` still reads it for public names).
 - Example files (`*.example`, `*.sample`, `*.template`) are read; only placeholder values in them are excused.
-- History: the last 2,000 commits, 64 MiB of output; changes made only inside a merge commit are not seen. An AWS secret added in a different commit from its ID is not paired with it.
+- History: every commit, read in parts, for up to 6 minutes; what is left or too large for one part is named in the result. Changes made only inside a merge commit are not seen. An AWS secret added in a different commit from its ID is not paired with it.
 - A key split over several strings, encoded, escaped or encrypted is not found.
 - Text that runs on for more than 512 characters after a key prefix is not treated as a key.
 - `.output/`, `.svelte-kit/`, `.vercel/output/` and other tool folders are not read; `*.min.js` and `*.map` outside the build folders are not searched.

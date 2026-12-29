@@ -16,7 +16,7 @@ The judgment below is shared with `route-auth` (`src/checks/_lib/auth-flow.mjs`)
 
 **Project imports.** Relative paths, the `@/` and `~/` aliases, `paths` and `baseUrl` from the nearest `tsconfig.json` or `jsconfig.json` (with relative `extends`), and packages that live in the same repository. A name is followed through at most 3 re-exporting files.
 
-**Followed calls.** Calls to functions in the same file and in project files are read as part of the action: up to 3 files away and 6 calls deep, including project objects and classes, `await import(...)`, functions passed as arguments, and callbacks (`.map`, `Promise.all`, `$transaction`, `startTransition`).
+**Followed calls.** Calls to functions in the same file and in project files are read as part of the action: up to 5 files away and 8 calls deep, including project objects and classes, `await import(...)`, functions passed as arguments, and callbacks (`.map`, `Promise.all`, `$transaction`, `startTransition`).
 
 **Write.** Any of these, in the action or in a followed call:
 
@@ -47,6 +47,14 @@ The judgment below is shared with `route-auth` (`src/checks/_lib/auth-flow.mjs`)
 - a function from a package (or from a file that does not exist) with one of the known names: `auth`, `getAuth`, `getUser`, `getSession`, `getClaims`, `getServerSession`, `currentUser`, `validateRequest`, `jwtVerify`, `getCurrentUser*`, `(require|assert|ensure)*(User|Auth|Session|Context|Admin|Member|Role|Permission|Owner|Access)*`. `getUser(id)` from a package is not a check;
 - a name listed in `authHelpers` (see below).
 
+**Ways of guarding that count.** Besides a signed-in user:
+
+- an admin or role test at the top: `requireAdmin()` and the like, or a project function that tests the caller. An unreadable `isAdmin`, `isStaff`, `hasRole` or `hasPermission` is "could not verify";
+- an API key or token: compared with a server secret, looked for in the server's own list (`env.API_KEYS.split(',').includes(key)`), or looked up in what the server stored (`findUnique` or `.eq()` by a header or cookie value);
+- a signature: a webhook verification, or `verifyKey`, `verifySignature`, `verifyWebhookSignature`, `verifyRequestSignature` from a package;
+- a shared secret header for jobs and internal calls, also through a helper that answers `Boolean(secret && header === ...)`;
+- a wrapper or a middleware that does any of the above.
+
 **A check has to be waited for.** An async function returns a "promise", a value that stands for an answer that has not arrived yet. Its check counts only when the action waits for it: `await`, `return`, or `.then`/`.catch` handling that stops the action. A call without `await` stops nothing, and `const session = auth(); if (!session)` tests the promise, which is never empty. VSG treats the common sign-in functions from packages as async. For another package function called without `await`, where VSG cannot tell, the result is "could not verify".
 
 **A denial helper counts for what it does, not for its name.** `redirect()`, `notFound()`, `forbidden()` and `unauthorized()` stop the request when they are the framework's. A project function with one of these names is read like any other: one that only returns a value stops nothing. A change in a `finally` block runs even when the check inside `try` threw.
@@ -57,7 +65,7 @@ The judgment below is shared with `route-auth` (`src/checks/_lib/auth-flow.mjs`)
 
 ## Vulnerable: rule `nextjs-action-write-no-auth`
 
-Severity `high`, confidence `high`. One finding per action, located at the action. Subject `action:<file>#<name>`, key `<rule>:<subject>`.
+One finding per action, located at the action. Subject `action:<file>#<name>`, key `<rule>:<subject>`. How serious it is: see "Block, or decide" below. A name that says it must work for somebody who is not signed in (asking for a password reset, sign-up, sign-in, a waiting list, a newsletter or contact form) lowers the finding to `medium` with confidence `medium`: it then says that this works for anyone, and its repair is to limit it, never to ask for a sign-in. The list is in `src/checks/_lib/signed-out.mjs` and goes by the whole name.
 
 1. A server action that writes with no sign-in check before the write.
 2. The sign-in lookup is called but its result is thrown away, or is used for something else than the write and never tested.
@@ -65,6 +73,29 @@ Severity `high`, confidence `high`. One finding per action, located at the actio
 4. The write happens in a followed function, and no check runs before it.
 5. The only "check" is a project function that does not look up the caller.
 6. A wrapper that VSG can read does not check the caller, and neither does the function it wraps.
+
+## Block, or decide
+
+Not seeing a sign-in check never blocks by itself: tracking addresses, embeds, checkouts and request forms are open on purpose. The finding is `high` (confidence `high`, blocks) only with one of these second signs, and names it (`src/checks/_lib/exposure.mjs`):
+
+1. the path has a part `admin`, `superadmin`, `internal`, `staff`, `ops`, `backoffice`, `moderation`, `sudo` or `cron`, or the action's name has the word `admin`, `staff` or `moderator`;
+2. it manages accounts (`auth.admin` delete, update or generate, Clerk user changes) or writes a role the caller chose;
+3. it moves money (refund, payout, transfer, charge, subscription or payment change, a charge on a saved card);
+4. it asks who is signed in, or checks a token or signature, and then changes data whatever the answer is;
+5. it sets what somebody has paid for, holds or may do (a credit, balance or wallet; a field such as `paid`, `plan`, `credits`, `role`, `approved`), or cancels, archives or switches off records;
+6. it overwrites a record with whatever fields the caller sends;
+7. it sends invitations, or a message whose address and words the caller chooses;
+8. it deletes records and no token or key is involved;
+9. it changes a record chosen by an id from the request, with a client that skips row level security (a service-role or admin client), or in a table that other code in the project changes only after a check;
+10. the other handlers beside it (the same first address part for routes, the same file for actions) check who is calling and are at least as many as the open ones.
+
+Signs 4 to 10 are about changes: adding a row, and stamping a time or a counter, do not count for them (except where a message is sent).
+
+Otherwise it is `medium` (confidence `medium`, never blocks): "works for anyone: check that is meant, and that it is limited". Its repair is to decide whether it must work signed out, then to limit it and make sure the id it acts on cannot be guessed or belongs to the caller. No repair asks for a sign-in unless one of the signs holds.
+
+Where something that may be a guard is there and VSG cannot read whom it lets through (an unreadable wrapper or helper, a comparison it cannot judge, a token lookup, a middleware, a database function that reads the signed-in user itself, a helper named like a guard that is further away than VSG follows), there is no finding: the subject is "unverified" and the check's coverage entry says "guarded, not traced: ...", naming up to ten; the owner is not asked to check each one. That does not change the coverage status or the verdict.
+
+**Repair text when it blocks.** Sign-in is never the only answer given: decide who may call it; signed-in users only means checking the caller and that the record is theirs; people without an account who act on one record of theirs need an unguessable token or a signed link; something anyone may send stays open; another system sends a secret; and in every case attempts are limited.
 
 ## Safe
 
@@ -108,4 +139,4 @@ Every action examined is listed in the result with state `safe`, `vulnerable` or
 
 ## Limits
 
-VSG shows that a tested sign-in check exists, not that the record belongs to the caller. A write through a library VSG does not know is not seen. The public shapes go partly by table name, so a dangerous action written exactly like one of them would not block. A page view counter that updates a row is reported as vulnerable. Role checks are not judged: any signed-in user passes, whether or not the action is meant for admins. Reads of private data, file system writes and deletes, and AI or other paid API calls are not writes. A write moved into an installed package VSG does not know is not seen. A table in `publicTables` is trusted even for rows that set a role. Server `getSession()` is accepted although Supabase advises `getUser()`. A server variable that is not really secret but is named like one is accepted in a comparison. A package function with a known sign-in name is trusted. A sign-up or password reset written in another shape than the ones above is reported like any other write. Route handlers and Pages API routes are the `route-auth` check.
+VSG shows that a tested sign-in check exists, not that the record belongs to the caller. A write through a library VSG does not know is not seen. The public shapes go partly by table name, so a dangerous action written exactly like one of them would not block. Signs 9 and 10 see only what these checks follow. Role checks are not judged: any signed-in user passes, whether or not the action is meant for admins. Reads of private data, file system writes and deletes, and AI or other paid API calls are not writes. A write moved into an installed package VSG does not know is not seen. A table in `publicTables` is trusted even for rows that set a role. Server `getSession()` is accepted although Supabase advises `getUser()`. A server variable that is not really secret but is named like one is accepted in a comparison. A package function with a known sign-in name is trusted. A sign-up or password reset written in another shape than the ones above is reported like any other write. Route handlers and Pages API routes are the `route-auth` check.

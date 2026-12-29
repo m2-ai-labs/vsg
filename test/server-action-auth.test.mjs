@@ -21,10 +21,16 @@ async function scan(files, authHelpers = []) {
 }
 
 const SERVER = "'use server';\n";
-const keys = async (files, helpers) => (await scan(files, helpers)).findings.map((f) => f.key);
+// findings by key, then the actions the check names in its note because it could not tell who may call them
+const keys = async (files, helpers) => {
+  const result = await scan(files, helpers);
+  const noted = /guarded, not traced: [^:]*: (.*)$/.exec(result.reason ?? '')?.[1]?.split(', ') ?? [];
+  return [...result.findings.map((f) => f.key), ...noted.map((name) => `could-not-tell:action:${name}`)];
+};
 const action = (body, head = '') => keys({ 'app/actions.ts': `${SERVER}${head}\nexport async function act(id, flag) {\n${body}\n}\n` });
 const BAD = ['nextjs-action-write-no-auth:action:app/actions.ts#act'];
 const UNSURE = ['nextjs-action-auth-unverified:action:app/actions.ts#act'];
+const NOTED = ['could-not-tell:action:app/actions.ts#act'];
 const WRITE = "await db.delete(posts);";
 
 test('applies only to Next.js projects', () => {
@@ -118,7 +124,7 @@ test('local helpers: same file, relative import, namespace import and monorepo a
 });
 
 test('guard-like names: unreadable is ambiguous, readable with no sign-in check is vulnerable', async () => {
-  assert.deepEqual(await action(`await checkCaller();\n${WRITE}`, "import { checkCaller } from 'some-package';"), UNSURE);
+  assert.deepEqual(await action(`await checkCaller();\n${WRITE}`, "import { checkCaller } from 'some-package';"), NOTED);
   assert.deepEqual(await action(`await log();\n${WRITE}`, "import { log } from 'some-package';"), BAD);
   const files = {
     'app/actions.ts': `${SERVER}import { validateInput } from './v';\nexport async function act(x) { validateInput(x); ${WRITE} }\n`,
@@ -156,7 +162,7 @@ test('subjects list every examined action with its state, and keys are built fro
     { id: 'action:app/actions.ts#built', file: 'app/actions.ts', state: 'unverified' },
   ]);
   for (const f of result.findings) assert.equal(f.key, `${f.ruleId}:${f.subject}`);
-  assert.match(result.findings.at(-1).description, /built by wrap/);
+  assert.match(result.reason, /guarded, not traced: this server action: app\/actions\.ts#built$/);
 });
 
 test('a write moved into a helper file stays on the same subject; a renamed action is a new one', async () => {
@@ -230,7 +236,7 @@ test('an awaited, returned or chained check still counts', async () => {
 });
 
 test('an unread helper without await is could not verify', async () => {
-  assert.deepEqual(await dal(`requireStaff(); ${DELETE}`, `${HEAD}\nimport { requireStaff } from 'some-package';`), UNSURE);
+  assert.deepEqual(await dal(`requireStaff(); ${DELETE}`, `${HEAD}\nimport { requireStaff } from 'some-package';`), NOTED);
 });
 
 test('a denial counts by what it does, not by its name', async () => {
@@ -269,7 +275,8 @@ test('actions that are public by design are could not verify, not a block', asyn
     "await prisma.demoRequest.create({ data: { email: id } });",
     "await prisma.inquiry.create({ data: { body: id } });",
   ];
-  for (const body of bodies) assert.deepEqual(await action(body, head), UNSURE, body);
+  // a write found by a token from the request is a guard VSG cannot judge: named in the note, not listed as a finding
+  for (const body of bodies) assert.deepEqual(await action(body, head), /unsubscribeToken/.test(body) ? NOTED : UNSURE, body);
 });
 
 test('the public shapes do not cover a write that reaches further', async () => {

@@ -242,7 +242,7 @@ export async function run(ctx) {
 
   const read = records.length ? `checked ${records.length} database call(s)` : `found no database call VSG can read in ${files.length} code file(s); this is not a statement that there is none`;
   const reason = bad.size ? `degraded: could not read or parse ${[...bad.keys()].map((f) => safeText(f)).join(', ')}` : read;
-  return { status: 'ran', reason, findings, subjects, evidence: { calls: records.length, unread: [...bad.keys()] } };
+  return { status: 'ran', degraded: bad.size > 0, reason, findings, subjects, evidence: { calls: records.length, unread: [...bad.keys()] } };
 }
 
 export default { id, title, modes, requiredIn, applies, run };

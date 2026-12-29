@@ -39,7 +39,9 @@ test('accepted findings are named in the terminal, the JSON summary, the report 
   const text = vsg(['scan', repo, '--out', out]);
   assert.equal(text.status, 0, text.stdout + text.stderr);
   const lines = text.stdout.split('\n');
-  assert.match(lines[0], /^PASS: resting on 4 accepted must-fix findings, the highest rated critical \(1 critical, 3 high\), accepted by Sam Rivera \(VSG records the name given and cannot confirm that a person wrote it\); passed the \d+ Quick checks that ran.*with 4 accepted findings not counted; known holes in your packages were not looked up \(offline\)$/);
+  assert.equal(lines[0], 'PASS: resting on 4 accepted must-fix findings');
+  assert.match(text.flat, /The highest rated of them is critical \(1 critical, 3 high\)\. Accepted by Sam Rivera \(VSG records the name given and cannot confirm that a person wrote it\)\. Passed the \d+ Quick checks that ran\./);
+  assert.match(text.flat, /Known holes in your packages were not looked up \(offline\)\./);
   assert.match(text.flat, /Setting: 4 findings are switched off by vsg\.accept\.json and not counted: /);
   assert.match(text.flat, /this Stripe webhook never checks the signature/);
   const json = JSON.parse(vsg(['scan', repo, '--out', out, '--json']).stdout);
@@ -78,7 +80,8 @@ test('the terminal names the checks that did not apply, and the headline counts 
   fs.writeFileSync(path.join(repo, 'server.js'), "const app = require('express')();\napp.listen(3000);\n");
   const text = vsg(['scan', repo, '--out', path.join(work, `out${n++}`)]);
   assert.equal(text.status, 0, text.stdout + text.stderr);
-  assert.match(text.stdout.split('\n')[0], /^PASS: passed the \d+ Quick checks? that ran \(\d+ did not apply to this project\); known holes in your packages were not looked up \(offline\)$/);
+  assert.match(text.stdout.split('\n')[0], /^PASS: passed the \d+ Quick checks? that ran$/);
+  assert.match(text.flat, /\d+ checks did not apply to this project\./);
   assert.match(text.flat, /Did not apply to this project: .*supabase-static/);
   assert.match(text.flat, /Limited coverage: this project uses Express, .* 0 request handlers/);
   assert.equal(headline('PASS', { blocking: 0, accepted: 0 }, [], 'scan'), 'PASS: passed the Quick checks that ran');

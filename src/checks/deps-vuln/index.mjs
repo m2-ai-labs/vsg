@@ -208,9 +208,6 @@ function packageFinding(pkg, files, advisories) {
   const upgrade = fixTo
     ? `Upgrade ${pkg.name} to ${fixTo} or later in ${files.length > 1 ? 'each of its lockfiles' : files[0]}, the lowest version that fixes ${unfixed.length ? 'every advisory that has a fix' : advisories.length === 1 ? 'the advisory' : `all ${advisories.length} advisories`}.${majorJump ? ` This is a major-version jump (${majorOf(pkg.version)}.x to ${majorOf(fixTo)}.x): read the changelog and test before merging.` : ''}${unfixed.length ? ` No fixed version is published yet for ${unfixed.map((a) => a.primary).join(', ')}.` : ''}`
     : '';
-  // The gate blocks High only when a fix exists, so the fix field stays empty unless a High or Critical advisory is fixable.
-  const blockingFixable = advisories.some((a) => ['critical', 'high'].includes(a.severity) && a.fixed.length);
-  const policyFix = worst === 'high' && !blockingFixable ? '' : upgrade;
   const lines = advisories.slice(0, 40).map((a) => `- ${a.primary}${a.cves.length && !a.primary.startsWith('CVE-') ? ` (${a.cves.join(', ')})` : ''} [${a.severity}]${a.summary ? ` ${a.summary}` : ''}; ${a.fixed.length ? `fixed in ${a.fixed[0]}` : 'no fixed version'}`);
   if (advisories.length > 40) lines.push(`- and ${advisories.length - 40} more`);
   const ids = [...new Set(advisories.flatMap((a) => [...a.ids, ...a.all]))];
@@ -224,7 +221,7 @@ function packageFinding(pkg, files, advisories) {
       : `${name} has ${advisories.length} known vulnerabilities (worst ${worst}): ${lead.primary} and ${advisories.length - 1} more`,
     description: `${single ? '' : `${advisories.length} advisories, worst severity ${worst}. `}${upgrade || 'No fixed version is published yet. Replace or remove the package, or pin a patched fork.'}`,
     evidence: `${name} (${pkg.ecosystem}) in ${files.join(', ')}\n${lines.join('\n')}`,
-    refs: [...ids, ...urls], fix: policyFix,
+    refs: [...ids, ...urls], fix: upgrade, ...(fixTo ? { fixedVersion: fixTo } : {}),
     _cves: [...new Set(advisories.flatMap((a) => a.cves))],
   };
 }
@@ -300,7 +297,7 @@ export async function run(ctx) {
   const packages = (osv.results ?? []).reduce((n, r) => n + (r.packages?.length ?? 0), 0);
   return {
     status: 'ran',
-    reason: notes.length ? `degraded: ${notes[0]}` : '',
+    degraded: notes.length > 0, reason: notes.length ? `degraded: ${notes[0]}` : '',
     findings, dataVersions, toolVersion: ctx.registry?.get('osv-scanner')?.version ?? null,
     evidence: { osvExitCode: res.exitCode, vulnerablePackages: packages, enrichment: { cves: cves.length, notes }, osv },
   };

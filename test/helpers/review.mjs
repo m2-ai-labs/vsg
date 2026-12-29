@@ -39,7 +39,7 @@ export async function GET(request, session) {
 }
 `;
 
-const BASE_FILES = {
+export const BASE_FILES = {
   'package.json': `${JSON.stringify({ name: 'review-app', private: true, type: 'module', scripts: { test: 'node' }, dependencies: { next: '16.0.0', '@supabase/supabase-js': '2.0.0' } }, null, 2)}\n`,
   [INVOICE_FILE]: INVOICE_ROUTE,
   [NOTES_FILE]: `export async function GET() {
@@ -194,7 +194,9 @@ export const reviewFindings = (run) => run.findings.filter((f) => f.check === 'a
 /** What VSG did not accept: these are not findings, so they are read from the run's record. */
 export const rejectedFindings = (run) => ingestRecord(run.outputs.dir).rejected.map((r) => ({ title: `Review finding rejected: ${r.title}`, description: r.problems.join('; ') }));
 export const ingestRecord = (out) => readJson(path.join(out, 'raw', 'agent-review', 'ingest.json'));
-export const reportText = (run) => fs.readFileSync(run.outputs.report, 'utf8');
+/** The long report, with everything in it. What an owner reads first is ownerText. */
+export const reportText = (run) => fs.readFileSync(run.outputs.details, 'utf8');
+export const ownerText = (run) => fs.readFileSync(run.outputs.report, 'utf8');
 
 const PREAMBLE = "import { pathToFileURL } from 'node:url';\nconst { reproduced, notReproduced } = await import(pathToFileURL(process.env.VSG_PROOF_HELPER).href);\n";
 

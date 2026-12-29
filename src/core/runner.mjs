@@ -26,13 +26,31 @@ function killTree(child) {
   }
 }
 
+/** Ends what a process left behind after it was gone itself: Windows keeps no group to end, so its children are looked up by their parent. */
+function killLeftBehind(pid, from) {
+  if (!pid) return;
+  if (process.platform !== 'win32') { try { process.kill(-pid, 'SIGKILL'); } catch { /* nobody left */ } return; }
+  const to = Date.now();
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | ForEach-Object { "$($_.ProcessId) $(([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds())" }`], { windowsHide: true, encoding: 'utf8', timeout: 15_000 });
+  // a number can be given out again, so only what was started while our process lived counts
+  for (const line of (r.stdout ?? '').split(/\r?\n/)) {
+    const [child, at] = line.trim().split(' ').map(Number);
+    if (child > 0 && at >= from - 1000 && at <= to) spawnSync('taskkill', ['/pid', String(child), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+  }
+}
+/** How long a program that has ended may keep its output open through something it started. */
+const LINGER_MS = 5000;
+
 /**
  * Runs a command. Resolves { status: 'ran'|'not_run', exitCode, stdout, stderr, durationMs, reason }.
  * 'ran' means the process started and exited (the caller interprets exitCode). 'not_run' means it could not start, timed out, was
  * cancelled through `signal` (an AbortSignal; the whole process tree is killed), or wrote more than maxOutputBytes (the tree is
- * killed then too: an incomplete output is never read as a result).
+ * killed then too: an incomplete output is never read as a result). With `onStdout`, standard output goes there piece by piece as it comes,
+ * and is neither kept nor counted. With `onStdin`, the input stays open and is given to that function, which has to end it.
+ * With `endAll`, what the program started and left running is ended as well, also when it no longer holds the output.
+ * It always resolves soon after the time limit or the end of the program, also when something the program started lives on: that is ended too.
  */
-export function runProcess({ command, args = [], cwd, envNames = [], extraEnv = {}, timeoutMs = 600_000, maxOutputBytes = 32 * 1024 * 1024, input, log, signal }) {
+export function runProcess({ command, args = [], cwd, envNames = [], extraEnv = {}, timeoutMs = 600_000, maxOutputBytes = 32 * 1024 * 1024, input, log, signal, onStdout = null, onStdin = null, endAll = false }) {
   return new Promise((resolve) => {
     const started = Date.now();
     const chunks = { out: [], err: [] };
@@ -42,12 +60,17 @@ export function runProcess({ command, args = [], cwd, envNames = [], extraEnv = 
     let aborted = false;
     let settled = false;
     let child;
+    let linger;
     let timer; // declared before finish() can run: spawn() may throw synchronously (seen in sandboxed agent shells)
-    const onAbort = () => { aborted = true; if (child) killTree(child); };
+    // closing the pipes makes 'close' come, whoever still holds the other end
+    const letGo = () => { for (const s of [child.stdout, child.stderr]) s.destroy(); };
+    const stop = () => { killTree(child); linger ??= setTimeout(letGo, LINGER_MS); };
+    const onAbort = () => { aborted = true; if (child) stop(); };
     const finish = (result) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(linger);
       signal?.removeEventListener('abort', onAbort);
       const durationMs = Date.now() - started;
       const full = { stdout: Buffer.concat(chunks.out).toString('utf8'), stderr: Buffer.concat(chunks.err).toString('utf8'), durationMs, truncated, ...result };
@@ -62,25 +85,27 @@ export function runProcess({ command, args = [], cwd, envNames = [], extraEnv = 
       return;
     }
     signal?.addEventListener('abort', onAbort, { once: true });
-    timer = setTimeout(() => { timedOut = true; killTree(child); }, timeoutMs);
+    timer = setTimeout(() => { timedOut = true; stop(); }, timeoutMs);
     const collect = (key) => (d) => {
       size += d.length;
       if (size > maxOutputBytes) {
-        if (!truncated) { truncated = true; killTree(child); }
+        if (!truncated) { truncated = true; stop(); }
         return;
       }
       chunks[key].push(d);
     };
-    child.stdout.on('data', collect('out'));
+    child.stdout.on('data', onStdout ?? collect('out'));
     child.stderr.on('data', collect('err'));
     child.on('error', (e) => finish({ status: 'not_run', reason: `could not start ${command}: ${e.message}` }));
+    child.on('exit', () => { clearTimeout(linger); linger = setTimeout(() => { killLeftBehind(child.pid, started); letGo(); }, LINGER_MS); });
     child.on('close', (code, signalName) => {
+      if (endAll) killLeftBehind(child.pid, started);
       if (truncated) finish({ status: 'not_run', reason: `output exceeded ${Math.round((maxOutputBytes / 1048576) * 100) / 100} MB and the process was stopped` });
       else if (aborted) finish({ status: 'not_run', reason: 'cancelled and stopped' });
       else if (timedOut) finish({ status: 'not_run', reason: `timed out after ${timeoutMs / 1000}s and was stopped` });
       else finish({ status: 'ran', exitCode: code ?? -1, signal: signalName });
     });
     child.stdin.on('error', () => {});
-    child.stdin.end(input);
+    if (onStdin) onStdin(child.stdin); else child.stdin.end(input);
   });
 }

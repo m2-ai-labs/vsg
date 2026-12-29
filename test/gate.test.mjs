@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { applyAcceptances, acceptanceProblem, loadAcceptances, loadConfig, reviewItems } from '../src/core/accept.mjs';
 import { makeFinding } from '../src/core/findings.mjs';
-import { applyPolicy, BLOCKING_POLICY, countsOf, headline, requiredFor, verdictFor } from '../src/core/gate.mjs';
+import { applyPolicy, BLOCKING_POLICY, countsOf, headline, headlineDetails, requiredFor, verdictFor } from '../src/core/gate.mjs';
 import { detect } from '../src/core/detect.mjs';
 import { rm, tmp, needsGit } from './helpers/index.mjs';
 
@@ -20,7 +20,7 @@ const ROWS = [
   ['malicious package', f('malicious-package', 'critical'), f('dependency-vuln', 'medium')],
   ['dependency vuln in KEV', f('dependency-vuln', 'low', { exploited: { kev: true } }), f('dependency-vuln', 'low')],
   ['dependency vuln Critical', f('dependency-vuln', 'critical'), f('dependency-vuln', 'medium', { key: 'm' })],
-  ['dependency vuln High with a fix', f('dependency-vuln', 'high', { fix: 'Upgrade to 1.2.4' }), f('dependency-vuln', 'high', { key: 'nofix' })],
+  ['dependency vuln High confirmed reachable', f('dependency-vuln', 'high', { reachConfirmed: true }), f('dependency-vuln', 'high', { key: 'unconfirmed', fix: 'Upgrade to 1.2.4' })],
   ['dependency change: combined signals', f('dependency-change', 'high'), f('dependency-change', 'medium')],
   ['vsg rule marked blocking', f('code', 'high', { confidence: 'confirmed' }), f('code', 'high', { confidence: 'low', key: 'lowconf' })],
   ['registry rule ERROR with HIGH confidence', f('code', 'high', { confidence: 'high', key: 'x2' }), f('code', 'medium', { confidence: 'high', key: 'x3' })],
@@ -33,7 +33,7 @@ const ROWS = [
   ['live: High or above', f('live', 'high'), f('live', 'medium', { key: 'hdr' })],
   ['release: build/test failure', f('release', 'high'), f('release', 'medium', { key: 'lint' })],
   ['iac: High container or infrastructure misconfiguration', f('iac', 'high'), f('iac', 'medium')],
-  ['agent finding: reproduced High', f('agent-finding', 'high', { confidence: 'confirmed' }), f('agent-finding', 'high', { confidence: 'medium', key: 'unrep' })],
+  ['agent finding: reproduced High', f('agent-finding', 'high', { confidence: 'medium', review: { reproduction: 'reproduced' } }), f('agent-finding', 'high', { confidence: 'medium', key: 'unrep' })],
   ['agent finding: unreproduced Critical needs confirmation', f('agent-finding', 'critical', { confidence: 'medium' }), f('agent-finding', 'medium', { confidence: 'confirmed' })],
 ];
 
@@ -63,24 +63,27 @@ test('verdict: forced required-check failure is INCOMPLETE, never PASS', () => {
   assert.equal(verdictFor([], [cov('a', 'ran'), cov('b', 'not_applicable')]), 'PASS');
   assert.equal(verdictFor(applyPolicy([f('secret', 'critical')]), [cov('a', 'not_run')]), 'BLOCKED', 'a blocking finding is reported even if a check did not run');
   const counts = countsOf(applyPolicy([f('secret', 'critical')]));
-  assert.match(headline('BLOCKED', counts, [cov('a', 'not_run')]), /^BLOCKED: 1 must-fix finding and 1 required check did not run$/);
+  assert.match(headline('BLOCKED', counts, [cov('a', 'not_run')]), /^BLOCKED: 1 must-fix finding$/);
+  assert.deepEqual(headlineDetails('BLOCKED', counts, [cov('a', 'not_run')]), ['1 required check did not run.']);
   assert.match(headline('INCOMPLETE', counts, [cov('a', 'not_run'), cov('b', 'not_run')]), /^INCOMPLETE: 2 required checks did not run$/);
   assert.match(headline('PASS', counts, []), /^PASS:/);
   assert.equal(headline('PASS', counts, [], 'scan'), 'PASS: passed the Quick checks that ran');
   const mixed = [{ id: 'a', status: 'ran' }, { id: 'b', status: 'ran' }, { id: 'c', status: 'not_applicable' }, { id: 'review:x', status: 'ran' }];
-  assert.equal(headline('PASS', counts, mixed, 'scan'), 'PASS: passed the 2 Quick checks that ran (1 did not apply to this project)');
-  assert.equal(headline('PASS', { ...counts, accepted: 3 }, mixed, 'scan'), 'PASS: passed the 2 Quick checks that ran (1 did not apply to this project), with 3 accepted findings not counted');
+  assert.equal(headline('PASS', counts, mixed, 'scan'), 'PASS: passed the 2 Quick checks that ran');
+  assert.deepEqual(headlineDetails('PASS', counts, mixed, 'scan'), ['1 check did not apply to this project.']);
+  assert.deepEqual(headlineDetails('PASS', { ...counts, accepted: 3 }, mixed, 'scan'), ['1 check did not apply to this project.', '3 accepted findings not counted.']);
 });
 
 test('verdict: a required check with reduced coverage is INCOMPLETE, never PASS; an optional one still passes', () => {
-  const degraded = (id, required = true) => ({ ...cov(id, 'ran', required), reason: 'degraded: 1 file(s) could not be read' });
+  const degraded = (id, required = true) => ({ ...cov(id, 'ran', required), reason: 'degraded: 1 file(s) could not be read', degraded: true });
   assert.equal(verdictFor([], [cov('a', 'ran'), degraded('b')]), 'INCOMPLETE');
   assert.equal(verdictFor([], [cov('a', 'ran'), { ...cov('b', 'ran'), degraded: true }]), 'INCOMPLETE');
   assert.equal(verdictFor([], [cov('a', 'ran'), degraded('b', false)]), 'PASS');
   assert.equal(verdictFor([], [cov('a', 'ran'), { ...cov('b', 'ran'), reason: 'checked 2 files' }]), 'PASS', 'an ordinary note is not reduced coverage');
   const counts = countsOf(applyPolicy([f('secret', 'critical')]));
   assert.equal(headline('INCOMPLETE', counts, [degraded('a')]), 'INCOMPLETE: 1 required check ran with reduced coverage');
-  assert.equal(headline('BLOCKED', counts, [degraded('a')]), 'BLOCKED: 1 must-fix finding and 1 required check ran with reduced coverage');
+  assert.equal(headline('BLOCKED', counts, [degraded('a')]), 'BLOCKED: 1 must-fix finding');
+  assert.deepEqual(headlineDetails('BLOCKED', counts, [degraded('a')]), ['1 required check ran with reduced coverage.']);
 });
 
 test('required checks per mode follow the spec table and detection', () => {

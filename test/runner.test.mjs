@@ -90,3 +90,34 @@ test('a command that cannot be spawned synchronously is not_run, not a crash', a
   assert.equal(r.status, 'not_run');
   assert.match(r.reason, /could not start/);
 });
+
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const gone = async (pid) => { for (let i = 0; i < 50 && alive(pid); i++) await new Promise((r) => setTimeout(r, 100)); return !alive(pid); };
+const CHILD = "const c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' }); console.log('child ' + c.pid);";
+
+test('a program that ends while something it started holds the output is not waited for, and that is ended too', async () => {
+  const started = Date.now();
+  const r = await runProcess({ command: process.execPath, args: ['-e', `${CHILD} c.unref(); setTimeout(() => process.exit(0), 200);`], timeoutMs: 60_000 });
+  assert.equal(r.status, 'ran');
+  assert.equal(r.exitCode, 0);
+  assert.ok(Date.now() - started < 30_000, 'it did not wait for the time limit');
+  assert.equal(await gone(Number(/child (\d+)/.exec(r.stdout)[1])), true);
+});
+
+test('the time limit ends the whole tree of a program that hangs', async () => {
+  const r = await runProcess({ command: process.execPath, args: ['-e', `${CHILD} setInterval(() => {}, 1000);`], timeoutMs: 1500 });
+  assert.equal(r.status, 'not_run');
+  assert.match(r.reason, /timed out/);
+  assert.equal(await gone(Number(/child (\d+)/.exec(r.stdout)[1])), true);
+});
+
+test('with onStdin the input stays open for one message after another', async () => {
+  let stdin;
+  const got = [];
+  const r = await runProcess({
+    command: process.execPath, args: ['-e', "require('node:readline').createInterface({ input: process.stdin }).on('line', (l) => console.log('got ' + l));"], timeoutMs: 20_000,
+    onStdin: (s) => { stdin = s; s.write('one\n'); }, onStdout: (d) => { got.push(String(d).trim()); if (got.length === 1) stdin.write('two\n'); else stdin.end(); },
+  });
+  assert.equal(r.status, 'ran');
+  assert.deepEqual(got, ['got one', 'got two']);
+});

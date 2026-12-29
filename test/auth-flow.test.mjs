@@ -74,15 +74,15 @@ test('a helper that throws or redirects needs no test at the call; one that only
   await is('safe', `if (!(await signedIn())) return;\n${WRITE}`, { head, files });
 });
 
-test('calls are followed three files deep and then reported as could not verify, never silent', async () => {
+test('calls are followed five files deep and then reported as could not verify, never silent', async () => {
   const chain = (length) => {
     const files = {};
     for (let i = 1; i < length; i++) files[`lib/f${i}.ts`] = `import { save${i + 1} } from './f${i + 1}';\nexport async function save${i}(id) { await save${i + 1}(id); }\n`;
     files[`lib/f${length}.ts`] = `export async function save${length}(id) { ${WRITE} }\n`;
     return { head: "import { save1 } from '@/lib/f1';", files };
   };
-  await is('vulnerable', 'await save1(id);', chain(3));
-  await is('ambiguous', 'await save1(id);', chain(5));
+  await is('vulnerable', 'await save1(id);', chain(5));
+  await is('ambiguous', 'await save1(id);', chain(7));
 });
 
 test('recursion and import cycles end', async () => {

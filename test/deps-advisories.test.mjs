@@ -46,7 +46,7 @@ test('vulnerable npm project: a direct and a transitive package, each with its o
   const r = await fixture('vulnerable-npm');
   assert.equal(r.check.status, 'ran', r.check.reason);
   assert.equal(r.verdict, 'BLOCKED');
-  assert.deepEqual(summary(r), [['quill-paint', 'high', true, false], ['quill-router', 'critical', true, false]]);
+  assert.deepEqual(summary(r), [['quill-paint', 'high', false, false], ['quill-router', 'critical', true, false]]);
   const direct = r.mine.find((f) => f.location.package === 'quill-router');
   assert.match(direct.fix, /^Upgrade quill-router to 2\.0\.5 or later: run npm install quill-router@2\.0\.5\./);
   const transitive = r.mine.find((f) => f.location.package === 'quill-paint');
@@ -73,7 +73,7 @@ test('vulnerable pnpm workspace: a low advisory on the exploited list blocks, ev
 
 test('vulnerable Python project with uv', async () => {
   const r = await fixture('vulnerable-python');
-  assert.deepEqual(summary(r), [['amber-http', 'high', true, false]], r.check.reason);
+  assert.deepEqual(summary(r), [['amber-http', 'high', false, false]], r.check.reason);
   assert.match(r.mine[0].fix, /uv add "amber-http>=1\.0\.2"/);
 });
 
@@ -184,11 +184,10 @@ test('dev-only and transitive fix text and gate fields', () => {
   assert.match(finding.fix, /pnpm\.overrides/);
 });
 
-test('High without a fixed version carries no fix text, so the gate does not block it', () => {
+test('High without a fixed version says so and does not block', () => {
   const { finding, blocking } = packageFinding(pkg, seen(), mergeAdvisories([rec('GHSA-a')]), null);
-  assert.equal(finding.fix, '');
+  assert.match(finding.fix, /^No fixed version is published/);
   assert.equal(finding.fixAvailable, false);
-  assert.match(finding.description, /No fixed version is published/);
   assert.equal(blocking, false);
 });
 

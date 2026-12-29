@@ -27,7 +27,7 @@ A match is a **placeholder** when its variable part is visibly written by a pers
 
 1. **Source** (rule prefix `secret-in-source-`): every project text file from `projectFiles(ctx)`, except lockfiles, `*.min.js`, `*.map`, images, fonts and other binary files (audio, video, archives, PDF, office documents, compiled files), the build output folders below, and files git ignores (a local `.env.local` is where a key belongs). Without git, the project's `.gitignore` files decide.
 2. **Build output** (rule prefix `secret-in-build-`): files under `.next/static/`, `.next/server/` (only `*.js`, `*.html`), `dist/`, `build/`, `out/` and `public/` at the project root or next to any `package.json`, read directly with the same size limits, whether or not git ignores them. These folders are what gets served or shipped.
-3. **Git history** (rule prefix `secret-in-history-`): in `deep` and `release` modes only. Added lines from `git log -p --all` for the last 2,000 commits, limited to the scanned folder, read by `history.mjs` in the check's folder (at most 64 MiB of output and 120 seconds). UTF-16 files are read in history too. A key that is also present in the current source is reported once, under source (unless source holds it only in a test path and history holds it elsewhere). Lockfiles, `*.min.js` and `*.map` are skipped as above; example files are read like any other.
+3. **Git history** (rule prefix `secret-in-history-`): in `deep` and `release` modes only. Added lines of every commit of every branch, limited to the scanned folder, read by `history.mjs` in the check's folder. It reads in parts of up to 500 commits (64 MiB of output and 120 seconds a part, halving a part that does not fit) for up to 6 minutes. A commit too large to search in full, and commits left when the time ran out, are named in the result, which then has reduced coverage; `--extended` runs a second history search (gitleaks). UTF-16 files are read in history too. A key that is also present in the current source is reported once, under source (unless source holds it only in a test path and history holds it elsewhere). Lockfiles, `*.min.js` and `*.map` are skipped as above; example files are read like any other.
 
 ## Vulnerable
 
@@ -64,7 +64,7 @@ The test path rule applies to source and history. Build output is served to anyo
 
 ## Limits
 
-Seven providers. No generic high-entropy detection, so custom tokens and database passwords are not found. Does not check whether a key is still active. History covers the last 2,000 commits of reachable branches.
+Seven providers. No generic high-entropy detection, so custom tokens and database passwords are not found. Does not check whether a key is still active. History covers the commits of reachable branches.
 
 - A file over 1 MiB is searched in pieces. A file over 64 MiB, or one not reached once 256 MiB has been searched this way, or one that is not readable as text, makes the result `degraded` and is named.
 - Build output means the folders listed above: `.output/`, `.svelte-kit/`, `.vercel/output/` and other tool folders are not read.

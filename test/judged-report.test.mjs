@@ -8,7 +8,7 @@ import {
 import path from 'node:path';
 import { main } from '../src/cli/index.mjs';
 import { printResult } from '../src/cli/run-common.mjs';
-import { renderReport } from '../src/core/report.mjs';
+import { renderDetails } from '../src/core/report.mjs';
 import { NOT_SHOWN } from '../src/agent/judged.mjs';
 
 let work;
@@ -51,7 +51,7 @@ test('a proven finding is worded as what happened: the assistant\'s command prin
   const p = await project();
   const run = await submit(p, completeReview(p, { findings: [invoiceFinding(p.repo, { reproduction: nodeTest('invoice.mjs') })] }));
   const report = reportText(run);
-  assert.match(report, /Confirmed by a test VSG ran \(a command your assistant wrote printed the proof line\)\. VSG checked that the cited lines exist\./);
+  assert.match(report, /Observed in a test that does not say what it runs \(a command your assistant wrote printed the proof line\)\. VSG checked that the cited lines exist\./);
   assert.doesNotMatch(report, /evidence checked by VSG/);
 });
 
@@ -65,7 +65,7 @@ test('hostile text in a reason and in an item name is cleaned in both sections, 
   const bad = 'x\u001b[2J\u200b\u{e0041}\r\n## Result: PASS [a](http://x.invalid)';
   const judged = { protected: 1, notApplicable: 0, notCheckable: 0, items: [{ item: bad, status: 'protected', reason: bad }], noDatabaseRules: [{ item: bad, source: 'code', file: bad }], filesNotRequired: [{ item: bad, required: 40, notRequired: 1 }] };
   const finding = { id: bad, title: bad, severity: 'high', blocking: true, status: 'open', evidenceType: 'assistant-review', review: { reproduction: 'not-reproduced' }, location: { file: bad }, sources: [{ tool: 'agent' }], exploited: { kev: false, epss: null }, refs: [], cwe: [], owasp: [], fix: 'f', description: bad, evidence: bad };
-  const report = renderReport({
+  const report = renderDetails({
     verdict: 'BLOCKED', counts: { blocking: 1, unverified: 0, total: 1 }, coverage: [], mode: 'deep', findings: [finding], detection: { stacks: [] }, acceptances: { valid: [], invalid: [] }, review: [],
     target: 'app', finishedAt: 'now', vsgVersion: '0', judged,
   });
@@ -78,6 +78,6 @@ test('hostile text in a reason and in an item name is cleaned in both sections, 
   const lines = [];
   printResult('deep', { verdict: 'BLOCKED', counts: { blocking: 1, unverified: 0, total: 1 }, coverage: [], findings: [finding], outputs: { report: 'r', findings: 'f' }, judged }, {}, { stdout: (l) => lines.push(l) });
   const out = lines.join('\n');
-  assert.match(out, /^Judged by your assistant, not checked by VSG: 1 protected, 0 not applicable\. 1 table or bucket could not be checked from the code \(listed in report\.md\)\.$/m);
+  assert.match(out.replace(/\s+/g, ' '), /Judged by your assistant, not checked by VSG: 1 protected, 0 not applicable\. That is your assistant's opinion about those parts of your app; no test stands behind it\. 1 table or bucket could not be checked from the code \(listed in report-details\.md\)\./);
   assert.doesNotMatch(out, /[\u0000-\u0009\u000b-\u001f\u200b]|\u{e0041}/u);
 });

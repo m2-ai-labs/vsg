@@ -49,7 +49,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =
 
 test('--help and each command --help list purpose, flags, examples and exit codes', () => {
   assert.equal(vsg(['--help']).status, 0);
-  for (const name of ['setup', 'doctor', 'scan', 'deep', 'cite', 'url', 'release', 'report', 'portfolio']) {
+  for (const name of ['setup', 'doctor', 'scan', 'deep', 'review', 'cite', 'url', 'release', 'report', 'portfolio']) {
     const r = vsg([name, '--help']);
     assert.equal(r.status, 0, name);
     for (const part of [`vsg ${name}:`, 'Usage: vsg', 'Options:', '--json', '--help', 'Examples:', 'Exit codes: 0 PASS, 1 BLOCKED, 2 INCOMPLETE, 3']) assert.ok(r.stdout.includes(part), `${name} help has "${part}"`);
@@ -76,7 +76,7 @@ test('scan with a blocking stub finding exits 1, writes every output, and leaks 
   assert.equal(r.status, 1, r.stderr);
   assert.equal(r.stdout.split('\n')[0], 'BLOCKED: 1 must-fix finding');
   const out = path.join(repo, '.vsg');
-  for (const name of ['report.md', 'findings.json', 'results.sarif', 'coverage.json', 'run.log', 'raw', '.gitignore']) assert.ok(fs.existsSync(path.join(out, name)), name);
+  for (const name of ['report.md', 'report-details.md', 'findings.json', 'results.sarif', 'coverage.json', 'run.log', 'raw', '.gitignore']) assert.ok(fs.existsSync(path.join(out, name)), name);
   assert.equal(fs.readFileSync(path.join(out, '.gitignore'), 'utf8').trim(), '*');
   assert.ok(fs.existsSync(path.join(out, 'raw', 'secrets-tree', 'stub.txt')));
 
@@ -101,7 +101,7 @@ test('scan with a blocking stub finding exits 1, writes every output, and leaks 
   assert.equal(fs.existsSync(path.join(repo, 'MARKER-SCRIPT-RAN.txt')), false);
 });
 
-test('report.md snapshot: verdict first, then must-fix, not-tested, other findings, acceptances, versions', () => {
+test('report-details.md snapshot: verdict first, then must-fix, not-tested, other findings, acceptances, versions', () => {
   const repo = fixtureRepo();
   const checks = stubDir({
     ...cleanStubs(),
@@ -110,13 +110,17 @@ test('report.md snapshot: verdict first, then must-fix, not-tested, other findin
     'agent-surface': { status: 'not_run', reason: 'stub tool is not installed. Run vsg setup.' },
   });
   assert.equal(vsg(['scan', repo], { checks }).status, 1);
-  const report = fs.readFileSync(path.join(repo, '.vsg', 'report.md'), 'utf8')
+  const report = fs.readFileSync(path.join(repo, '.vsg', 'report-details.md'), 'utf8')
     .replace(/Target: .*?\. Finished: [^ ]+\./, 'Target: T. Finished: D.')
     .replace(/^Not applicable to this repository:.*\n\n/m, '') // real conditional checks (e.g. supabase-static) report themselves here; this snapshot is about the stubs
     .replace(/^- ([\w-]+): .*\n/gm, (line, id) => (SCAN_IDS.includes(id) ? line : '')) // ...and in the versions list
     .replace(/VSG-[0-9a-f]{8}/g, 'VSG-ID')
     .replace(/\d+ ms/g, 'N ms');
-  assert.equal(report, `# BLOCKED: 1 must-fix finding and 1 required check did not run
+  assert.equal(report, `# BLOCKED: 1 must-fix finding
+
+This is the long version, to look things up in. Start with report.md.
+
+1 required check did not run.
 
 Level: Quick
 
@@ -144,7 +148,7 @@ Mode: scan. Target: T. Finished: D.
 
 ## Not tested
 
-- Not part of a Quick check: expert review of how the app handles access, data and money (run vsg deep).
+- Not part of a Quick check: expert review of how the app handles access, data and money (run vsg review).
 - Not part of a Quick check: live verification of the deployed site (run vsg release --url \\<your preview URL>).
 
 1. agent-surface: did not run (required, so the verdict cannot be PASS). stub tool is not installed. Run vsg setup.
@@ -180,7 +184,7 @@ test('a required check forced to not_run exits 2 (INCOMPLETE), never PASS', () =
   assert.equal(r.status, 2);
   assert.equal(r.stdout.split('\n')[0], 'INCOMPLETE: 1 required check did not run');
   assert.match(r.stdout, /Did not run: deps-vuln \(required\): OSV-Scanner is not installed/);
-  assert.match(fs.readFileSync(path.join(repo, '.vsg', 'report.md'), 'utf8'), /^# INCOMPLETE/);
+  assert.match(fs.readFileSync(path.join(repo, '.vsg', 'report-details.md'), 'utf8'), /^# INCOMPLETE/);
 });
 
 test('a clean stub run exits 0 with PASS; json mode prints one summary', () => {

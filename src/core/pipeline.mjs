@@ -12,8 +12,11 @@ import { UsageError } from './errors.mjs';
 import { builderName } from '../live/active-summary.mjs';
 import { cachedGet, vfetch } from './fetch.mjs';
 import { cleanLine, dedupe, makeFinding, scrubText } from './findings.mjs';
-import { applyPolicy, countsOf, isDegraded, requiredFor, verdictFor } from './gate.mjs';
+import { linkTwins } from './twins.mjs';
+import { applyPolicy, countsOf, requiredFor, verdictFor } from './gate.mjs';
 import { resolveTool } from './installer.mjs';
+import { applyReach } from '../checks/_lib/reach.mjs';
+import { CHECK_TIME_BUDGET_SEC, createBudget, withBudget } from '../checks/_lib/budget.mjs';
 import { acquireLock } from './lock.mjs';
 import { packageRoot } from './paths.mjs';
 import { detect, listFiles } from './detect.mjs';
@@ -24,7 +27,12 @@ import { newReadStore } from '../checks/_lib/source.mjs';
 import { writeOutputs } from './report.mjs';
 import { runProcess } from './runner.mjs';
 import { reviewIdentity } from '../agent/ingest.mjs';
-import { retestEarlier } from '../agent/report.mjs';
+import { retestEarlier, reviewProblemsOf } from '../agent/report.mjs';
+import { changeSince } from '../agent/change.mjs';
+import { NOT_LISTED } from './limits.mjs';
+import { applySecondLook, setAsideRefuted } from '../agent/challenge.mjs';
+import { addReviewSections } from '../agent/review-sections.mjs';
+import { takeOver } from '../agent/proof-store.mjs';
 import { captureRuntimeProvenance } from './provenance.mjs';
 
 // The running check's AbortController. Processes a check starts through ctx.runProcess / ctx.runTool are killed (whole tree) when it
@@ -122,6 +130,18 @@ function stoppedReason(e) {
   return `This check stopped because of a fault inside VSG${file && `, while it was reading a file of yours${file}`}, so it did not run and nothing it covers was judged. The technical details are in run.log: please report them.`;
 }
 
+// The static checks read files and run no tool: each has a time budget (checks/_lib/budget.mjs). Not the live checks, the checks that
+// need a downloaded tool, or the ones that run after all the others, which have limits of their own.
+const budgetFor = (check) => (check.extended || check.last || !check.modes.some((m) => m !== 'url') ? null : createBudget(check.timeBudgetSec ?? CHECK_TIME_BUDGET_SEC));
+
+/** What a check that used up its time says: the run goes on, and this check counts as reduced coverage. */
+function outOfTimeReason(budget, said) {
+  const rest = said.replace(/^degraded: /, '');
+  const files = [...budget.unfinished].sort();
+  const what = rest || (files.length ? `it did not finish ${files.length} file${files.length === 1 ? '' : 's'}: ${named(files)}` : 'it did not finish everything it covers');
+  return `degraded: stopped at its time budget of ${budget.seconds} s; ${what}`;
+}
+
 const SIGN_IN_CHECKS = new Set(['server-action-auth', 'route-auth']);
 /** Checks that run on any project. When every other check is "not applicable", VSG says so plainly. */
 const GENERAL_CHECKS = new Set(['agent-surface', 'env-exposure', 'install-posture', 'secret-keys', 'deps-advisories', 'agent-review', 'cors-credentials', 'turnstile-server']);
@@ -129,14 +149,21 @@ const GENERAL_CHECKS = new Set(['agent-surface', 'env-exposure', 'install-postur
 /** A sentence for a result that says little about the app's own code, or null. */
 export function limitedCoverage(mode, detection, coverage) {
   if (mode === 'url') return null;
-  const next = mode === 'scan' ? ' A Deep check (vsg deep) reviews it with your coding assistant.' : ' Check by hand, or with your coding assistant, that each request your server answers asks who is signed in.';
+  const next = mode === 'scan' ? ' A Deep check (vsg review) reviews it with your coding assistant.' : ' Check by hand, or with your coding assistant, that each request your server answers asks who is signed in.';
   const handlers = coverage.some((c) => SIGN_IN_CHECKS.has(c.id) && (c.subjects ?? []).some((s) => /^(?:route|action):/.test(s.id)));
   if (detection.serverFrameworks?.length && !handlers) {
-    return `Limited coverage: this project uses ${detection.serverFrameworks.join(', ')}, and the checks that judge sign-in (the part that asks who is making a request) looked at 0 request handlers in it, because they only read Next.js. This result does not say whether your server's addresses are protected.${next}`;
+    // frameworks whose routes the inventory does not list one by one
+    const unlisted = detection.serverFrameworks.filter((n) => NOT_LISTED.has(n));
+    const apart = unlisted.length ? ` Routes for ${unlisted.join(', ')} are not listed one by one.` : '';
+    // when the expert review answered for the routes, saying that nothing was looked at would contradict it
+    const reviewed = coverage.some((c) => c.id === 'review:access-control' && c.status === 'ran' && (c.accounted ?? []).some((id) => /^(?:route|action):|^area:entry-points/.test(id))) || coverage.some((c) => c.id === 'agent-review' && c.status === 'ran');
+    if (reviewed) return `VSG's own checks that judge sign-in only read Next.js, so they say nothing about the addresses of this ${detection.serverFrameworks.join(', ')} server. The expert review covered those instead: your assistant read the code behind them.${unlisted.length ? ` Routes for ${unlisted.join(', ')} are not listed one by one: it reviewed the files that register them as a whole.` : ''}`;
+    return `Limited coverage: this project uses ${detection.serverFrameworks.join(', ')}, and VSG's own checks that judge sign-in (the part that asks who is making a request) looked at 0 request handlers in it, because they only read Next.js. This result does not say whether your server's addresses are protected.${apart}${next}`;
   }
   // A pass on a project VSG has no specific checks for must not read like a pass on one it knows well.
   const stack = coverage.filter((y) => !y.id.startsWith('review:') && !y.id.startsWith('project') && !GENERAL_CHECKS.has(y.id));
   if (stack.length && stack.every((y) => y.status === 'not_applicable')) {
+    if (coverage.some((c) => c.id === 'agent-review' && c.status === 'ran')) return 'VSG has no fixed checks for the framework this project uses, so what this result says about the app\'s own code comes from the expert review.';
     return `Limited coverage: VSG has no checks yet for the framework this project uses, so only the general checks ran (secrets in public settings, assistant configuration, install settings). This result says little about the app's own code.${next}`;
   }
   return null;
@@ -172,6 +199,7 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
   const reads = newReadStore();
   const outerScope = primedScope(repo);
   try {
+    if (previous) takeOver(fs.statSync(flags.compare).isDirectory() ? flags.compare : path.dirname(flags.compare), out);
     primeScope(repo, { out, reads, memo: new Map() }); // every file listing of this run leaves the output folder out
     const startedAt = now().toISOString();
     const runId = crypto.randomUUID();
@@ -182,6 +210,8 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
     note(`vsg ${vsgVersion()} ${mode} ${repo}`);
 
     const config = loadConfig(repo);
+    // files the builder says a tool generated: only those too large to read are affected (checks/_lib/source.mjs)
+    primeScope(repo, { ...primedScope(repo), generated: config.generatedFiles });
     const acceptances = loadAcceptances(repo, { now: now().getTime() });
     const detection = detect(repo);
     // files left out because no check needs them read as empty for a check that asks for one by name (git lists them too)
@@ -238,6 +268,16 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
       },
     };
 
+    // which check asked for which file that is too large to read
+    const refusedBy = new Map();
+    reads.onRefused = (file, why) => {
+      const asking = currentCheck.getStore();
+      if (!asking || why !== 'larger than 1 MiB') return;
+      if (!refusedBy.has(asking)) refusedBy.set(asking, new Set());
+      refusedBy.get(asking).add(cleanLine(file));
+    };
+    let reviewProblems = null;
+
     // the live session sends nothing more for a check that has ended or run out of time
     if (ctx.live) ctx.live.signal = () => currentCheck.getStore()?.signal;
 
@@ -247,22 +287,32 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
       controllers.add(controller);
       const entry = { id: check.id, status: 'not_run', reason: '', required: requiredSet.has(check.id), degraded: false, toolVersion: null, dataVersions: {}, durationMs: 0 };
       const subEntries = [];
+      const budget = budgetFor(check);
       try {
-        const verdict = await check.applies(ctx);
+        const verdict = await currentCheck.run(controller, () => withBudget(budget, () => check.applies(ctx)));
         const applies = typeof verdict === 'object' && verdict !== null ? verdict.applies : verdict;
         if (!applies) {
           entry.status = 'not_applicable';
           entry.reason = (typeof verdict === 'object' && verdict?.reason) || 'nothing to check in this repository';
+          if (typeof verdict?.code === 'string') entry.code = verdict.code;
         } else {
           // Optional checks become required when their input exists. This keeps a clean repository not_applicable while failing closed
           // if an artifact was produced but its scanner cannot complete.
           entry.required = entry.required || check.requiredIfApplied === true;
           progress(`Running ${builderName(check.id)}`);
-          const res = await withTimeout(Promise.resolve(currentCheck.run(controller, () => check.run(ctx))), (check.timeoutSec ?? DEFAULT_CHECK_TIMEOUT_SEC) * 1000, builderName(check.id));
+          const res = await withTimeout(Promise.resolve(currentCheck.run(controller, () => withBudget(budget, () => check.run(ctx)))), (check.timeoutSec ?? DEFAULT_CHECK_TIMEOUT_SEC) * 1000, builderName(check.id));
           if (!['ran', 'not_run', 'not_applicable'].includes(res?.status)) throw new Error('returned an invalid status');
           entry.status = res.status;
           entry.reason = res.reason ?? '';
-          entry.degraded = isDegraded({ status: res.status, reason: entry.reason, degraded: res.degraded });
+          // States come from fields, never from the words of a reason. A check from somebody else's folder may only know the older way
+          // of saying it (a reason that starts with "degraded:"): that is turned into the field here, once, so that it still counts.
+          entry.degraded = res.status === 'ran' && (res.degraded === true || (Boolean(check.extraDir) && /^degraded:/.test(entry.reason)));
+          const unread = [...(refusedBy.get(controller) ?? [])].sort();
+          if (entry.degraded && unread.length) entry.unread = unread;
+          if (typeof res.code === 'string') entry.code = res.code;
+          if (res.scope) entry.scope = res.scope;
+          if (typeof res.detail === 'string') entry.detail = cleanLine(res.detail);
+          if (res.problems?.length) { entry.rejected = res.problems.length; reviewProblems = reviewProblemsOf(repo, out, res.problems); }
           entry.toolVersion = res.toolVersion ?? null;
           entry.dataVersions = res.dataVersions ?? {};
           if (res.status === 'ran') for (const f of res.findings ?? []) rawFindings.push(makeFinding(f, check.id));
@@ -279,6 +329,12 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
         subEntries.length = 0;
         // a check that failed halfway contributes no findings
         for (let i = rawFindings.length - 1; i >= 0; i--) if (rawFindings[i].check === check.id) rawFindings.splice(i, 1);
+      }
+      // whatever the check made of being stopped (an error, a shorter answer or "nothing here"), it did not finish
+      if (budget?.expired) {
+        entry.reason = outOfTimeReason(budget, entry.status === 'ran' ? entry.reason : '');
+        entry.status = 'ran';
+        entry.degraded = true;
       }
       controller.abort(); // a timed-out check's scanner processes must not outlive it
       controllers.delete(controller);
@@ -315,6 +371,8 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
     coverage.push(...scopeEntries({ repo, detection, badManifests, reads, outForeign, outRel }));
     // kept with the detection, so that vsg report says the same after a review
     detection.notLookedAt = detection.notLookedAt.map(({ path: file, why }) => ({ path: cleanLine(file), why: cleanLine(why) }));
+    const tooLarge = [...new Set(reads.skipped.filter((s) => s.why === 'larger than 1 MiB').map((s) => cleanLine(s.file)))].sort();
+    if (tooLarge.length) detection.unreadFiles = tooLarge;
     const limited = limitedCoverage(mode, detection, coverage);
     if (limited) detection.limitedCoverage = limited;
     // reasons can quote file names and messages from the project, and they are printed to the terminal and the report
@@ -322,11 +380,14 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
     coverage.sort((a, b) => a.id.localeCompare(b.id));
 
     const findings = dedupe(rawFindings);
+    applyReach(findings, ctx);
     // a review taken in this run: the earlier run's confirming tests are run again, and its ratings stand
     const retests = previous && coverage.some((c) => c.id === 'agent-review' && c.status === 'ran')
-      ? await retestEarlier({ previous, findings, repo, runProcess: ctx.runProcess, note, progress }) : new Map();
+      ? await retestEarlier({ previous, findings, repo, out, runProcess: ctx.runProcess, note, progress }) : new Map();
+    applySecondLook(findings, raw['agent-review']);
     applyAcceptances(findings, acceptances);
     applyPolicy(findings);
+    linkTwins(findings);
     const counts = countsOf(findings);
     let verdict = verdictFor(findings, coverage);
     const sourceEnd = captureReviewContext(repo, runId, out);
@@ -338,7 +399,7 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
     if (previous) {
       // Kept with the outputs so vsg report can compare again once the review findings are in.
       raw.compare = { 'earlier-run.json': JSON.stringify(previous) };
-      comparison = compareRuns(previous, { vsgVersion: vsgVersion(), runtimeSnapshot: { start: runtimeStart, end: runtimeEnd }, settings, mode, coverage, findings, project, target: flags.target }, { repo, scopedFiles: new Set(listFiles(repo, detection.nestedRepos)), acceptances, retests });
+      comparison = compareRuns(previous, { vsgVersion: vsgVersion(), runtimeSnapshot: { start: runtimeStart, end: runtimeEnd }, settings, mode, coverage, findings, project, target: flags.target }, { repo, scopedFiles: new Set(listFiles(repo, detection.nestedRepos)), acceptances, retests, changed: changeSince(ctx), files: sourceEnd.files });
       const retest = retestCounts(comparison);
       if (retest) counts.retest = retest;
       if (comparison.unresolved.length) {
@@ -348,13 +409,16 @@ export async function runPipeline({ mode, repo, out, checks, registry = new Map(
       const fresh = new Set(comparison.items.filter((i) => i.state === 'new').map((i) => i.current.fingerprint));
       for (const f of findings) f.isNew = fresh.has(f.fingerprint);
     }
+    // VSG's own open questions that the assistant refuted with cited code stop being listed as open (docs/review-contract.md, section 9)
+    if (setAsideRefuted({ findings, comparison, evidence: raw['agent-review'] }).length) Object.assign(counts, countsOf(linkTwins(findings)));
     const finishedAt = now().toISOString();
     note(`verdict ${verdict}`);
 
-    const run = { mode, extended, offline, leftOut, comparison, project, settings, target: flags.target ?? repo, authorization: flags.authorization ?? null, vsgVersion: vsgVersion(), startedAt, finishedAt, verdict, counts, coverage, findings, detection, acceptances, review, removedChecks: removed, raw, log, sourceSnapshot: { schemaVersion: 1, start: sourceStart, end: sourceEnd }, runtimeSnapshot: { schemaVersion: 1, start: runtimeStart, end: runtimeEnd } };
+    const run = { ...(reviewProblems ? { reviewProblems } : {}), mode, extended, offline, leftOut, comparison, project, settings, target: flags.target ?? repo, authorization: flags.authorization ?? null, vsgVersion: vsgVersion(), startedAt, finishedAt, verdict, counts, coverage, findings, detection, acceptances, review, removedChecks: removed, raw, log, sourceSnapshot: { schemaVersion: 1, start: sourceStart, end: sourceEnd }, runtimeSnapshot: { schemaVersion: 1, start: runtimeStart, end: runtimeEnd } };
     const outputs = writeOutputs(out, run);
+    addReviewSections(outputs.details, run);
     const ignoredAcceptances = [...new Set(acceptances.invalid.map((a) => cleanLine(a.problem)))];
-    return { ignoredAcceptances, verdict, counts, coverage, findings, outputs, review, mode, extended, offline, leftOut, comparison, settings, detection, judged: run.judged ?? null, observations: run.observations ?? null };
+    return { ignoredAcceptances, reviewProblems, verdict, counts, coverage, findings, outputs, review, mode, extended, offline, leftOut, comparison, settings, detection, limits: run.limits, judged: run.judged ?? null, observations: run.observations ?? null };
   } finally {
     primeScope(repo, outerScope);
     for (const c of controllers) c.abort();

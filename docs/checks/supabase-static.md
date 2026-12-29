@@ -108,6 +108,10 @@ A `security definer` function in an exposed schema that visitors may execute, is
 
 A view in an exposed schema, without `security_invoker`, that visitors may read and that reads, directly or through other views, a table with RLS or a table in `auth` or `storage`. A materialized view counts the same. It is not reported when the table underneath is shared data everyone may already read (no owner or team column, no private-looking column or name, not a log table). A view that reads something VSG did not see being created is "could not verify".
 
+The repair is a decision, because a view may be meant for everyone: keep reading and take away `insert`, `update`, `delete` and `truncate`; or set `security_invoker = true`, after which the table's policies apply to readers; or revoke everything from the browser roles. A public bucket's repair says the same way what making it private breaks.
+
+In application code, a `.from('name')` inside a comment or inside a string (code the app writes for somebody else) names no table of this app.
+
 ## SQL built while it runs
 
 A plain statement in a DO block applies as if it stood in the file. Inside `if`, `case`, an exception handler, a conditional loop or after an early exit, VSG cannot tell that it runs: the table or policy is "could not verify".

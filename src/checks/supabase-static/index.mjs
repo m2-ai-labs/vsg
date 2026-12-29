@@ -1,5 +1,6 @@
 // supabase-static: static analysis of the SQL under supabase/ (final state across migrations and schema files) plus an
 // optional import of the Supabase security advisors. Pure Node: no external tool. Reads the repository only.
+import { parseSource, walk } from '../_lib/js-ast.mjs';
 import { projectFiles, readText } from '../_lib/source.mjs';
 import { isTestPath } from '../_lib/test-files.mjs';
 import { importAdvisors } from './advisor.mjs';
@@ -16,6 +17,8 @@ export const modes = ['scan', 'deep', 'release'];
 export const requiredIn = [];
 export const timeoutSec = 300;
 
+/** What would let VSG decide its own open questions about tables. */
+const SAVE_SCHEMA = 'put the SQL that creates your tables in supabase/migrations/ (or supabase/schema.sql) inside this project, or save the live schema there with "supabase db pull", then run VSG again. VSG reads it only from the project folder.';
 const DOCS = 'https://supabase.com/docs/guides/database/postgres/row-level-security';
 const CHECK_SQL = "select tablename, rowsecurity from pg_tables where schemaname = 'public';";
 const PROJECT_SUBJECT = 'project:supabase-database';
@@ -36,6 +39,19 @@ const INTERNAL_SCHEMA = /^(?:auth|storage|extensions|vault|net|cron|realtime|inf
 /** Buffer.from, Array.from and storage.from (a file bucket) are not tables. */
 const NOT_A_TABLE = /(?:\bBuffer|Array|\bstorage|\bReadable|\bObservable)\s*\??$/;
 
+/**
+ * The `.from('name')` calls a file really makes. A comment, or a string holding code the app writes for somebody else, names no table of
+ * this app. A file that cannot be parsed is read as text.
+ */
+function tableCalls(src, file) {
+  const found = [...src.matchAll(FROM_CALL)].filter((m) => !NOT_A_TABLE.test(src.slice(Math.max(0, m.index - 40), m.index).trimEnd()));
+  const ast = found.length ? parseSource(src, file)?.ast : null;
+  if (!ast) return found;
+  const text = (ast.comments ?? []).map((c) => [c.start, c.end]);
+  walk(ast, (node) => { if (node.type === 'StringLiteral' || node.type === 'TemplateElement') text.push([node.start, node.end]); return true; });
+  return found.filter((m) => !text.some(([start, end]) => m.index >= start && m.index < end));
+}
+
 /** What the application code says about the database: tables it reads or writes (name -> first use) and schemas it picks. */
 function codeUses(ctx, files) {
   const tables = new Map();
@@ -45,8 +61,8 @@ function codeUses(ctx, files) {
     const src = readText(ctx, file);
     if (src === null) continue;
     for (const m of src.matchAll(SCHEMA_CALL)) schemas.add(m[2]);
-    for (const m of src.matchAll(FROM_CALL)) {
-      if (tables.has(m[2]) || NOT_A_TABLE.test(src.slice(Math.max(0, m.index - 40), m.index).trimEnd())) continue;
+    for (const m of tableCalls(src, file)) {
+      if (tables.has(m[2])) continue;
       tables.set(m[2], `${file}:${src.slice(0, m.index).split('\n').length}: ${m[0]}`);
     }
   }
@@ -151,7 +167,7 @@ function unseenTables(ctx, files, projects, code) {
   if (loose.length) parts.push(`These tables are created in SQL files that are not migrations, so VSG did not apply them: ${some([...new Set(loose.map((t) => `${t.name} (${t.file})`))])}.`);
   const names = [...new Set([...used.map(([n]) => n), ...loose.map((t) => t.name)])].sort();
   return {
-    category: 'supabase', severity: 'medium', confidence: 'low', tool: 'vsg', ruleId: rule, cwe: ['CWE-862'], unverified: true,
+    category: 'supabase', severity: 'medium', confidence: 'low', tool: 'vsg', ruleId: rule, cwe: ['CWE-862'], unverified: true, unlock: SAVE_SCHEMA,
     subject: UNSEEN_SUBJECT, key: `${rule}:${UNSEEN_SUBJECT}`, location: {}, refs: [DOCS],
     title: 'Could not verify: VSG has no SQL for some of your tables',
     description: `VSG cannot see whether row level security (RLS, the rule that limits which rows each visitor may use) is on for these. ${parts.join(' ')}`,
@@ -171,8 +187,7 @@ function noSqlItem(ctx, files) {
     if (!CODE_FILE.test(file) || isTestPath(file)) continue;
     const src = readText(ctx, file);
     if (src === null) continue;
-    for (const m of src.matchAll(FROM_CALL)) {
-      if (NOT_A_TABLE.test(src.slice(Math.max(0, m.index - 40), m.index).trimEnd())) continue;
+    for (const m of tableCalls(src, file)) {
       tables.add(m[2]);
       first ??= `${file}:${src.slice(0, m.index).split('\n').length}: ${m[0]}`;
     }
@@ -182,7 +197,7 @@ function noSqlItem(ctx, files) {
   const prisma = files.some((f) => /(^|\/)prisma\/(?:schema\.prisma$|migrations\/)/.test(f));
   const rule = 'supabase-rls-unverified';
   return {
-    category: 'supabase', severity: 'medium', confidence: 'low', tool: 'vsg', ruleId: rule, cwe: ['CWE-862'], unverified: true,
+    category: 'supabase', severity: 'medium', confidence: 'low', tool: 'vsg', ruleId: rule, cwe: ['CWE-862'], unverified: true, unlock: SAVE_SCHEMA,
     subject: PROJECT_SUBJECT, key: `${rule}:${PROJECT_SUBJECT}`, location: {}, refs: [DOCS],
     title: 'Could not verify: VSG found no migrations, so it cannot tell whether your tables are protected',
     description: `This project uses Supabase, but there is no SQL under supabase/ (migrations, schema.sql or schemas), so VSG cannot see whether row level security (RLS, the rule that limits which rows each visitor may use) is on.${names.length ? ` The code reads or writes these tables: ${shown}.` : ''}${prisma ? ' The project also uses Prisma. Tables Prisma creates in the public schema are reachable through the Supabase API unless RLS is on.' : ''}`,

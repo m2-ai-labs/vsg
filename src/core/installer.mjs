@@ -1,5 +1,6 @@
 // Verified installer: download, check SHA-256 BEFORE extracting, extract to a staging directory, then move into the tools cache.
 // Never touches PATH or system settings.
+import { loadRegistry } from './registry.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { extractArchive, listTarGz, listZip, safeJoin } from './archive.mjs';
@@ -252,4 +253,12 @@ export async function installVerifiedArchive(tool, { force = false, log = () => 
     }
     throw e;
   }
+}
+
+/** True when every downloadable tool of this platform has been installed (a quick look, not the checksum proof resolveTool does). */
+export function toolsInstalled(registry) {
+  try {
+    const tools = [...(registry ?? loadRegistry()).values()].filter((t) => t.platforms?.[platformFor(t)]);
+    return tools.length > 0 && tools.every((t) => fs.existsSync(path.join(installDir(t, platformFor(t)), MARKER)) || fs.existsSync(path.join(installDir(t, platformFor(t)), ARCHIVE_MARKER)));
+  } catch { return false; }
 }

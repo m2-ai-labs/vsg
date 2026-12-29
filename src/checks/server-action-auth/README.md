@@ -8,7 +8,9 @@ Behavior spec: `docs/checks/server-action-auth.md`, which lists every write, sig
 
 | Result | Rule | Gate |
 | --- | --- | --- |
-| A write a signed-out caller can reach | `nextjs-action-write-no-auth` (high, high) | blocks |
+| A write a signed-out caller can reach, with a second sign that strangers must not (see "Block, or decide" in the spec) | `nextjs-action-write-no-auth` (high, high) | blocks |
+| A write anyone can reach, with no such sign | `nextjs-action-write-no-auth` (medium, medium) | listed; decide, then limit it |
+| The same, in an action named for something that must work signed out, such as `requestPasswordReset` | `nextjs-action-write-no-auth` (medium, medium) | listed; its repair is to limit it |
 | Could not decide | `nextjs-action-auth-unverified` (medium, low) | never blocks |
 
 One item per action, with `subject` `action:<file>#<name>` and `key` `<ruleId>:<subject>`. The result also returns `subjects`: every action examined and its state.
@@ -56,6 +58,6 @@ VSG says "could not verify", never blocks and never stays silent, when it cannot
 - Role checks are not judged. Reads of private data and file system writes are not writes. A write moved into an installed package VSG does not know is not seen.
 - A package function with a known sign-in name is trusted.
 - Writes through libraries VSG does not know are not seen. It reads the common database clients, key-value stores (Vercel KV, Upstash, Redis), Vercel Blob, Firestore, SQL through `execute` or `prepare`, and knex.
-- A sign-up, reset or form action written in another shape is reported like any other write. A page-view counter (an `update` that adds one) is one example: it blocks even though anyone may call it.
+- A sign-up, reset or form action written in another shape is reported as medium when its name says what it is, and like any other write when not. A page-view counter (an `update` that adds one) is one example: it is listed to be decided and limited.
 - The public shapes go by what the code does and, for forms, by the table name. A dangerous action written exactly like one of them is "could not verify" and does not block.
 - Route handlers and Pages API routes are the `route-auth` check.

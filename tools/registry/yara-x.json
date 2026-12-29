@@ -1,6 +1,7 @@
 {
   "name": "yara-x",
   "version": "1.21.0",
+  "downloadMB": 10,
   "license": "BSD-3-Clause",
   "homepage": "https://github.com/VirusTotal/yara-x",
   "releaseUrl": "https://github.com/VirusTotal/yara-x/releases/tag/v1.21.0",

@@ -45,13 +45,20 @@ export async function checkFixtureSet(setDir) {
     const got = await runCheckOnFixture(expected.check, caseDir);
     if (got.status !== 'ran') { problems.push(`${name}: check status was ${got.status} (${got.reason}), expected ran`); continue; }
     const mine = got.findings.filter((f) => owned.has(f.ruleId));
-    const want = spec.expect.map((e) => ({ ruleId: e.ruleId, file: e.file ?? null, unverified: e.unverified === true }));
+    const want = spec.expect.map((e) => ({ ruleId: e.ruleId, file: e.file ?? null, unverified: e.unverified === true, decide: typeof e.decide === 'string' }));
     const gotKeys = mine.map(key).sort();
     const wantKeys = want.map(key).sort();
     if (JSON.stringify(gotKeys) !== JSON.stringify(wantKeys)) problems.push(`${name} (${spec.kind}): expected [${wantKeys.join('; ')}] but got [${gotKeys.join('; ')}]`);
+    // handlers and actions the check says it could not judge: named in its note, not listed as findings
+    const noted = (/guarded, not traced: [^:]*: (.*)$/.exec(got.reason)?.[1] ?? '').split(', ').filter(Boolean).sort();
+    const toNote = [...(spec.couldNotTell ?? [])].sort();
+    if (JSON.stringify(noted) !== JSON.stringify(toNote)) problems.push(`${name}: expected the note to name [${toNote.join('; ')}] but it names [${noted.join('; ')}]`);
     for (const f of mine) {
       if (f.unverified && f.blocking) problems.push(`${name}: a "could not verify" item blocks (${key(f)})`);
-      if (spec.kind === 'vulnerable' && !f.unverified && !f.blocking) problems.push(`${name}: a vulnerable-case finding does not block (${key(f)})`);
+      // "decide" says why one is real and still does not block: nothing about it says a stranger must not
+      const decide = want.some((w) => w.decide && w.ruleId === f.ruleId && w.file === f.file);
+      if (decide && f.blocking) problems.push(`${name}: expected to be left for the owner to decide, but it blocks (${key(f)})`);
+      if (spec.kind === 'vulnerable' && !f.unverified && !f.blocking && !decide) problems.push(`${name}: a vulnerable-case finding does not block (${key(f)})`);
     }
     if (spec.kind === 'vulnerable' && !want.some((w) => !w.unverified)) problems.push(`${name}: a vulnerable case must expect at least one finding`);
     // Rules outside the set under test still count where it matters: a safe case must not block through any of them, and no case
@@ -59,8 +66,8 @@ export async function checkFixtureSet(setDir) {
     for (const f of got.findings.filter((x) => !owned.has(x.ruleId) && x.blocking)) {
       if (!want.some((w) => w.ruleId === f.ruleId && w.file === f.file)) problems.push(`${name} (${spec.kind}): an unlisted rule blocks (${key(f)}). List it in "rules" and "expect", or fix the check`);
     }
-    if (spec.kind === 'safe' && want.length) problems.push(`${name}: a safe case must expect no findings from the rules under test`);
-    if (spec.kind === 'ambiguous' && (!want.length || want.some((w) => !w.unverified))) problems.push(`${name}: an ambiguous case must expect only "could not verify" items`);
+    if (spec.kind === 'safe' && (want.length || toNote.length)) problems.push(`${name}: a safe case must expect no findings from the rules under test`);
+    if (spec.kind === 'ambiguous' && ((!want.length && !toNote.length) || want.some((w) => !w.unverified))) problems.push(`${name}: an ambiguous case must expect only "could not verify" items`);
   }
   return { check: expected.check, cases: Object.keys(expected.cases).length, problems };
 }

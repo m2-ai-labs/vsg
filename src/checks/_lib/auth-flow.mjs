@@ -11,18 +11,21 @@ import { isFunction, lineOf, unwrap, walk } from './js-ast.mjs';
 import { keyName, projectFor } from './resolve.mjs';
 
 /** Calls into project code are followed this many files away from the function being judged. */
-export const MAX_FILE_DEPTH = 3;
-const MAX_CALL_DEPTH = 6;
+export const MAX_FILE_DEPTH = 5;
+const MAX_CALL_DEPTH = 8;
 
 /** Function names accepted as a sign-in check when the function comes from a package VSG cannot read. */
 const AUTH_NAME = /^(?:auth|getAuth|getUser|getSession|getClaims|getServerSession|currentUser|validateRequest|jwtVerify|getCurrentUser\w*|(?:require|assert|ensure)\w*(?:User|Auth|Session|Context|Admin|Member|Role|Permission|Owner|Access)\w*)$/;
 const ENFORCING_NAME = /^(?:require|assert|ensure|jwtVerify$|protect$)/;
-const GUARDISH = /guard|check|verify|validate|protect|secure|authori[sz]e|auth|require|ensure|session/i;
+// "is this an admin", "has this role", "is the API key good": a guard by what it asks about. getAdminClient and the like are not.
+const GUARDISH = /guard|check|verify|validate|protect|secure|authori[sz]e|auth|require|ensure|session|^(?:is|has)(?:Super)?(?:Admin|Staff|Internal|Cron)|^(?:is|has)\w*(?:Role|Permission|ApiKey|Signature|Secret|Token)/i;
 const MUTATING_NAME = /^(?:create|update|delete|remove|save|insert|add|set|send|upsert|grant|revoke|ban|unban|approve|reject|cancel|mark|publish|archive|reset|transfer|charge|refund|invite|promote|demote|destroy|purge|wipe|disable|enable|make)(?![a-z])/;
 const READLIKE = /^(?:get|find|list|read|fetch|load|format|parse|to|is|has|build|log)(?![a-z])/;
 const LOGGING = /^(?:console|logger|log|Sentry|analytics|posthog|track|capture\w*|identify|setUser|trackEvent|info|warn|error|debug)$/;
 const EXITS = new Set(['redirect', 'permanentRedirect', 'notFound', 'unauthorized', 'forbidden']);
 const SESSION_COOKIE = /session|token|auth|sid|jwt|user/i;
+/** Request headers that carry who is calling: a session, a token, a key shared with a job or another system, a signature. */
+export const CREDENTIAL_HEADER = /^(?:authorization|cookie|(?:x-)?api-?key|x-[\w-]*(?:key|secret|token|signature|auth)|[\w-]+-signature(?:-256)?)$/i;
 // An environment variable is a secret because of where it lives (on the server, not shipped to the browser), not because of its name.
 // Names that are public by what they hold (an address, an id, a mode, the Supabase anon key) are not secrets wherever they live.
 const BROWSER_ENV = /^(?:NEXT_PUBLIC_|PUBLIC_|VITE_|REACT_APP_|NUXT_PUBLIC_|EXPO_PUBLIC_|GATSBY_)/;
@@ -208,6 +211,44 @@ const dynamicImport = (node) => {
 };
 
 /** A function held by a binding's value: itself, or the one handed to a wrapper that does not change it, such as cache(fn). */
+const writtenFalse = (node) => !node || node.type === 'NullLiteral' || (node.type === 'Identifier' && node.name === 'undefined') || ((node.type === 'BooleanLiteral' || node.type === 'NumericLiteral') && !node.value);
+
+const HEADER_KEY = /^(?:authorization|x-api-key)$/i;
+/** True when all a function gives back is what .get('authorization') returned, trimmed or not. */
+function onlyReadsHeader(fn) {
+  const reads = (node) => {
+    let hit = false;
+    walk(node, (n) => { hit ||= isCall(n) && propertyName(unwrap(n.callee) ?? n) === 'get' && HEADER_KEY.test(stringOf(n.arguments[0]) ?? ''); return !hit; });
+    return hit;
+  };
+  if (fn.body.type !== 'BlockStatement') return reads(fn.body);
+  const given = [];
+  walk(fn.body, (n) => { if (n.type === 'ReturnStatement') given.push(n.argument); return !isFunction(n); });
+  return given.length > 0 && given.every((value) => value && reads(value));
+}
+
+/** Parameters of `fn` that are certainly false inside it for this call: left out or given false, and never assigned. */
+function switchedOff(fn, call) {
+  if (!call || call.arguments.some((a) => a.type === 'SpreadElement')) return [];
+  return fn.params.flatMap((p, i) => {
+    const id = p.type === 'AssignmentPattern' ? p.left : p;
+    if (id.type !== 'Identifier') return [];
+    const given = call.arguments[i];
+    if (!writtenFalse(given ?? (p.type === 'AssignmentPattern' ? p.right : null))) return [];
+    let assigned = false;
+    walk(fn.body, (n) => { if ((n.type === 'AssignmentExpression' && n.left.name === id.name) || (n.type === 'UpdateExpression' && n.argument.name === id.name)) assigned = true; return true; });
+    return assigned ? [] : [id.name];
+  });
+}
+
+/** True when an `if` test cannot pass, because it needs a parameter that is switched off. */
+function neverTrue(node, scope) {
+  if (node.type === 'Identifier') return scope.find(node.name)?.off === true;
+  if (node.type !== 'LogicalExpression') return false;
+  if (node.operator === '&&') return neverTrue(node.left, scope) || neverTrue(node.right, scope);
+  return node.operator === '||' && neverTrue(node.left, scope) && neverTrue(node.right, scope);
+}
+
 function heldFunction(node) {
   const value = unwrap(node);
   if (isFunction(value)) return value;
@@ -243,7 +284,7 @@ export function createAnalyzer(ctx) {
   function resolveName(name, scope, module, seen = new Set()) {
     const local = scope?.find(name);
     if (local) {
-      if (local.fn) return { type: 'fn', fn: local.fn, module: local.module ?? module, scope: local.scope };
+      if (local.fn) return { type: 'fn', fn: local.fn, module: local.module ?? module, scope: local.scope, home: local.home };
       if (local.node) return fromBinding({ name, node: local.node, property: local.property }, module, local.scope, seen);
       return { type: 'local', local };
     }
@@ -360,6 +401,8 @@ export function createAnalyzer(ctx) {
       this.innerCalls = []; // state at each call of the wrapped function, while reading a wrapper
       this.tags = new WeakMap();
       this.stack = new Set();
+      this.tested = false; // some path was passed only after a test of who is calling
+      this.looked = false; // the signed-in user, a token or a signature was asked for somewhere
       this.memo = new Map();
       this.ran = new Set();
     }
@@ -416,9 +459,69 @@ export function createAnalyzer(ctx) {
         });
       }
       this.writes.push({
-        ...write, st, uses, signup, byToken, guestCheckout, fixedPayment, grantsRole, certainty: fr.detached ? 'maybe' : write.certainty ?? 'sure', doubt: fr.detached ? { type: 'unfollowed' } : write.doubt ?? null,
+        ...write, st, uses, signup, byToken, guestCheckout, fixedPayment, grantsRole, ...this.reachOf(write, fr, call, top), certainty: fr.detached ? 'maybe' : write.certainty ?? 'sure', doubt: fr.detached ? { type: 'unfollowed' } : write.doubt ?? null,
         line: fr.site ?? lineOf(call) ?? 1,
       });
+    }
+
+    /** What the caller has a say in: which record, the whole message, a charge on a saved card. Read by _lib/exposure.mjs. */
+    reachOf(write, fr, call, top) {
+      const given = (node) => {
+        let found = false;
+        walk(node, (n) => {
+          const t = this.tags.get(n) ?? (n.type === 'Identifier' ? fr.scope?.find(n.name)?.tag : null);
+          if (t && (t.kind === 'input' || (t.kind === 'promise' && t.of?.kind === 'input'))) found = true;
+          return !found && !isFunction(n);
+        });
+        return found;
+      };
+      let byId = false;
+      for (const link of top) {
+        const callee = unwrap(link.callee);
+        const method = isMember(callee) ? propertyName(callee) : null;
+        const args = link.arguments ?? [];
+        if (/^(?:eq|in|match|filter|doc|where|findByIdAndUpdate|findByIdAndDelete|updateOne|deleteOne)$/.test(method ?? '')) {
+          if (args.some((a, i) => !(method === 'eq' && i === 0) && given(a))) byId = true;
+        }
+        for (const arg of args) if (given(objectProperty(arg, 'where'))) byId = true;
+        // db.query('update t set x = 1 where id = $1', [id])
+        if (write.op === 'raw') for (const arg of args.slice(1)) if (given(arg)) byId = true;
+      }
+      const options = call.arguments?.[0];
+      const relay = write.op === 'mail' && !write.fixed && ['subject', 'html', 'text', 'body', 'message'].some((key) => given(objectProperty(options, key)));
+      const charges = /(?:^|\.)paymentIntents\.create$/.test(write.label) && ['customer', 'off_session', 'confirm', 'payment_method'].some((key) => objectProperty(options, key));
+      // "opened at" and view counters: the server decides what is written
+      const data = objectProperty(options, 'data') ?? options;
+      const values = unwrap(data)?.type === 'ObjectExpression' ? unwrap(data).properties : [];
+      const stamp = (value) => {
+        const v = unwrap(value);
+        const names = segments(v);
+        return (v?.type === 'NewExpression' && names[0] === 'Date') || names[0] === 'Date' || (v?.type === 'BinaryExpression' && v.operator === '+' && v.right.type === 'NumericLiteral')
+          || !!objectProperty(v, 'increment');
+      };
+      const stampOnly = /^(?:update|upsert)/.test(write.op) && values.length > 0 && values.every((p) => p.type === 'ObjectProperty' && stamp(p.value));
+      // what a change writes: the names of the fields, or the caller's own object as it came
+      let wholesale = false;
+      const fields = [];
+      if (/^(?:update|upsert)/.test(write.op)) {
+        const payloads = [data, objectProperty(options, 'update')];
+        for (const link of top) {
+          const callee = unwrap(link.callee);
+          if (isMember(callee) && /^(?:set|update|upsert)$/.test(propertyName(callee) ?? '')) payloads.push(link.arguments?.[0]);
+        }
+        for (const node of payloads) {
+          const value = unwrap(node);
+          if (value?.type === 'ObjectExpression') fields.push(...value.properties.map((p) => p.key?.name ?? p.key?.value).filter(Boolean));
+          else if ((value?.type === 'Identifier' || isMember(value)) && given(value)) wholesale = true;
+        }
+      }
+      // a client that skips row level security, by its name, the name of what made it, or the key it was given
+      const client = baseOf(unwrap(call.callee));
+      const made = client?.type === 'Identifier' ? unwrap(fr.scope.find(client.name)?.node) : null;
+      const maker = made?.type === 'AwaitExpression' ? unwrap(made.argument) : made;
+      const skipsRules = /admin|service/i.test(client?.name ?? '')
+        || (isCall(maker) && (/admin|service/i.test(segments(maker.callee).at(-1) ?? '') || maker.arguments.some((a) => /SERVICE_ROLE|SERVICE_KEY|SECRET_KEY/.test(segments(a).at(-1) ?? ''))));
+      return { byId, relay, charges, stampOnly, wholesale, fields, skipsRules };
     }
 
     // ---- statements ----
@@ -474,6 +577,7 @@ export function createAnalyzer(ctx) {
         case 'ContinueStatement': return null;
         case 'IfStatement': {
           const r = this.eval(s.test, st, fr);
+          if (neverTrue(s.test, fr.scope)) return s.alternate ? this.block(s.alternate, r.st, fr) : r.st;
           const c = this.classify(s.test, fr);
           const a = this.block(s.consequent, this.branch(r.st, c, true), fr);
           const elseState = this.branch(r.st, c, false);
@@ -644,7 +748,7 @@ export function createAnalyzer(ctx) {
     }
 
     branch(st, c, truth) {
-      if (truth ? c.t : c.f) return CHECKED;
+      if (truth ? c.t : c.f) { this.tested = true; return CHECKED; }
       return c.why ? doubt(st, c.why) : st;
     }
 
@@ -819,7 +923,7 @@ export function createAnalyzer(ctx) {
       const r = this.eval(node.object, st, fr);
       if (node.computed && !isString(node.property)) this.eval(node.property, r.st, fr);
       if (r.exits) return r;
-      if ((names.at(-2) === 'headers' || names.at(-2) === 'cookies') && (/^(?:authorization|cookie)$/i.test(property) || (names.at(-2) === 'cookies' && SESSION_COOKIE.test(property)))) {
+      if ((names.at(-2) === 'headers' || names.at(-2) === 'cookies') && (CREDENTIAL_HEADER.test(property) || (names.at(-2) === 'cookies' && SESSION_COOKIE.test(property)))) {
         fr.cookie = true;
         return { st: r.st, tag: tag('cookie') };
       }
@@ -899,27 +1003,35 @@ export function createAnalyzer(ctx) {
     follow(target, args, st, fr, call) {
       const { fn, module } = target;
       if (this.stack.has(fn) || this.skip.has(fn) || !fn.body) return { st, tag: null, followed: true };
-      const crossing = module.file !== fr.module.file ? 1 : 0;
+      // a function handed to a helper is followed from where it was written: going back to its own file is not one file further
+      const from = target.home ?? { files: fr.files, file: fr.module.file };
+      const files = from.files + (module.file !== from.file ? 1 : 0);
+      // parameters this call leaves out, or gives a written false: a branch that needs one of them does not run for it
+      const off = switchedOff(fn, call);
       const name = call ? segments(call.callee).at(-1) : null;
-      if (fr.depth >= MAX_CALL_DEPTH || fr.files + crossing > MAX_FILE_DEPTH) {
-        if (name && !READLIKE.test(name) && !LOGGING.test(name)) this.blind ??= name;
-        if (st.level < 2 && name && !READLIKE.test(name)) this.record({ label: name, op: 'call', certainty: 'maybe', doubt: { type: 'deep', name } }, st, fr, call, [call]);
-        return { st, tag: null, followed: true };
+      if (fr.depth >= MAX_CALL_DEPTH || files > MAX_FILE_DEPTH) {
+        // a helper named like a guard is read as one that may guard, not as a change VSG could not see
+        const guard = !!name && (GUARDISH.test(name) || AUTH_NAME.test(name));
+        if (name && !guard && !READLIKE.test(name) && !LOGGING.test(name)) this.blind ??= name;
+        if (st.level < 2 && name && !guard && !READLIKE.test(name)) this.record({ label: name, op: 'call', certainty: 'maybe', doubt: { type: 'deep', name } }, st, fr, call, [call]);
+        const far = guard ? doubt(st, { type: 'untraced', name }) : st;
+        return { st: far, tag: null, followed: true };
       }
-      const key = `${module.file}:${fn.start}:${st.level}:${fr.detached ? 1 : 0}:${args.map((a) => a.fn ? `f${a.fn.start}${a.inner ? 'i' : ''}` : a.tag?.kind ?? (a.inner ? 'i' : '')).join(',')}`;
+      const key = `${module.file}:${fn.start}:${st.level}:${fr.detached ? 1 : 0}:${files}:${off.join('.')}:${args.map((a) => a.fn ? `f${a.fn.start}${a.inner ? 'i' : ''}` : a.tag?.kind ?? (a.inner ? 'i' : '')).join(',')}`;
       const site = fr.site ?? (call ? lineOf(call) : null);
       let memo = fr.wrapper ? null : this.memo.get(key);
       if (!memo) {
         const scope = new Scope(target.scope ?? null);
-        const sub = { module, scope, depth: fr.depth + 1, files: fr.files + crossing, site, returns: [], wrapper: fr.wrapper, detached: fr.detached };
+        const sub = { module, scope, depth: fr.depth + 1, files, site, returns: [], wrapper: fr.wrapper, detached: fr.detached };
         fn.params.forEach((p, i) => {
           const a = args[i] ?? {};
           this.bind(p, a.tag ?? null, null, sub, true);
           if (p.type !== 'Identifier') return;
           const local = scope.find(p.name);
-          if (a.fn) Object.assign(local, { fn: a.fn, scope: a.scope, module: a.module });
+          if (a.fn) Object.assign(local, { fn: a.fn, scope: a.scope, module: a.module, home: a.home });
           if (a.inner) local.inner = true;
         });
+        for (const name of off) Object.assign(scope.find(name) ?? {}, { off: true });
         const first = this.writes.length;
         this.ran.add(fn);
         this.stack.add(fn);
@@ -955,7 +1067,8 @@ export function createAnalyzer(ctx) {
         if (partial) state = { level: 1, why: partial.st.why ?? { type: 'partial' } };
       }
       const checks = sub.sawSource || every || out?.kind === 'session';
-      if (!checks && sub.cookie && !writes.length && (bodyThrows(fn) || returns.some((r) => !r.empty))) {
+      // (a helper that only hands back the Authorization header is a reader: what is done with the value decides)
+      if (!checks && sub.cookie && !writes.length && !onlyReadsHeader(fn) && (bodyThrows(fn) || returns.some((r) => !r.empty))) {
         out = tag('unknown', { name: name ?? 'a helper' });
         if (bodyThrows(fn)) state = doubt(state, { type: 'unknown', name: name ?? 'a helper' });
       }
@@ -1012,10 +1125,21 @@ export function createAnalyzer(ctx) {
         return { st, tag: null, followed: true };
       }
       this.signal(names, fr, found);
+      // Boolean(secret && header === secret) is still the test it holds
+      if (name === 'Boolean' && callee.type === 'Identifier' && found.type === 'global') {
+        const inner = call.arguments[0];
+        return { st, tag: inner ? this.tags.get(inner) ?? this.tags.get(unwrap(inner)) ?? null : null };
+      }
+      // env.API_KEYS.split(',').includes(key): the key is compared with the server's own list
+      if (/^(?:includes|has)$/.test(name) && this.serverList(callee.object, fr) && (this.tags.get(call.arguments[0]) ?? this.tags.get(unwrap(call.arguments[0])))?.kind === 'cookie') {
+        return { st, tag: tag('session') };
+      }
       const source = this.source(call, names, fr, found);
       if (source) {
         fr.sawSource = true;
-        const after = source.enforce ? CHECKED : st;
+        this.looked = true;
+        if (source.enforce) this.tested = true;
+      const after = source.enforce ? CHECKED : st;
         return source.async ? { st, tag: later(source.tag, after) } : { st: after, tag: source.tag };
       }
       this.cookieRead(call, names, fr);
@@ -1027,6 +1151,17 @@ export function createAnalyzer(ctx) {
       }
       if (read) return { st, tag: names.length > 1 && ASYNC_AUTH.test(name) ? later(read, st) : read };
       return this.byName(call, names, st, fr, found);
+    }
+
+    /** process.env.NAME, or a list made from it: env.API_KEYS.split(','). */
+    serverList(node, fr) {
+      let at = unwrap(node);
+      while (at?.type === 'CallExpression' && isMember(at.callee) && /^(?:split|map|filter)$/.test(propertyName(at.callee) ?? '')) at = unwrap(at.callee.object);
+      const path = segments(at);
+      if (path[0] === 'process' && path[1] === 'env') return serverSecretName(path[2]);
+      const local = at?.type === 'Identifier' ? fr.scope.find(at.name) : null;
+      if (local) return local.tag?.kind === 'secret' || (!!local.node && local.node !== node && this.serverList(local.node, fr));
+      return at?.type === 'Identifier' && this.constantTag(at.name, fr.module)?.kind === 'secret';
     }
 
     /** then, catch and finally on a call that has not been awaited. The result is still a promise. */
@@ -1095,12 +1230,13 @@ export function createAnalyzer(ctx) {
     followCall(found, call, st, fr, name) {
       const args = call.arguments.map((a) => {
         const value = unwrap(a);
-        if (isFunction(value)) return { fn: value, scope: fr.scope, module: fr.module };
+        const home = { files: fr.files, file: fr.module.file };
+        if (isFunction(value)) return { fn: value, scope: fr.scope, module: fr.module, home };
         if (value.type === 'Identifier') {
           const local = fr.scope.find(value.name);
           const held = resolveName(value.name, fr.scope, fr.module);
           if (local?.inner) return { inner: true, tag: local.tag };
-          if (held.type === 'fn') return { fn: held.fn, scope: held.scope, module: held.module };
+          if (held.type === 'fn') return { fn: held.fn, scope: held.scope, module: held.module, home: held.home ?? home };
         }
         return { tag: this.tags.get(a) ?? this.tags.get(value) ?? null };
       });
@@ -1148,6 +1284,7 @@ export function createAnalyzer(ctx) {
       if (name === 'verify' && (from === 'jsonwebtoken' || names[0] === 'jwt')) return { enforce: true, tag: tag('session') };
       if (name === 'unsealData' || name === 'getIronSession') return { async: true, tag: tag('session') };
       if (name === 'getKindeServerSession') return { tag: tag('session') };
+      if (from && /^verify(?:Key|Signature|WebhookSignature|RequestSignature)$/.test(name)) return { async: name === 'verifyKey', tag: tag('session') };
       if (ENFORCING_CALLS.has(name)) return { enforce: true, async: ASYNC_ENFORCING.has(name), tag: tag('session') };
       if (name === 'timingSafeEqual') {
         // it only proves something when one side is a secret or a signature: two values from the caller always can be made equal
@@ -1169,7 +1306,8 @@ export function createAnalyzer(ctx) {
       const key = stringOf(call.arguments[0]) ?? (unwrap(call.arguments[0])?.type === 'Identifier' ? unwrap(call.arguments[0]).name : '');
       const cookies = names.includes('cookies') || /^cookie(?:s|Store|Jar)$/i.test(names[0]);
       const headers = names.includes('headers') || /^headers?(?:List)?$/i.test(names[0]);
-      if ((cookies && SESSION_COOKIE.test(key)) || (headers && /^(?:authorization|cookie)$/i.test(key))) {
+      // .get('authorization') reads a header whatever the object is called (a helper is often handed req.headers as h)
+      if ((cookies && SESSION_COOKIE.test(key)) || (headers && CREDENTIAL_HEADER.test(key)) || /^(?:authorization|x-api-key)$/i.test(key)) {
         fr.cookie = true;
         this.tags.set(call, tag('cookie'));
       }
@@ -1185,6 +1323,18 @@ export function createAnalyzer(ctx) {
         walk(node, (n) => { if (n.type === 'ObjectProperty' && TOKEN_FIELD.test(keyName(n.key) ?? '')) hit = true; return !hit; });
         return hit;
       };
+      // a key or token from a header or cookie, looked up in what the server stored: finding it says who is calling
+      const credential = (node) => {
+        let hit = false;
+        walk(node, (n) => {
+          const t = this.tags.get(n) ?? (n.type === 'Identifier' ? fr.scope.find(n.name)?.tag : null);
+          if (t?.kind === 'cookie') hit = true;
+          return !hit && !isFunction(n);
+        });
+        return hit;
+      };
+      const looksUp = /^find(?:Unique|First|One|Many)?(?:OrThrow)?$/.test(name) || (/^(?:eq|where)$/.test(name) && names.includes('select'));
+      if (looksUp && call.arguments.some(credential)) return tag('session');
       if (/^find(?:Unique|First|One)(?:OrThrow)?$/.test(name) && call.arguments[0] && tokenKey(call.arguments[0])) return tag('lookup');
       if (name === 'eq' && TOKEN_FIELD.test(stringOf(call.arguments[0]) ?? '') && names.includes('select')) return tag('lookup');
       // a method on a session value: kinde.getUser(), session.get('userId')
@@ -1374,6 +1524,7 @@ export function createAnalyzer(ctx) {
       if ((found.type === 'unreadable' || found.type === 'deep') && !this.trusted(names, fr, found)) return { st: doubt(st, why), tag: tag('unknown', { name }) };
       if (this.trusted(names, fr, found)) {
         fr.sawSource = true;
+        this.looked = true;
         this.excused.add(name);
         return { st: doubt(st, unsure), tag: later(tag('session'), CHECKED) };
       }
@@ -1382,7 +1533,9 @@ export function createAnalyzer(ctx) {
         const loadsById = /^(?:getUser|getCurrentUser\w*)$/.test(name) && call.arguments.some((a) => /(?:^id|Id|[Ee]mail)$/.test(segments(a).at(-1) ?? ''));
         if (!loadsById) {
           fr.sawSource = true;
+          this.looked = true;
           const enforces = ENFORCING_NAME.test(name);
+          if (enforces) this.tested = true;
           const after = enforces ? CHECKED : st;
           if (ASYNC_AUTH.test(name)) return { st, tag: later(tag('session'), after) };
           if (enforces || /^getCurrentUser/.test(name)) return { st: doubt(st, unsure), tag: later(tag('session'), after) };
@@ -1448,7 +1601,7 @@ export function createAnalyzer(ctx) {
     const excused = [...analysis.excused].sort();
     // What the same code says without authHelpers, so that a handler the setting excused can be named.
     const strict = excused.length && trust ? analyze(fn, module, { ...options, trust: false }).writes : null;
-    return { writes: analysis.writes, helperNotes: analysis.helperNotes, excused, strict, signals: analysis.signals, watched: analysis.watched, blind: analysis.blind };
+    return { writes: analysis.writes, helperNotes: analysis.helperNotes, tested: analysis.tested, looked: analysis.looked, excused, strict, signals: analysis.signals, watched: analysis.watched, blind: analysis.blind };
   }
 
   /** Reads a wrapper function and reports the state at the point where it calls the function it was given. */
@@ -1743,7 +1896,7 @@ export function helperFindings(notes, ruleId) {
     title: `Could not verify: "${name}" is listed in authHelpers but does not look like a sign-in check.`,
     description: `vsg.config.json lists ${name} under authHelpers, but VSG read it and found no point where it looks up who is signed in. It is not counted as a sign-in check.`,
     impact: 'A helper listed by mistake would hide actions and routes that anyone can call.',
-    fix: `Open ${name} in ${file}. If it does not check who is signed in, remove it from authHelpers in vsg.config.json and add a real sign-in check where data is changed.`,
+    fix: `Open ${name} in ${file}. If it does not check who is calling, remove it from authHelpers in vsg.config.json, then run VSG again and decide about each place it no longer vouches for.`,
     verify: 'Run VSG again and confirm this item is gone.',
     evidence: `vsg.config.json authHelpers includes ${name}; ${file} has no sign-in call in it`,
   }));
