@@ -499,7 +499,8 @@ test('state of a review by another version is refused in plain words', async () 
 });
 
 test('a second review of the same folder is refused while one runs', async () => {
-  const a = app();
+  // the first review is held for a few seconds, so that it is surely still running when the second one starts
+  const a = app({ runs: { first: [{ wait: 'setTimeout(() => {}, 4000)' }] } });
   const first = a.run();
   await new Promise((r) => setTimeout(r, 300));
   while (!fs.existsSync(a.at('agent', '.review-lock', 'pid'))) await new Promise((r) => setTimeout(r, 50));
