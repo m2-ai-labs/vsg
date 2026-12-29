@@ -15,9 +15,9 @@ test('--help lists the nine commands and exits 0', () => {
   }
 });
 
-test('help lists exactly ten commands and no record command', () => {
+test('help lists exactly thirteen commands and no record command', () => {
   const lines = run('--help').stdout.split(/\r?\n/).filter((l) => /^  [a-z]+  /.test(l));
-  assert.equal(lines.length, 10);
+  assert.equal(lines.length, 13);
   assert.equal(run('record').status, 3);
 });
 

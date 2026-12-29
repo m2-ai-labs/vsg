@@ -295,7 +295,7 @@ export async function run(ctx) {
     ...(closed.length ? [{ table: closed.map(writtenName).join(', '), why: 'the SQL never opens this schema to visitors' }] : []),
   ];
   return {
-    status: 'ran', reason: `${degraded ? 'degraded: ' : ''}${gaps.join('. ')}`, findings: findings.map((f) => sealFinding(id, f)), subjects,
+    status: 'ran', degraded, reason: `${degraded ? 'degraded: ' : ''}${gaps.join('. ')}`, findings: findings.map((f) => sealFinding(id, f)), subjects,
     evidence: {
       'summary.json': {
         project: database,

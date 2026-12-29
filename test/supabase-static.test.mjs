@@ -636,3 +636,20 @@ test('a 300 KB migration is read in under 2 seconds, whatever its shape', async 
     assert.ok(Date.now() - start < 2000, `${name}: ${Date.now() - start} ms`);
   }
 });
+
+test('the repairs for a view and a public bucket are the owner\'s choice, with what each one costs', async () => {
+  const sql = `create table public.shop (id int, name text, status text);
+alter table public.shop enable row level security;
+create view public.shop_public with (security_invoker = false) as select id, name from public.shop where status = 'live';
+grant select on public.shop_public to anon, authenticated;
+insert into storage.buckets (id, name, public) values ('shop-pictures', 'shop-pictures', true);
+`;
+  const findings = (await run(ctxFor(repoWith({ 'supabase/migrations/0001.sql': sql })))).findings;
+  const view = findings.find((f) => f.ruleId === 'supabase-view-bypasses-rls');
+  assert.match(view.fix, /revoke insert, update, delete, truncate on public\.shop_public from anon, authenticated;/);
+  assert.match(view.fix, /YES: keep reading/);
+  assert.match(view.fix, /NO, each user[^\n]*will see nothing/);
+  assert.match(view.impact, /write to public\.shop_public/);
+  const bucket = findings.find((f) => /bucket/.test(f.ruleId));
+  assert.match(bucket.fix, /YES[^\n]*keep it public, or those pictures stop loading/);
+});

@@ -80,7 +80,7 @@ async function run(app, repo, { env = ENV, compare = null, command = 'url', home
   const code = await main(argv, { stdout: (l) => text.push(l), stderr: (l) => text.push(l), cwd: work, env: { ...clean, VSG_HOME: home, ...env }, checks: checks(), clock });
   const doc = fs.existsSync(path.join(out, 'findings.json')) ? JSON.parse(fs.readFileSync(path.join(out, 'findings.json'), 'utf8')) : null;
   const flat = text.join('\n').replace(/\s+/g, ' ');
-  return { code, text: text.join('\n'), flat, doc, out, report: () => fs.readFileSync(path.join(out, 'report.md'), 'utf8'), cov: () => doc.checks.find((c) => c.id === 'live-isolation'),
+  return { code, text: text.join('\n'), flat, doc, out, report: () => fs.readFileSync(path.join(out, 'report-details.md'), 'utf8'), cov: () => doc.checks.find((c) => c.id === 'live-isolation'),
     rules: () => [...new Set(doc.findings.filter((f) => f.blocking).map((f) => f.sources[0].ruleId))].sort(),
     said: () => doc.findings.filter((f) => f.check === 'live-isolation').map((f) => f.description).join(' | '),
     rows: () => doc.activeTests.addresses.resources };
@@ -668,7 +668,7 @@ test('a retest with one address fixed and one checked by hand passes and says bo
     fs.writeFileSync(path.join(repo, 'vsg.accept.json'), JSON.stringify([{ fingerprint: item.fingerprint, reason: 'only the name, which B also sees on the invoice', approvedBy: 'Sam Rivera', approvedAt: today, expires: today }]));
     const third = await run(app, repo, { home, compare: first.out });
     assert.equal(third.code, PASS, third.text);
-    assert.match(third.text.split('\n').find((l) => l.startsWith('PASS')), /^PASS: since the earlier run 1 fixed, 1 checked by hand by Sam Rivera; /);
+    assert.match(third.text.replace(/\s+/g, ' '), /PASS: passed the \d+ Launch checks that ran Since the earlier run: 1 fixed, 1 checked by hand by Sam Rivera\./);
     assert.deepEqual(third.doc.comparison.items.filter((i) => i.previous?.wasBlocking).map((i) => i.state).sort(), ['accepted', 'fixed']);
   } finally { await app.close(); }
 });

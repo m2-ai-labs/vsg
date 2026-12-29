@@ -63,7 +63,7 @@ export function outputInside(root, out) {
 }
 export const isSamePath = (a, b) => fold(a) === fold(b);
 
-export const OUTPUT_ENTRIES = /^(?:\.gitignore|\.lock|\.vsg-output|\.staging-\d+|report\.md|findings\.json|results\.sarif|coverage\.json|run\.log|raw|agent)$/;
+export const OUTPUT_ENTRIES = /^(?:\.gitignore|\.lock|\.vsg-output|\.staging-\d+|report\.md|report-details\.md|findings\.json|results\.sarif|coverage\.json|inventory\.json|run\.log|raw|agent|proofs)$/;
 /** Names in the output folder that VSG did not write. A folder that holds the project's own files must not disappear from the scan quietly. */
 export function foreignOutputEntries(root, out) {
   if (!outputInside(root, out)) return [];

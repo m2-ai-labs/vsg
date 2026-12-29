@@ -19,6 +19,14 @@ const MAX_STEPS = 40000;
 const QUANTITY_NAME = /(?:quantity|qty|count|seats|units)$/i;
 const DISCOUNT_NAME = /(?:discount|percent|percentage|pct|coupon|rebate|off|factor|multiplier|rate|credit)[a-z]*$/i;
 const PRICE_NAME = /(?:amount|price|total|subtotal|cost|cents)$/i;
+/** True when the returned node is an object written with this text under this name: { kind: 'unknown' }. */
+const saysSo = (node, key, text) => node?.type === 'ObjectExpression' && node.properties.some((p) => p.type === 'ObjectProperty' && keyName(p.key) === key && (p.value.expression ?? p.value).value === text);
+/** The first piece of an address: what decides which server is asked. */
+const urlStart = (node) => {
+  const n = unwrap(node);
+  if (n.type === 'TemplateLiteral') return n.quasis[0].value.raw || !n.expressions[0] ? { type: 'StringLiteral', value: n.quasis[0].value.raw } : urlStart(n.expressions[0]);
+  return n.type === 'BinaryExpression' && n.operator === '+' ? urlStart(n.left) : n;
+};
 const SETS = ['checked', 'low', 'high', 'maybe', 'elem'];
 
 /** Stripe calls with charge fields, as "<resource>.<method>". */
@@ -197,7 +205,8 @@ function createInterpreter(project, report) {
     return proved.length ? withElementFacts(v, proved.map(([, rel, kind]) => [rel, kind])) : v;
   };
   const withElementFacts = (v, proved) => {
-    if (v.k === 'S' && !v.item) return v;
+    // only what the caller sent has elements the caller chose: a list from somewhere else stays what it was
+    if (v.k !== 'R' && !v.item) return v;
     if (proved.some(([rel, kind]) => rel === '' && kind === 'checked')) return { ...v, k: 'S', item: server({ lookup: true }) };
     const base = v.item ?? request(v.name, { fields: v.elementFields });
     const props = new Map(base.props ?? []);
@@ -309,7 +318,7 @@ function createInterpreter(project, report) {
   // ---- what a helper proves about one of its arguments
 
   /** Runs a helper on a stand-in request value and returns what every accepting path proved: { checked, low, high, maybe, elem }. */
-  const proofRun = (fn, index, mode) => {
+  const proofRun = (fn, index, mode, keep = null) => {
     if (stack.has(fn.node) || stack.size >= MAX_DEPTH) return noFacts();
     stack.add(fn.node);
     quiet += 1;
@@ -318,6 +327,7 @@ function createInterpreter(project, report) {
     fn.node.params.forEach((p, i) => bind(p, i === index ? request(p.type === 'Identifier' ? p.name : undefined, { bag: true }) : server(), inner, next));
     const paths = [];
     const accept = (state, node) => {
+      if (keep && !keep(node)) return;
       const found = fork(state);
       if (mode !== 'assert') {
         if (falsyReturn(node)) return;
@@ -407,7 +417,9 @@ function createInterpreter(project, report) {
     const out = noFacts();
     if (!n || depth > 6) return out;
     if (n.type === 'UnaryExpression' && n.operator === '!') return facts(n.argument, !truth, state, frame, depth + 1);
-    if (n.type === 'LogicalExpression' && n.operator !== '??') {
+    // return PRICES[id] ?? null: what comes back is truthy only when the left side found something
+    if (n.type === 'LogicalExpression' && n.operator === '??') return falsyReturn(unwrap(n.right)) ? facts(n.left, truth, state, frame, depth + 1) : out;
+    if (n.type === 'LogicalExpression') {
       const a = facts(n.left, truth, state, frame, depth + 1);
       const b = facts(n.right, truth, state, frame, depth + 1);
       const all = (n.operator === '&&') === truth; // both sides are known to have this truth value
@@ -433,6 +445,9 @@ function createInterpreter(project, report) {
       if (v?.test) { const inner = facts(v.test, truth, state, frame, depth + 1); for (const key of SETS) for (const x of inner[key]) out[key].add(x); }
       // if (!plan) after plans.find((p) => p.id === priceId)
       if (truth) for (const name of v?.allows ?? []) out.checked.add(name);
+      // const plan = getPlan(id); if (!plan): a helper that answers only for values on the server's own list
+      const param = v?.made?.fn.node.params[v.made.at];
+      if (truth && param?.type === 'Identifier' && proofRun(v.made.fn, v.made.at, 'predicate').checked.has(param.name)) out.checked.add(v.made.name);
       return out;
     }
     if (n.type === 'BinaryExpression') {
@@ -450,6 +465,15 @@ function createInterpreter(project, report) {
         if (fixed(n.left)) add(below ? out.low : out.high, n.right);
         return out;
       }
+      // if (resolved.kind === 'unknown') return: past it, the helper took one of its other ways out
+      if ((['==', '==='].includes(op) && !truth) || (['!=', '!=='].includes(op) && truth)) {
+        for (const [side, other] of [[n.left, n.right], [n.right, n.left]]) {
+          const made = isMember(side) && side.object.type === 'Identifier' && other.type === 'StringLiteral' ? state.env.get(side.object.name)?.made : null;
+          if (!made) continue;
+          const param = made.fn.node.params[made.at];
+          if (param?.type === 'Identifier' && proofRun(made.fn, made.at, 'predicate', (node) => !saysSo(node, propName(side), other.value)).checked.has(param.name)) out.checked.add(made.name);
+        }
+      }
       const equal = ['==', '==='].includes(op) ? truth : ['!=', '!=='].includes(op) ? !truth : false;
       if (equal) {
         if (!emptyLiteral(n.right) && fixed(n.right) && n.left.type !== 'UnaryExpression') add(out.checked, n.left);
@@ -463,14 +487,14 @@ function createInterpreter(project, report) {
       const method = isMember(n.callee) ? propName(n.callee) : n.callee.name;
       if (SHAPE_CALL.test(name)) return out;
       if (method === 'test' && isMember(n.callee) && shapeRegex(n.callee.object)) return out;
-      if (isMember(n.callee) && ['includes', 'has', 'hasOwnProperty', 'some', 'every'].includes(method)) {
+      if (isMember(n.callee) && ['includes', 'has', 'hasOwnProperty', 'some', 'every', 'find', 'findLast'].includes(method)) {
         const list = value(n.callee.object);
         const path = dotted(n.callee.object);
         const fn = n.arguments[0] ? value(n.arguments[0]) : null;
         if (path && fn?.fn && ((method === 'every' && truth) || (method === 'some' && !truth))) {
           for (const [rel, kind] of elementFacts(fn, method === 'every' ? 'predicate' : 'refuses')) out.elem.add(`${path}\u0000${rel}\u0000${kind}`);
         }
-        if (truth && method === 'some') for (const x of value(n).allows ?? []) out.checked.add(x);
+        if (truth && ['some', 'find', 'findLast'].includes(method)) for (const x of value(n).allows ?? []) out.checked.add(x);
         if (truth && ['includes', 'has', 'hasOwnProperty'].includes(method) && list.k === 'S') add(out.checked, n.arguments[0]);
         return out;
       }
@@ -589,6 +613,8 @@ function createInterpreter(project, report) {
       const local = state.env.has(callee.name);
       if (!local && PASS_THROUGH.test(callee.name)) return args[0] ?? server();
       if (!local && SHAPE_CALL.test(callee.name)) return server();
+      // a read from an address whose start the server chose answers with that service's data, whichever record the caller asked for
+      if (!local && callee.name === 'fetch' && node.arguments.length === 1 && evaluate(urlStart(node.arguments[0]), state, frame).k === 'S') return server({ lookup: true });
       const target = read(callee.name, state, frame);
       if (target.imported && target.external === 'next/headers' && /^(?:cookies|headers)$/.test(callee.name)) return request(callee.name, { bag: true });
       // Nuxt: the body, query and headers are read with helpers that take the event
@@ -598,7 +624,9 @@ function createInterpreter(project, report) {
       if (target.fn) {
         const out = call(target.fn, args, state, frame);
         const at = args.findIndex((a) => a.k === 'R');
-        return out.k === 'S' && at >= 0 && proofKind(target.fn, at, 'predicate') === 'shape' ? { ...out, shapeOnly: true } : out;
+        const name = at >= 0 && node.arguments[at] ? dotted(node.arguments[at]) : null;
+        if (out.k === 'S' && at >= 0 && proofKind(target.fn, at, 'predicate') === 'shape') return { ...out, shapeOnly: true };
+        return name ? { ...out, made: { fn: target.fn, at, name } } : out;
       }
       if (target.imported) return opaque(args);
       if (target.ref?.node) {
@@ -826,7 +854,9 @@ function createInterpreter(project, report) {
           // PRICES[plan]: the request chooses among values the server wrote down.
           if (object.k !== 'R') {
             if (object.rest) return request(index.name);
-            return server({ lookup: true, keys: index.k === 'R' && index.name ? [index.name] : object.keys });
+            const asked = index.k === 'R' && index.name ? [index.name] : null;
+            // const entry = PRICES[id]; if (!entry) return: past that, id is one of the server's own
+            return server({ lookup: true, keys: asked ?? object.keys, ...(asked && object.constant && { allows: asked }) });
           }
           return request(object.name ?? index.name, { maybeChecked: object.maybeChecked, fields: object.elementFields });
         }

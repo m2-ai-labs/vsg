@@ -115,7 +115,7 @@ The rest of this section collects what each check says it misses. The name in br
 - Files the operating system writes and files that are not text are passed over and listed under "Not looked at". (`secret-keys`)
 - Files git ignores are not reported (outside build output). Without git the `.gitignore` files decide, so an ignored `.env.local` is skipped in a folder that is not a repository too (a local file is where a key belongs; `env-exposure` still reads it for public names). (`secret-keys`)
 - Example files (`*.example`, `*.sample`, `*.template`) are read; only placeholder values in them are excused. (`secret-keys`)
-- History: the last 2,000 commits, 64 MiB of output; changes made only inside a merge commit are not seen. An AWS secret added in a different commit from its ID is not paired with it. (`secret-keys`)
+- History: every commit, read in parts, for up to 6 minutes; what is left or too large for one part is named in the result. Changes made only inside a merge commit are not seen. An AWS secret added in a different commit from its ID is not paired with it. (`secret-keys`)
 - A key split over several strings, encoded, escaped or encrypted is not found. (`secret-keys`)
 - Text that runs on for more than 512 characters after a key prefix is not treated as a key. (`secret-keys`)
 - `.output/`, `.svelte-kit/`, `.vercel/output/` and other tool folders are not read; `*.min.js` and `*.map` outside the build folders are not searched. (`secret-keys`)
@@ -166,7 +166,7 @@ The rest of this section collects what each check says it misses. The name in br
 - Role checks are not judged. Reads of private data and file system writes are not writes. A write moved into an installed package VSG does not know is not seen. (`server-action-auth`)
 - A package function with a known sign-in name is trusted. (`server-action-auth`)
 - Writes through libraries VSG does not know are not seen. It reads the common database clients, key-value stores (Vercel KV, Upstash, Redis), Vercel Blob, Firestore, SQL through `execute` or `prepare`, and knex. (`server-action-auth`)
-- A sign-up, reset or form action written in another shape is reported like any other write. A page-view counter (an `update` that adds one) is one example: it blocks even though anyone may call it. (`server-action-auth`)
+- A sign-up, reset or form action written in another shape is reported as medium when its name says what it is, and like any other write when not. A page-view counter (an `update` that adds one) is one example: it is listed to be decided and limited. (`server-action-auth`)
 - The public shapes go by what the code does and, for forms, by the table name. A dangerous action written exactly like one of them is "could not verify" and does not block. (`server-action-auth`)
 - Route handlers and Pages API routes are the `route-auth` check. (`server-action-auth`)
 
@@ -662,7 +662,7 @@ Checks whether installing packages in your project is protected against a malici
 
 **Finds**
 
-- A `package.json` that asks for packages with no lockfile (the file that records the exact version of each package), one finding per project.
+- A `package.json` that asks for packages with no lockfile (the file that records the exact version of each package), one finding per project. A folder another project installs by path (`file:vendor/kit`) is covered by that project's lockfile.
 - Automated build workflows that install packages with no dependency firewall (a guard that blocks known bad packages).
 - Pnpm set to let every package run its own install script.
 - Npm not set to ignore install scripts.
@@ -898,7 +898,9 @@ Finds Next.js route handlers that change data, send mail or create charges witho
 
 **Finds**
 
-- A write a stranger can reach (blocks).
+- A write a stranger can reach, with a second sign that strangers must not (privileged path, accounts, money, delete, protected table, protected neighbours) (blocks).
+- A write anyone can reach, with no such sign (does not block).
+- The same, in a `POST` whose address ends in something that must work signed out, such as `/signup` (does not block).
 
 **Could not verify (never blocks)**
 
@@ -954,7 +956,7 @@ Finds keys of seven providers by their fixed shapes: Supabase service role and s
 - Files the operating system writes and files that are not text are passed over and listed under "Not looked at".
 - Files git ignores are not reported (outside build output). Without git the `.gitignore` files decide, so an ignored `.env.local` is skipped in a folder that is not a repository too (a local file is where a key belongs; `env-exposure` still reads it for public names).
 - Example files (`*.example`, `*.sample`, `*.template`) are read; only placeholder values in them are excused.
-- History: the last 2,000 commits, 64 MiB of output; changes made only inside a merge commit are not seen. An AWS secret added in a different commit from its ID is not paired with it.
+- History: every commit, read in parts, for up to 6 minutes; what is left or too large for one part is named in the result. Changes made only inside a merge commit are not seen. An AWS secret added in a different commit from its ID is not paired with it.
 - A key split over several strings, encoded, escaped or encrypted is not found.
 - Text that runs on for more than 512 characters after a key prefix is not treated as a key.
 - `.output/`, `.svelte-kit/`, `.vercel/output/` and other tool folders are not read; `*.min.js` and `*.map` outside the build folders are not searched.
@@ -1016,7 +1018,9 @@ Finds Next.js server actions that change data without checking who is calling.
 
 **Finds**
 
-- A write a signed-out caller can reach (blocks).
+- A write a signed-out caller can reach, with a second sign that strangers must not (see "Block, or decide" in the spec) (blocks).
+- A write anyone can reach, with no such sign (does not block).
+- The same, in an action named for something that must work signed out, such as `requestPasswordReset` (does not block).
 
 **Could not verify (never blocks)**
 
@@ -1028,7 +1032,7 @@ Finds Next.js server actions that change data without checking who is calling.
 - Role checks are not judged. Reads of private data and file system writes are not writes. A write moved into an installed package VSG does not know is not seen.
 - A package function with a known sign-in name is trusted.
 - Writes through libraries VSG does not know are not seen. It reads the common database clients, key-value stores (Vercel KV, Upstash, Redis), Vercel Blob, Firestore, SQL through `execute` or `prepare`, and knex.
-- A sign-up, reset or form action written in another shape is reported like any other write. A page-view counter (an `update` that adds one) is one example: it blocks even though anyone may call it.
+- A sign-up, reset or form action written in another shape is reported as medium when its name says what it is, and like any other write when not. A page-view counter (an `update` that adds one) is one example: it is listed to be decided and limited.
 - The public shapes go by what the code does and, for forms, by the table name. A dangerous action written exactly like one of them is "could not verify" and does not block.
 - Route handlers and Pages API routes are the `route-auth` check.
 

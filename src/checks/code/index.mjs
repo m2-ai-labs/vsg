@@ -515,7 +515,7 @@ export async function run(ctx) {
   ];
   return {
     status: 'ran',
-    reason: reasons.length ? `degraded: ${reasons.join('; ')}` : '',
+    degraded: reasons.length > 0, reason: reasons.length ? `degraded: ${reasons.join('; ')}` : '',
     findings,
     toolVersion: ctx.registry?.get('opengrep')?.version ?? null,
     dataVersions: { 'semgrep-rules': rulesTool.version.slice(0, 12), 'vsg-rules': String(loadVsgRules().size) },

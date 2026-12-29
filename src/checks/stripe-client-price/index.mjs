@@ -192,7 +192,12 @@ function serverNames(project, info) {
     }
     for (const m of (project.textOf(file) ?? '').matchAll(/(?:process\.env\.|Deno\.env\.get\(\s*['"])([A-Z0-9_]*PRICE[A-Z0-9_]*)/g)) env.add(m[1]);
   }
-  return { maps: [...maps].sort().slice(0, 2), env: [...env].sort().slice(0, 2) };
+  // only what the flagged code itself uses: naming a list it never touches would send the builder to the wrong place
+  const text = project.textOf(info.file) ?? '';
+  const around = info.fn?.start === undefined ? text : text.slice(info.fn.start, info.fn.end);
+  const uses = (name) => new RegExp(`(?<![.\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(around);
+  const settings = [around, ...[...(info.mod.bindings ?? [])].filter(([name, node]) => node?.start !== undefined && uses(name)).map(([, node]) => text.slice(node.start, node.end))];
+  return { maps: [...maps].filter(uses).sort().slice(0, 2), env: [...env].filter((name) => settings.some((part) => part.includes(name))).sort().slice(0, 2) };
 }
 
 const quoted = (names) => names.map((n) => `\`${n}\``).join(' or ');
@@ -201,6 +206,8 @@ const fromServer = ({ maps, env }, what) => {
   if (env.length) return `from the price settings you already keep on the server (${quoted(env)})`;
   return `from your database or from a fixed list on the server that maps each product or plan name to its ${what}`;
 };
+/** For a total that is worked out, not looked up as one price id. */
+const COMPUTED_FIX = 'Work the amount out on the server, and take from the request only what was chosen (ids and options) and how many. Read every price, fee and rate from your database or a fixed list, refuse an id that is not there, require each quantity to be a whole number of at least 1, and accept no price, fee or total from the browser.';
 const PLAN_NOTE = 'It is fine for the browser to say which product or plan it wants, as long as the list lives on the server and every entry in it is one this customer may buy.';
 
 // ---------------------------------------------------------------- finding text
@@ -213,7 +220,7 @@ const WHY = {
     title: 'Customers can choose what they pay: the amount comes from the browser',
     seen: (f) => `${f} comes from the request`,
     description: (f) => `The value of ${f} in this Stripe call is taken from what the browser sent. Converting it, rounding it or checking only its type or smallest value does not change who chose it.`,
-    fix: (names) => `Do not accept an amount from the request. Take only which product or plan is wanted, and get the amount on the server, ${fromServer(names, 'amount')}. ${PLAN_NOTE}`,
+    fix: (names) => `Do not accept an amount from the request. Take only which product or plan is wanted, and get the amount on the server, ${fromServer(names, 'amount')}. If it is a total of several things, work it out there from their ids and quantities. ${PLAN_NOTE}`,
   },
   price: {
     title: 'Customers can choose what they pay: the price id comes from the browser',
@@ -280,6 +287,8 @@ const MAYBE_WHY = {
     title: 'Could not verify: this price from the request is checked by code VSG cannot follow',
     seen: (f) => `${f} comes from the request and is checked by code VSG cannot follow`,
     description: (f) => `The value of ${f} comes from the request and some check runs on it, but VSG cannot tell whether that check only allows prices you chose. Open it and confirm.`,
+    // the list may well be there already, and the value may be an amount with no price id at all
+    fix: 'Open the check and confirm that only a price or amount you chose can get past it. If it does, there is nothing to change: record this item as an accepted risk. A test of the type, of a prefix such as "price_" or of a smallest value is not enough: compare the value with your own list or database on the server, and refuse anything else before the Stripe call.',
   },
 };
 
@@ -288,7 +297,8 @@ function finding({ file, subject, line, api }, issues, names) {
   const { field, why } = sure ?? issues[0];
   const rule = sure ? RULE : UNVERIFIED;
   const text = sure ? WHY[why] : MAYBE_WHY[why];
-  const fix = sure ? text.fix(names) : text.fix ?? WHY.price.fix(names);
+  // an amount has no price id to keep: it gets the repair for a calculation
+  const fix = sure ? text.fix(names) : text.fix ?? (/amount/.test(field) ? COMPUTED_FIX : WHY.price.fix(names));
   return {
     category: 'code', tool: 'vsg', ruleId: rule, key: `${rule}:${subject}`, subject,
     severity: sure ? 'high' : 'medium', confidence: sure ? 'high' : 'low', unverified: !sure,
@@ -357,5 +367,5 @@ export async function run(ctx) {
     `checked ${calls.size} Stripe call(s)`,
   ].join('; ');
   const reason = lost.length || deep.size ? `degraded: ${said}` : said;
-  return { status: 'ran', reason, findings, subjects, evidence: { calls: calls.size, unread: [...lost, ...deep].sort() } };
+  return { status: 'ran', degraded: lost.length > 0 || deep.size > 0, reason, findings, subjects, evidence: { calls: calls.size, unread: [...lost, ...deep].sort() } };
 }

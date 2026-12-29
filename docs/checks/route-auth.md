@@ -15,9 +15,11 @@ The rules of `server-action-auth.md` apply here too: a check counts only when it
 
 A handler is **checked** when, on every path to every write, one of these has been tested first: a sign-in check, a webhook signature verification (`constructEvent`, `verifyHeader`, `timingSafeEqual`, an HMAC comparison, `Webhook(...).verify`, a verifying wrapper such as `verifySignatureAppRouter`), or a comparison of a header or bearer token with a server secret. What counts as a secret, and what is not a check (the `Origin` header, a public key, an id the caller sent), is in `server-action-auth.md`.
 
+Also followed: a function handed to a wrapper and called there (a timing or logging helper), counted from the file it was written in; a branch that needs a parameter the call leaves out or writes as false does not run (`requireUser()` against `if (req && mutation)`); and the value of the `Authorization` or `x-api-key` header, also when a small helper reads it, looked up in what the server stored, where no match is refused.
+
 ## Vulnerable: rule `nextjs-route-write-no-auth`
 
-Severity `high`, confidence `high`. One finding per handler, located at the handler. Subject `route:<file>#<METHOD>` (`ANY` for Pages), key `<rule>:<subject>`.
+One finding per handler, located at the handler. It is `high` and blocks only with a second sign ("Block, or decide" in `server-action-auth.md`); otherwise it is `medium` and says to decide and to limit. Subject `route:<file>#<METHOD>` (`ANY` for Pages), key `<rule>:<subject>`. For `POST` and Pages handlers, a last part of the address that says it must work for somebody who is not signed in (asking for a password reset, sign-up, sign-in, a waiting list, a newsletter or contact form) lowers the finding to `medium` with confidence `medium`: it then says that this works for anyone, and its repair is to limit it, never to ask for a sign-in. The list is in `src/checks/_lib/signed-out.mjs` and goes by the whole name.
 
 1. A candidate handler that writes and has no sign-in check, signature verification or secret comparison before the write.
 2. The sign-in call is present but its result is never tested.

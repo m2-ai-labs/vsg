@@ -48,7 +48,9 @@ test('readProof follows the table', () => {
     [`noise\r\n  ${yes()}  \r\nmore`, 'reproduced'],
     [`${yes()}\n${yes()}`, 'reproduced'],
     [`${no()}\n${yes(OTHER)}`, 'not-reproduced'],
-    [`${yes()}\n${no()}`, 'did-not-run'],
+    [`${yes()}\n${no()}`, 'inconclusive'],
+    [`VSG-PROOF ${TOKEN} inconclusive`, 'inconclusive'],
+    [`${yes()}\nVSG-PROOF ${TOKEN} inconclusive`, 'inconclusive'],
     [yes(OTHER), 'did-not-run'],
     ['', 'did-not-run'],
     ['all tests passed', 'did-not-run'],
@@ -123,7 +125,7 @@ test('a second report in one process throws', () => {
   }
 });
 
-test('scripts that do not report properly did not run', () => {
+test('scripts that do not report properly did not run, and two outcomes at once decide nothing', () => {
   const sources = {
     'syntax error': `console.log('${yes()}');\nconst = ;\n`,
     'longer line': `console.log('expected: ${yes()} (not printed)');\n`,
@@ -131,5 +133,5 @@ test('scripts that do not report properly did not run', () => {
     'wrong token': `console.log('${yes(OTHER)}');\n`,
     'missing import': "import 'no-such-package';\n",
   };
-  for (const [name, source] of Object.entries(sources)) assert.equal(readProof(runScript(source).output, TOKEN), 'did-not-run', name);
+  for (const [name, source] of Object.entries(sources)) assert.equal(readProof(runScript(source).output, TOKEN), name === 'both outcomes' ? 'inconclusive' : 'did-not-run', name);
 });

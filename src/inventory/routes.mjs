@@ -5,6 +5,7 @@ import { readText } from '../checks/_lib/source.mjs';
 import { routeFiles, routeReader } from '../checks/stripe-webhook/index.mjs';
 import { byCodePoint, importAreas, importSources, isTestFile, item, textImportSources } from './common.mjs';
 import { rpcRoutes } from './database.mjs';
+import { expressRoutes } from './express.mjs';
 import { isAstro, isRemix, webRoutes } from './web.mjs';
 
 const SIGNATURE_HEADER = /signature|hmac/i;
@@ -88,7 +89,7 @@ export function routeItems(ctx, files, skip, packages) {
     for (const { method, line } of handlers) add(method, url, folder, file, line, areas, method === 'ANY' ? detail : {});
   }
 
-  for (const r of webRoutes(ctx, files, skip, packages)) {
+  for (const r of [...webRoutes(ctx, files, skip, packages), ...expressRoutes(ctx, files, skip, packages)]) {
     const text = readText(ctx, r.file) ?? '';
     const parsed = parseSource(text, r.file);
     const sources = parsed ? importSources(parsed.ast) : textImportSources(text);

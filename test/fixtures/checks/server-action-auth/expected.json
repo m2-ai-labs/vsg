@@ -23,7 +23,8 @@
         {
           "ruleId": "nextjs-action-write-no-auth",
           "file": "app/projects/page.tsx",
-          "unverified": false
+          "unverified": false,
+          "decide": "an inline action that only adds a row: public forms do that too, and nothing here says a stranger must not"
         }
       ]
     },
@@ -51,12 +52,9 @@
     "ambiguous-2": {
       "kind": "ambiguous",
       "note": "inline action calls verifyCaller from a package VSG cannot read before a Supabase update",
-      "expect": [
-        {
-          "ruleId": "nextjs-action-auth-unverified",
-          "file": "app/contacts/page.tsx",
-          "unverified": true
-        }
+      "expect": [],
+      "couldNotTell": [
+        "app/contacts/page.tsx#ContactsPage:inline"
       ]
     },
     "vulnerable-3": {
@@ -183,26 +181,6 @@
       "expect": [
         {
           "ruleId": "nextjs-action-auth-unverified",
-          "file": "app/team/actions.ts",
-          "unverified": true
-        },
-        {
-          "ruleId": "nextjs-action-auth-unverified",
-          "file": "app/pkg/actions.ts",
-          "unverified": true
-        },
-        {
-          "ruleId": "nextjs-action-auth-unverified",
-          "file": "app/lang/actions.ts",
-          "unverified": true
-        },
-        {
-          "ruleId": "nextjs-action-auth-unverified",
-          "file": "app/invite/actions.ts",
-          "unverified": true
-        },
-        {
-          "ruleId": "nextjs-action-auth-unverified",
           "file": "app/refresh/actions.ts",
           "unverified": true
         },
@@ -211,6 +189,12 @@
           "file": "app/clear/actions.ts",
           "unverified": true
         }
+      ],
+      "couldNotTell": [
+        "app/invite/actions.ts#acceptInvite",
+        "app/lang/actions.ts#setLang",
+        "app/pkg/actions.ts#removeItem",
+        "app/team/actions.ts#deleteTeam"
       ]
     }
   }

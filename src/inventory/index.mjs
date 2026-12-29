@@ -34,10 +34,10 @@ function limit(items) {
   const reviewable = items.filter((i) => i.review);
   if (reviewable.length <= MAX_REVIEWABLE) return { truncated: false, items };
   let room = MAX_REVIEWABLE - reviewable.filter((i) => i.kind === 'area').length;
-  return { truncated: true, items: items.filter((i) => !i.review || i.kind === 'area' || room-- > 0) };
+  return { truncated: true, cut: reviewable.length - MAX_REVIEWABLE, items: items.filter((i) => !i.review || i.kind === 'area' || room-- > 0) };
 }
 
-/** ctx: { repo, detection, out? }. Returns { schemaVersion: 1, truncated, items }. The caller adds sourceHash. */
+/** ctx: { repo, detection, out? }. Returns { schemaVersion: 1, truncated, cut?, items } (cut: how many were left out). The caller adds sourceHash. */
 export function buildInventory(ctx) {
   // Passing the nested checkouts detection already found keeps the file listing from asking git again.
   const context = { ...ctx, nestedRepos: ctx.nestedRepos ?? ctx.detection?.nestedRepos };
@@ -46,7 +46,7 @@ export function buildInventory(ctx) {
   const packages = packageIndex(files, (file) => readText(context, file));
   const routes = routeItems(context, files, skip, packages);
   const actions = actionItems(context, files, skip);
-  const grouped = entryPointItems(context, files, skip, packages);
+  const grouped = entryPointItems(context, files, skip, packages, new Set(routes.filter((r) => r.detail.framework === 'express').map((r) => r.file)));
   // Middleware runs in front of handlers. Finding only that does not mean VSG found where requests are handled.
   if (!actions.length && !grouped.length && routes.every((r) => r.detail.middleware)) grouped.push(...missingEntryPoints(packages));
   const hasEntryPoints = routes.length + actions.length + grouped.length > 0;

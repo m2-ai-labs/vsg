@@ -8,7 +8,9 @@ Behavior spec: `docs/checks/route-auth.md`. Runs in `scan`, `deep` and `release`
 
 | Result | Rule | Gate |
 | --- | --- | --- |
-| A write a stranger can reach | `nextjs-route-write-no-auth` (high, high) | blocks |
+| A write a stranger can reach, with a second sign that strangers must not (privileged path, accounts, money, delete, protected table, protected neighbours) | `nextjs-route-write-no-auth` (high, high) | blocks |
+| A write anyone can reach, with no such sign | `nextjs-route-write-no-auth` (medium, medium) | listed; decide, then limit it |
+| The same, in a `POST` whose address ends in something that must work signed out, such as `/signup` | `nextjs-route-write-no-auth` (medium, medium) | listed; its repair is to limit it |
 | Could not decide | `nextjs-route-unverified` (medium, low) | never blocks |
 
 One item per handler, with `subject` `route:<file>#<METHOD>` (`ANY` for the Pages Router). The result also returns `subjects`: every handler examined and its state.

@@ -45,7 +45,11 @@ function kindsOf(file, text, sources, deps) {
 const PYTHON_HANDLER = /^[ \t]*@[\w.]+\.(?:route|get|post|put|patch|delete|websocket)\s*\(\s*f?['"]|\burlpatterns\s*=|\badd_url_rule\s*\(|^[ \t]*@api_view\b/m;
 const WRANGLER = /(?:^|\/)wrangler\.(?:toml|jsonc?)$/;
 
-export function entryPointItems(ctx, files, skip, packages) {
+// Things a file can register that are not an Express route: a file with listed routes and none of these needs no entry of its own.
+const OTHER_HANDLERS = /\bcreate(?:Secure)?Server\s*\([\s\S]*?=>|\b(?:Bun|Deno)\.serve\s*\(|new\s+WebSocketServer\s*\(|\bio\.on\(|\.use\([^;]*=>|\.on\(\s*['"](?:connection|upgrade)['"]|@Controller\b/;
+
+/** `listed` are the files whose routes are each an item already (express.mjs). */
+export function entryPointItems(ctx, files, skip, packages, listed = new Set()) {
   const found = new Map(); // kind -> { files: Set, areas: Set }
   const add = (kind, file, areas = []) => {
     if (!found.has(kind)) found.set(kind, { files: new Set(), areas: new Set() });
@@ -73,7 +77,7 @@ export function entryPointItems(ctx, files, skip, packages) {
       const text = readText(ctx, file);
       if (text === null) continue;
       const sources = textImportSources(text);
-      for (const kind of kindsOf(file, text, sources, packages.of(file))) add(kind, file, [...importAreas(sources), ...(SIGNATURE.test(text) ? ['webhooks-integrations'] : [])]);
+      for (const kind of kindsOf(file, text, sources, packages.of(file)).filter((k) => k !== 'entry-points' || !listed.has(file) || OTHER_HANDLERS.test(text))) add(kind, file, [...importAreas(sources), ...(SIGNATURE.test(text) ? ['webhooks-integrations'] : [])]);
     }
   }
   return [...found].map(([kind, { files: list, areas }]) => {

@@ -387,7 +387,7 @@ export async function run(ctx) {
   const some = skipped.slice(0, 3).map((s) => `${s.file} (${s.reason})`).join(', ');
   return {
     status: 'ran',
-    reason: skipped.length ? `degraded: ${skipped.length} file(s) were not checked: ${some}${skipped.length > 3 ? ', ...' : ''}` : '',
+    degraded: skipped.length > 0, reason: skipped.length ? `degraded: ${skipped.length} file(s) were not checked: ${some}${skipped.length > 3 ? ', ...' : ''}` : '',
     findings,
     subjects: [...states].map(([subjectId, v]) => ({ id: subjectId, file: v.file, state: v.state })),
     evidence: { fileSource: source, filesListed: files.length, filesScanned: scanned, skipped },

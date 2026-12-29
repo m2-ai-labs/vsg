@@ -1,6 +1,7 @@
 {
   "name": "osv-scanner",
   "version": "2.6.0",
+  "downloadMB": 59,
   "license": "Apache-2.0",
   "homepage": "https://github.com/google/osv-scanner",
   "releaseUrl": "https://github.com/google/osv-scanner/releases/tag/v2.6.0",

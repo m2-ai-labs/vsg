@@ -164,7 +164,7 @@ test('vsg verify prints the same line every time, and a proven origin (by file, 
     const run = await vsg(['release', repo, '--url', SITE, '--active', '--out', out], { home, env: accountEnv(app), checks: checks(), ...net });
     assert.equal(run.code, 1, run.text);
     assert.match(run.err.join('\n'), /WARNING: active tests are running against a production site/);
-    assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /ownership proven by file.*WARNING: active tests are running against a production site/);
+    assert.match(fs.readFileSync(path.join(out, 'report-details.md'), 'utf8'), /ownership proven by file.*WARNING: active tests are running against a production site/);
     assert.match(coverageOf(readDoc(out), 'live-supabase-exposure').reason, /points at this machine, but the site under test does not/);
     assert.equal(db.hits.length, 0);
     assert.ok(net.calls.every((c) => c.method === 'GET' && /\(\+active check\)/.test(c.headers['user-agent'])));
@@ -308,7 +308,7 @@ test('without --active nothing active is sent and the outputs say the two tests 
       assert.equal(coverageOf(readDoc(out), id).status, 'not_applicable');
       assert.match(coverageOf(readDoc(out), id).reason, /was not run\. It needs a proven site: .*--active/);
     }
-    assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /the cross-account test \(The cross-account test was not run/);
+    assert.match(fs.readFileSync(path.join(out, 'report-details.md'), 'utf8'), /the cross-account test \(The cross-account test was not run/);
     assert.equal(r.code, 0, r.text);
   } finally { await stopSample(app, db); }
 });
@@ -472,7 +472,7 @@ test('without --active, "What this run did not check" names the two active tests
     const home = makeHome([app.origin]);
     const out = dir('out');
     const r = await vsg(['release', makeRepo({ db: null }), '--url', app.url, '--out', out], { home, checks: checks() });
-    const section = fs.readFileSync(path.join(out, 'report.md'), 'utf8').split(/^## /m).find((s) => s.startsWith('Not tested'));
+    const section = fs.readFileSync(path.join(out, 'report-details.md'), 'utf8').split(/^## /m).find((s) => s.startsWith('Not tested'));
     for (const text of [section, readDoc(out).notChecked.join(' '), r.text].map((t) => t.replace(/\s+/g, ' '))) {
       assert.match(text, /The database exposure test was not run.*--active/);
       assert.match(text, /The cross-account test was not run.*--active/);
@@ -487,8 +487,10 @@ test('with --active and no test accounts, the Launch headline says the cross-acc
     const out = dir('out');
     const r = await vsg(['release', makeRepo({ supabase: false, resources: null }), '--url', app.url, '--active', '--out', out], { home, checks: checks() });
     assert.equal(r.code, 0, r.text);
-    assert.match(r.out[0], /^PASS: .*; the cross-account test was not run$/);
-    assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /^# PASS: .*; the cross-account test was not run/);
+    // a short first line, and what was not run on a line of its own right under it
+    assert.match(r.out[0], /^PASS: passed the \d+ Launch checks that ran$/);
+    assert.match(r.out.slice(1, 4).join('\n'), /^\s*The cross-account test was not run\.$/m);
+    assert.match(fs.readFileSync(path.join(out, 'report-details.md'), 'utf8'), /^# PASS: [^\n]*\n\n[\s\S]{0,200}The cross-account test was not run\./);
   } finally { await stopSample(app); }
 });
 

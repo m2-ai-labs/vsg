@@ -211,5 +211,5 @@ export async function run(ctx) {
 
   const bad = sorted(new Set([...view.unreadable, ...broken, ...unparsedImporters]));
   const reason = bad.length ? `degraded: could not read or parse ${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ` and ${bad.length - 10} more` : ''}` : `checked ${clients.size} file(s) that create a Supabase client`;
-  return { status: 'ran', reason, findings, subjects, evidence: { clientFiles: clients.size, unread: bad } };
+  return { status: 'ran', degraded: bad.length > 0, reason, findings, subjects, evidence: { clientFiles: clients.size, unread: bad } };
 }

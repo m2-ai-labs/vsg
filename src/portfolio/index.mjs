@@ -48,7 +48,7 @@ export function prune(root, now) {
   return removed;
 }
 
-const fromResult = (r) => ({ verdict: r.verdict, mustFix: r.counts.blocking, notRun: r.coverage.filter((c) => c.status === 'not_run').map((c) => c.id), report: r.outputs.report });
+const fromResult = (r) => ({ verdict: r.verdict, mustFix: r.counts.mustFix ?? r.counts.blocking, notRun: r.coverage.filter((c) => c.status === 'not_run').map((c) => c.id), report: r.outputs.report });
 
 /**
  * Runs every product. deps: { home, checks, registry, now, progress, prepareLive } where prepareLive(url, repo) authorizes a url

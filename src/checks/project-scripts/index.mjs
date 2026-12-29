@@ -187,7 +187,7 @@ export async function run(ctx) {
   }
   const summary = Object.values(results).map((r) => `${r.name}: ${r.status}`).join(', ');
   return {
-    status: 'ran', reason: notRunReasons.length ? `degraded: some scripts did not run (${notRunReasons.join('; ')})` : '', findings,
+    status: 'ran', degraded: notRunReasons.length > 0, reason: notRunReasons.length ? `degraded: some scripts did not run (${notRunReasons.join('; ')})` : '', findings,
     dataVersions: { projectCode: executed, scripts: summary || 'none' },
     evidence,
   };

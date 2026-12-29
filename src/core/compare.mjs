@@ -6,8 +6,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { sealHolds } from '../live/resources.mjs';
+import { readOwnerRules, withAnswer } from '../agent/rules.mjs';
 import { cleanLine } from './findings.mjs';
+import { reviewDecision } from './review-policy.mjs';
 import { isDegraded, unprovenSerious } from './gate.mjs';
+
+const ownerAnswers = (repo) => { try { return readOwnerRules(repo).rules; } catch { return []; } };
 
 export const STATES = ['fixed', 'still_present', 'new', 'cannot_verify'];
 
@@ -28,7 +32,7 @@ export function projectIdentity(repo) {
   if (config) {
     try {
       const c = JSON.parse(config.toString('utf8').replace(/^\uFEFF/, ''));
-      relevant = JSON.stringify([c?.authHelpers ?? null, c?.publicTables ?? null, c?.requiredChecks ?? null, c?.licenseAllow ?? null]);
+      relevant = JSON.stringify([c?.authHelpers ?? null, c?.publicTables ?? null, c?.requiredChecks ?? null, c?.licenseAllow ?? null, ...(c?.generatedFiles ? [c.generatedFiles] : [])]);
       if (relevant === '[null,null,null,null]') relevant = '\0none';
     } catch { relevant = config.toString('utf8'); }
   }
@@ -107,6 +111,14 @@ const marksOf = (f) => `${f.subject ?? ''} ${f.location?.url ?? ''}`.match(/\[hi
 // what kept the earlier run from a pass counts the same way: a must-fix, or a serious review finding nobody proved
 const heldGate = (f) => f.status !== 'accepted' && unprovenSerious(f);
 
+/** An earlier finding whose rule the owner has answered since: the owner's word settled it, so it does not hold a later run back. */
+function settledByOwner(f, owner) {
+  const rule = withAnswer(f.review?.rule, owner);
+  if (!rule || rule === f.review.rule) return false;
+  const now = reviewDecision({ ...f, review: { ...f.review, rule } }).then;
+  return now === 'close' || (rule.outdated === true && reviewDecision(f).then === 'ask');
+}
+
 const brief = (f) => ({ id: f.id, fingerprint: f.fingerprint, check: f.check, title: inert(f.title), severity: f.severity, location: f.location, wasBlocking: f.blocking === true || heldGate(f) });
 
 // A secret does not stop being leaked because VSG no longer sees it where it was.
@@ -117,9 +129,11 @@ const goneNoteOf = (f) => (typeof f.goneNote === 'string' && f.goneNote ? f.gone
 /**
  * previous: an earlier findings.json document. current: { vsgVersion, runtimeSnapshot, settings, mode, extended, coverage, findings }.
  * repo: the project root now. scopedFiles: Set of posix paths this run could see.
+ * changed(finding, before, after): whether the code behind a review finding changed between the two sets of file hashes (agent/change.mjs);
+ * files: the file hashes of this run.
  * Returns { comparable, notes, counts, items } where items is [{ state, reason, previous?, current?, movedFrom? }].
  */
-export function compareRuns(earlier, latest, { repo, scopedFiles, acceptances, retests = new Map() }) {
+export function compareRuns(earlier, latest, { repo, scopedFiles, acceptances, retests = new Map(), changed = () => 'unknown', files = null }) {
   const previous = cleanDeep(earlier);
   // Must-fix findings an earlier retest could not verify stay open in every later retest, until fixed or accepted by hand.
   const listedNow = new Set(previous.findings.map((f) => f.fingerprint));
@@ -141,20 +155,28 @@ export function compareRuns(earlier, latest, { repo, scopedFiles, acceptances, r
   else if (otherSettings) notes.push('vsg.config.json changed between the two runs. A finding that is gone may be hidden by the new settings, so it is not counted as fixed.');
   if (!previous.project && current.project) notes.push('The earlier run was made by a VSG that did not record which folder it looked at. Make sure both runs are of the same project.');
 
+  const owner = ownerAnswers(repo);
+  const before = previous.sourceSnapshot?.end?.files ?? null;
+  // a repair seen by a retest in between still counts, when that retest could not finish
+  const changeOf = (p) => (p.repairRecorded === true ? 'relevant' : changed(p, before, files));
+
   const coverage = new Map(current.coverage.map((c) => [c.id, c]));
   // a finding that decided comes before a "could not verify" one on the same subject
   const freshBySubject = (p) => {
     const same = fresh.filter((f) => !claimed.has(f.fingerprint) && f.check === p.check && f.subject && f.subject === p.subject);
     return same.find((f) => f.unverified !== true) ?? same[0];
   };
-  const byFingerprint = new Map(current.findings.map((f) => [f.fingerprint, f]));
-  const previousFingerprints = new Set(previous.findings.map((f) => f.fingerprint));
-  const fresh = current.findings.filter((f) => !previousFingerprints.has(f.fingerprint));
+  // a finding merged from two checks answers to the ids of both (findings.mjs)
+  const idsOf = (f) => [f.fingerprint, ...(f.alsoFingerprints ?? []), ...(f.absorbedFingerprints ?? [])];
+  const byFingerprint = new Map(current.findings.flatMap((f) => [...(f.alsoFingerprints ?? []), ...(f.absorbedFingerprints ?? [])].map((id) => [id, f])));
+  for (const f of current.findings) byFingerprint.set(f.fingerprint, f);
+  const previousFingerprints = new Set(previous.findings.flatMap(idsOf));
+  const fresh = current.findings.filter((f) => !idsOf(f).some((id) => previousFingerprints.has(id)));
   const claimed = new Set(); // fingerprints of current findings matched to a moved earlier finding
   const items = [];
 
   for (const p of previous.findings) {
-    const same = byFingerprint.get(p.fingerprint);
+    const same = byFingerprint.get(p.fingerprint) ?? idsOf(p).map((id) => byFingerprint.get(id)).find(Boolean);
     // what VSG's own rerun of the earlier confirming test showed (agent/retest.mjs)
     const rerun = p.check === 'agent-review' ? retests.get(p.fingerprint) : undefined;
     if (same && rerun?.state === 'not-reproduced') { items.push({ state: 'cannot_verify', reason: 'Your assistant reports it again, although the test that confirmed it no longer shows the flaw. Check it by hand.', previous: brief(p), current: brief(same) }); continue; }
@@ -163,7 +185,7 @@ export function compareRuns(earlier, latest, { repo, scopedFiles, acceptances, r
     if (same && p.check === 'public-cache-private' && p.blocking && !same.blocking && same.status !== 'accepted') { items.push({ state: 'cannot_verify', reason: 'VSG still reports it, but can no longer tie it to a signed-in page. That is not a repair. Check it by hand.', previous: brief(p), current: brief(same) }); continue; }
     if (same?.review?.reproduction === 'not-reproduced') { items.push({ state: 'cannot_verify', reason: 'Your assistant reports it again, and this time its test did not show it. A test that does not show a flaw is not proof that it is gone. Check it by hand.', previous: brief(p), current: brief(same) }); continue; }
     if (same && declaredPublic(same)) { items.push({ state: 'still_present', reason: DECLARED_REASON, previous: brief(p), current: brief(same) }); continue; }
-    if (same) { items.push({ state: 'still_present', reason: same.status === 'accepted' ? 'Still there. It is recorded as accepted.' : 'Still there.', previous: brief(p), current: brief(same) }); continue; }
+    if (same) { items.push({ state: 'still_present', reason: same.closedByRule ? 'Still there. You said the app is meant to work this way.' : same.status === 'accepted' ? 'Still there. It is recorded as accepted.' : 'Still there.', previous: brief(p), current: brief(same) }); continue; }
     // The same problem reported from another file: the code moved or the file was renamed. That is not a fix.
     const moved = p.identity ? fresh.find((f) => !claimed.has(f.fingerprint) && f.identity === p.identity && f.check === p.check && ruleIds(f) === ruleIds(p)) : null;
     if (moved) {
@@ -203,13 +225,19 @@ export function compareRuns(earlier, latest, { repo, scopedFiles, acceptances, r
     // test that confirmed it, run again unchanged by VSG, can show that it is gone.
     if (p.check === 'agent-review') {
       const item = p.review?.item;
+      if (settledByOwner(p, owner)) { cannot('You have said since the earlier run how the app is meant to work here, and the new review does not report it.'); items.at(-1).previous.wasBlocking = false; continue; }
+      // a problem VSG could not read may be this very one
+      if (current.coverage.some((c) => c.code === 'findings-rejected')) { cannot('VSG could not use everything your assistant reported in the new review, so this problem may be among it.'); continue; }
       if (rerun?.state !== 'not-reproduced') {
         cannot(`${rerun?.reason ?? 'VSG did not run the test that confirmed it, so nothing shows that the flaw is gone.'} Check it by hand; only the owner can then record it in vsg.accept.json.`);
         continue;
       }
       if (!current.coverage.some((c) => c.id.startsWith('review:') && c.accounted?.includes(item))) { cannot(`The new review does not account for ${item}, so VSG cannot tell whether the problem is gone.`); continue; }
       if (fresh.some((f) => f.check === 'agent-review' && f.review?.item === item)) { cannot(`The new review reports a different problem on ${item}. It may be the same one described another way. Check it by hand.`); continue; }
-      fixed(rerun.reason);
+      // the same code with another test result was not repaired: the test, or something around it, answered differently
+      const why = { none: 'The result changed without a recorded repair. VSG cannot say it is fixed.', unrelated: 'The result changed, but no file that this problem rests on did. VSG cannot say it is fixed.', unknown: 'The earlier run did not record which files it saw, so VSG cannot tell whether the code was repaired.' }[changeOf(p)];
+      if (why) { cannot(`${why} Check it by hand.`); continue; }
+      fixed(`${rerun.reason} The code behind it changed since the earlier run.`);
       continue;
     }
     // Subject-based verdict: "fixed" means the same thing was looked at again and judged safe.
@@ -263,7 +291,8 @@ export function compareRuns(earlier, latest, { repo, scopedFiles, acceptances, r
   const taken = items.filter((i) => i.state === 'accepted').length;
   if (taken) counts.accepted = taken;
   const open = items.filter((i) => i.state === 'cannot_verify' && i.previous.wasBlocking);
-  const unresolved = open.map((i) => previous.findings.find((f) => f.fingerprint === i.previous.fingerprint));
+  const unresolved = open.map((i) => previous.findings.find((f) => f.fingerprint === i.previous.fingerprint))
+    .map((f) => (f.check === 'agent-review' && changeOf(f) === 'relevant' ? { ...f, repairRecorded: true } : f));
   return { unresolved, comparable: sameBuild, previousRun: { finishedAt: Number.isNaN(Date.parse(previous.finishedAt)) ? null : previous.finishedAt, mode: previous.mode ?? null, vsgVersion: previous.vsgVersion ?? null, verdict: ['PASS', 'BLOCKED', 'INCOMPLETE'].includes(previous.verdict) ? previous.verdict : null }, notes, counts, items };
 }
 

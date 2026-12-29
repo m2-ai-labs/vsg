@@ -64,8 +64,8 @@ test('exit 1: the vulnerable sample is blocked, with the five-part form and a re
   assert.equal(first(r), 'BLOCKED: 4 must-fix findings');
   assert.match(r.stdout, /^Level: Quick$/m);
   assert.equal((r.stdout.match(/^ {2}Must fix \d of 4:/gm) ?? []).length, 4);
-  assert.match(r.stdout, /^Next: Open the report, copy the repair brief/m);
-  const report = fs.readFileSync(path.join(out, 'report.md'), 'utf8');
+  assert.match(r.stdout, /^Next: Open report-details\.md, copy the repair brief/m);
+  const report = fs.readFileSync(path.join(out, 'report-details.md'), 'utf8');
   const mustFix = report.slice(report.indexOf('## Must fix'), report.indexOf('## Not tested'));
   for (const part of ['- What: ', '- Where: ', '- Why it matters: ', '- How to fix: ', '- How to verify: ', '- Repair brief (copy this into your coding assistant):']) {
     assert.equal(mustFix.split(part).length - 1, 4, `each of the four must-fix findings has "${part.trim()}"`);
@@ -95,7 +95,7 @@ test('exit 2: a required check that did not run, or ran with reduced coverage, i
   assert.equal(first(notRun), 'INCOMPLETE: 1 required check did not run');
   assert.match(notRun.stdout, /Did not run: stripe-webhook \(required\): forced by the test/);
 
-  const reduced = vsg(['scan', fixed, '--out', dir('out')], { VSG_TEST_STUB_DIR: stubChecks({ 'env-exposure': "return { status: 'ran', reason: 'degraded: 3 file(s) could not be read', findings: [], evidence: {} };" }) });
+  const reduced = vsg(['scan', fixed, '--out', dir('out')], { VSG_TEST_STUB_DIR: stubChecks({ 'env-exposure': "return { status: 'ran', degraded: true, reason: 'degraded: 3 file(s) could not be read', findings: [], evidence: {} };" }) });
   assert.equal(reduced.status, 2, reduced.stderr);
   assert.equal(first(reduced), 'INCOMPLETE: 1 required check ran with reduced coverage');
   assert.match(reduced.stdout, /Reduced coverage: env-exposure \(required\): 3 file\(s\) could not be read/);
@@ -106,7 +106,7 @@ test('exit 2: a required check that did not run, or ran with reduced coverage, i
 });
 
 test('exit 2: reduced coverage in an optional check does not change a pass, and is still listed', () => {
-  const r = vsg(['scan', path.join(sample, 'fixed'), '--out', dir('out')], { VSG_TEST_STUB_DIR: stubChecks({ 'install-posture': "return { status: 'ran', reason: 'degraded: one lockfile was unreadable', findings: [], evidence: {} };" }) });
+  const r = vsg(['scan', path.join(sample, 'fixed'), '--out', dir('out')], { VSG_TEST_STUB_DIR: stubChecks({ 'install-posture': "return { status: 'ran', degraded: true, reason: 'degraded: one lockfile was unreadable', findings: [], evidence: {} };" }) });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /Reduced coverage: install-posture: one lockfile was unreadable/);
 });
@@ -114,7 +114,8 @@ test('exit 2: reduced coverage in an optional check does not change a pass, and 
 test('exit 1 with a gap: findings and a missing required check are both reported, and blocked wins', () => {
   const r = vsg(['scan', path.join(sample, 'vulnerable'), '--out', dir('out')], { VSG_TEST_STUB_DIR: stubChecks({ 'stripe-webhook': "return { status: 'not_run', reason: 'forced by the test', findings: [], evidence: {} };" }) });
   assert.equal(r.status, 1, r.stderr);
-  assert.equal(first(r), 'BLOCKED: 3 must-fix findings and 1 required check did not run');
+  assert.equal(first(r), 'BLOCKED: 3 must-fix findings');
+  assert.match(r.stdout, /^1 required check did not run\.$/m);
   assert.match(r.stdout, /Did not run: stripe-webhook \(required\)/);
 });
 
@@ -138,7 +139,7 @@ test('a required check can only be removed with a reason, and the removal is sho
   const out = dir('out');
   const r = vsg(['scan', repo, '--out', out], { VSG_TEST_STUB_DIR: stubChecks({ 'stripe-webhook': "return { status: 'not_run', reason: 'forced by the test', findings: [], evidence: {} };" }) });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /payments are handled by another service/);
+  assert.match(fs.readFileSync(path.join(out, 'report-details.md'), 'utf8'), /payments are handled by another service/);
 });
 
 test('interrupted: a killed run leaves no result behind, and the next run on the same output folder works', async () => {

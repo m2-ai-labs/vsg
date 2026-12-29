@@ -103,7 +103,8 @@ test('F4: route-auth leaves a guest payment with a server price alone, and still
   write(dir, file, buy('body.amount'));
   const unsafe = scan(dir);
   assert.equal(unsafe.verdict, 'BLOCKED');
-  assert.match(JSON.stringify(unsafe.mustFix), /without checking who is calling/i);
+  // the price is what blocks: starting a checkout signed out is meant, so route-auth only lists it to be decided
+  assert.match(JSON.stringify(unsafe.mustFix), /Customers can choose what they pay/);
   write(dir, file, buy('1999'));
   const again = scan(dir, '--compare', unsafe.out);
   const items = JSON.parse(fs.readFileSync(path.join(again.out, 'findings.json'), 'utf8')).comparison.items;
@@ -123,7 +124,8 @@ test('F5: a tool or an empty reason accepts nothing; a person can, and the first
   accept('Sam Rivera', 'the key was revoked last week');
   const held = scan(dir);
   assert.equal(held.verdict, 'PASS');
-  assert.match(held.headline, /^PASS: resting on 1 accepted must-fix finding, the highest rated critical \(1 critical\), accepted by Sam Rivera/);
+  assert.equal(held.headline, 'PASS: resting on 1 accepted must-fix finding');
+  assert.match(held.details.join(' '), /^The highest rated of them is critical \(1 critical\)\. Accepted by Sam Rivera/);
   assert.equal(held.counts.acceptedMustFix.count, 1);
   assert.ok(fs.readFileSync(path.join(held.out, 'report.md'), 'utf8').startsWith(`# ${held.headline}`));
 });
@@ -132,14 +134,14 @@ test('a first run with an item VSG could not verify passes, and the first lines 
   const dir = project({ 'package.json': pkg({ '@supabase/supabase-js': '2.0.0' }), 'lib/db.js': "import { createClient } from '@supabase/supabase-js';\nexport const db = createClient(process.env.URL, process.env.ANON);\nexport const all = () => db.from('orders').select('*');\n" });
   const run = scan(dir);
   assert.deepEqual([run.verdict, run.code, run.counts.unverified], ['PASS', 0, 1]);
-  assert.match(run.headline, /; 1 thing could not be verified; known holes in your packages were not looked up \(offline\)$/);
+  assert.match(run.details.join(' '), /1 thing could not be verified\. Known holes in your packages were not looked up \(offline\)\.$/);
   assert.match(run.couldNotVerify[0].toVerify, /supabase\/migrations\//);
   const text = spawnSync(process.execPath, [path.resolve('bin/vsg.mjs'), 'scan', dir, '--offline', '--out', path.join(work, 'text-out')], { encoding: 'utf8', env: { ...process.env, VSG_HOME: path.join(work, 'home') } }).stdout.split('\n');
   assert.equal(text[0].trim(), run.headline);
-  assert.match(text[1], /^\s*Not verified: VSG found no migrations/);
+  assert.match(text.slice(1, 8).join('\n'), /^\s*Not verified: VSG found no migrations/m);
   const report = fs.readFileSync(path.join(run.out, 'report.md'), 'utf8').split('\n');
   assert.equal(report[0], `# ${run.headline}`);
-  assert.match(report[2], /^- Not verified: /);
+  assert.ok(report.slice(1, 12).some((l) => l.startsWith('- Not verified: ')));
 });
 
 const open = hook('const event = JSON.parse(body);');
@@ -164,7 +166,7 @@ test('a record added between two runs does not spoil the retest of what was fixe
   record(dir, first, ['api/b/']);
   const run = scan(dir, '--compare', first.out);
   assert.deepEqual([run.verdict, run.code, run.comparison.counts.fixed, run.comparison.counts.accepted], ['PASS', 0, 1, 1]);
-  assert.match(run.headline, /^PASS: since the earlier run 1 fixed, 1 accepted by Sam Rivera; /);
+  assert.match(run.details[0], /^Since the earlier run: 1 fixed, 1 accepted by Sam Rivera\./);
 });
 
 test('two accepted and nothing fixed passes, and says what it rests on', () => {
@@ -173,7 +175,7 @@ test('two accepted and nothing fixed passes, and says what it rests on', () => {
   record(dir, first, ['api/a/', 'api/b/']);
   const run = scan(dir, '--compare', first.out);
   assert.deepEqual([run.verdict, run.comparison.counts.fixed, run.comparison.counts.accepted], ['PASS', 0, 2]);
-  assert.match(run.headline, /resting on 2 accepted must-fix findings, the highest rated high \(2 high\), accepted by Sam Rivera/);
+  assert.match([run.headline, ...run.details].join(' '), /resting on 2 accepted must-fix findings .*The highest rated of them is high \(2 high\)\. Accepted by Sam Rivera/);
 });
 
 test('another setting changed between the runs still means nothing is called fixed', () => {

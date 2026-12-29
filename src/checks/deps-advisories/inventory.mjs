@@ -5,9 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { graphKind, manifestDeps, normPyName, pyprojectDeps, readLockGraph, registryPolicy, requirementsFacts, workspaceMatcher } from '../_lib/lockfiles.mjs';
-import { projectFiles, readText } from '../_lib/source.mjs';
+import { noteNotLookedAt, projectFiles, readText } from '../_lib/source.mjs';
 import { decodeText } from '../../core/scope.mjs';
 import { declaredPrivate } from './privacy.mjs';
+import { savedCopyOf } from '../../core/nested.mjs';
 
 export const MAX_LOCKFILE_BYTES = 32 * 1024 * 1024;
 const MAX_LINKING_BYTES = 1024 * 1024;
@@ -194,7 +195,10 @@ export function inventory(ctx) {
   const unlocked = packageJsons.filter((f) => {
     if (covered.has(dirOf(f))) return false;
     const pj = packageJson(ctx, f);
-    return pj !== null && manifestDeps(pj).length > 0;
+    if (pj === null || !manifestDeps(pj).length) return false;
+    const original = savedCopyOf(f, packageJsons, (x) => packageJson(ctx, x)?.name);
+    if (original) noteNotLookedAt(ctx, f, `a saved copy of ${original} in a tool's own folder`);
+    return !original;
   });
   // a binary bun.lockb cannot be read
   for (const f of files.filter((x) => base(x) === 'bun.lockb' && !present.has(join(dirOf(x), 'bun.lock')))) {

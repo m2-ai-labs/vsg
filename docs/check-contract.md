@@ -13,7 +13,7 @@ This is the frozen contract for a VSG check. A check is one folder, `src/checks/
 | `modes` | Any of `scan`, `deep`, `url`, `release`. In-house code checks use `['scan', 'deep', 'release']`. |
 | `requiredIn` | Leave as `[]`. The gate table in `src/core/gate.mjs` decides what is required. |
 | `applies(ctx)` | `true`, or `{ applies: false, reason }` when the project has nothing for this check. |
-| `run(ctx)` | Returns `{ status: 'ran', reason, findings, evidence }`. Start `reason` with `degraded: ` when part of the input could not be read or parsed. Throwing marks the check as not run. |
+| `run(ctx)` | Returns `{ status: 'ran', reason, findings, evidence }`. Set `degraded: true` when part of the input could not be read or parsed, and say which in `reason`. Only the field counts: a `reason` that starts with `degraded: ` is read as the field for checks from `VSG_EXTRA_CHECKS_DIR` alone. Optional: `code` (a short fixed name for the state) and `scope` (what was covered). Throwing marks the check as not run. A static check also has a time budget (60 seconds, or `timeBudgetSec`): one that uses it up counts as reduced coverage and says what it did not finish. |
 | `extended` | `true` only for checks that need a downloaded tool or a token, or that run project code. Such a check is selected only with `--extended`. In-house checks do not set it. |
 
 A check in the default profile must:
@@ -55,6 +55,7 @@ Each raw finding is an object:
 | `evidence` | The file, line and the few tokens that prove it. Never a secret value. |
 | `cwe`, `refs` | Where they apply. |
 | `unverified` | `true` for a "could not verify" item. See below. |
+| `unlock` | Optional, for a "could not verify" item: the one step that would let VSG check it. Shown in the result. |
 
 Write for a builder who is not a security specialist. No jargon without a plain explanation. No em-dashes.
 

@@ -1,6 +1,7 @@
 {
   "name": "guarddog",
   "version": "3.2.0",
+  "imageMB": 462,
   "license": "Apache-2.0",
   "homepage": "https://github.com/DataDog/guarddog",
   "releaseUrl": "https://github.com/DataDog/guarddog/releases/tag/v3.2.0",

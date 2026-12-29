@@ -8,7 +8,7 @@ import { findKeys, isExampleFile } from '../_lib/key-shapes.mjs';
 import { largeFileSize, noteNotLookedAt, projectFiles, readText, searchPieces, skippedReads } from '../_lib/source.mjs';
 import { isTestPath } from '../_lib/test-files.mjs';
 import { foldedStrings } from './folded.mjs';
-import { eachAddition, MAX_COMMITS, readHistory } from './history.mjs';
+import { eachAddition, readHistory } from './history.mjs';
 import { repositoryView } from './ignore.mjs';
 import { buildFinding, historyFinding, loneAwsFinding, noHistoryFinding, sourceFinding, testPathFinding } from './text.mjs';
 
@@ -16,7 +16,7 @@ export const id = 'secret-keys';
 export const title = 'Live provider keys in source files, build output and git history';
 export const modes = ['scan', 'deep', 'release'];
 export const requiredIn = [];
-export const timeoutSec = 300;
+export const timeoutSec = 600;
 
 export const applies = () => true;
 
@@ -184,9 +184,9 @@ function judgeBuild(file, found, out) {
 }
 
 /** Keys added by earlier commits that the current source no longer holds: one finding per file and provider. */
-function judgeHistory(output, out, known) {
+function historyJudge(out, known) {
   const groups = new Map(); // file, provider, strength -> { hit, commit, values }
-  eachAddition(output, (commit, file, added) => {
+  const read = (output) => eachAddition(output, (commit, file, added) => {
     if (skippedSource(file)) return;
     for (const hit of withValues(added).filter((h) => !h.placeholder)) {
       const value = hit.value;
@@ -203,15 +203,18 @@ function judgeHistory(output, out, known) {
       groups.set(k, g);
     }
   });
-  for (const k of [...groups.keys()].sort()) {
-    const g = groups.get(k);
-    if (!g.strong && groups.has(`${g.file}\u0000${g.provider}\u00000`)) continue;
-    const subject = `history:${g.provider}:${g.commit}:${g.file}`;
-    out.subjects.push({ id: subject, file: g.file, state: g.strong ? 'vulnerable' : 'unverified' });
-    const finding = g.strong ? historyFinding(g.hit, g.file, g.commit, g.values.size)
-      : g.testPath ? testPathFinding(g.hit, g.file, 'history') : loneAwsFinding(g.hit, g.file, 'history');
-    out.findings.push({ ...finding, subject });
-  }
+  const finish = () => {
+    for (const k of [...groups.keys()].sort()) {
+      const g = groups.get(k);
+      if (!g.strong && groups.has(`${g.file}\u0000${g.provider}\u00000`)) continue;
+      const subject = `history:${g.provider}:${g.commit}:${g.file}`;
+      out.subjects.push({ id: subject, file: g.file, state: g.strong ? 'vulnerable' : 'unverified' });
+      const finding = g.strong ? historyFinding(g.hit, g.file, g.commit, g.values.size)
+        : g.testPath ? testPathFinding(g.hit, g.file, 'history') : loneAwsFinding(g.hit, g.file, 'history');
+      out.findings.push({ ...finding, subject });
+    }
+  };
+  return { read, finish };
 }
 
 export async function run(ctx) {
@@ -248,13 +251,16 @@ export async function run(ctx) {
   if (build.capped) gaps.push(`the build output has more than ${MAX_BUILD_FILES} files and the rest were not read`);
 
   let history = 'not part of a scan run';
+  let searched = 'none';
   if (ctx.mode === 'deep' || ctx.mode === 'release') {
-    const read = await readHistory(ctx);
+    const judge = historyJudge(out, known);
+    const read = await readHistory(ctx, judge.read);
     let why = '';
     if (read.state === 'read') {
-      judgeHistory(read.output, out, known);
+      judge.finish();
       why = read.partial;
-      history = why ? `read in part: ${why}` : `read, up to the last ${MAX_COMMITS} commits`;
+      history = why ? `read in part: ${why}` : `read, all ${read.commits} commits`;
+      searched = why ? 'part' : 'all';
     } else {
       history = read.note;
       if (read.state === 'failed') why = read.note;
@@ -269,6 +275,7 @@ export async function run(ctx) {
     status: 'ran',
     reason: gaps.length ? `degraded: ${gaps.join('; ')}` : '',
     ...(gaps.length ? { degraded: true } : {}),
+    scope: { history: searched },
     findings: out.findings,
     subjects: out.subjects,
     evidence: { filesScanned, buildFilesScanned, git: view.git, history, unreadFiles: unread },

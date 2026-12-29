@@ -316,7 +316,18 @@ function viewFinding(state, v, subject, exposed) {
   if (!exposed.has(v.schema) || v.invoker || !openRoles(v.privs, 'select').length) return null;
   const { protectedBy, unclear } = viewReads(state, v);
   const view = qt(v.schema, v.name);
-  const fix = v.materialized ? `revoke all on ${view} from anon, authenticated;` : `alter view ${view} set (security_invoker = true);\n-- or, if only your server should read it: revoke all on ${view} from anon, authenticated;`;
+  // a view meant to be read by everyone shows nothing once the table's rules apply, so who should read it is the owner's to say
+  const writable = !v.materialized && ['insert', 'update', 'delete'].some((what) => openRoles(v.privs, what).length);
+  const writes = `revoke insert, update, delete, truncate on ${view} from anon, authenticated;`;
+  const fix = v.materialized
+    ? `-- Decide who may read these rows. If only your server: revoke all on ${view} from anon, authenticated; (pages that read it with the public key then get nothing).\n-- If everyone, on purpose: keep it, check which columns and rows it holds, and record this item as an accepted risk. Either way take away writing:\n${writes}`
+    : [
+      '-- First decide: is everyone meant to read what this view selects (a public page, say)?',
+      `-- YES: keep reading, and take away writing, which a simple view passes on to the table without its rules:\n${writes}`,
+      `-- Then check the columns and rows it selects, since anyone can read them, and record this item as an accepted risk.`,
+      `-- NO, each user should see only what the table's policies allow (roles the policies refuse will see nothing):\nalter view ${view} set (security_invoker = true);`,
+      `-- NO, only your server reads it (pages that use the public key will get nothing):\nrevoke all on ${view} from anon, authenticated;`,
+    ].join('\n');
   const verify = `${APPLY} Query the view as a test user and confirm only permitted rows come back. ${RERUN}`;
   if (protectedBy.length) {
     const tables = [...new Set(protectedBy)].sort().join(', ');
@@ -324,7 +335,7 @@ function viewFinding(state, v, subject, exposed) {
       cwe: ['CWE-863'], refs: [VIEW_DOCS],
       title: `View ${view} bypasses row level security`,
       description: `The view reads ${tables}, which has row level security. A ${v.materialized ? 'materialized view stores a copy of the rows that no policy protects' : 'view runs with its owner\'s rights unless security_invoker is set, so those rules are not applied'}.`,
-      impact: `Anyone who can query ${view} can read rows from ${tables} that the table itself would refuse to show them.`,
+      impact: `Anyone who can query ${view} can read rows from ${tables} that the table itself would refuse to show them.${writable ? ` Visitors are also allowed to write to ${view}, and a simple view passes a change on to the table with the same rules skipped.` : ''}`,
       fix, verify,
     });
   }
@@ -342,7 +353,8 @@ function viewFinding(state, v, subject, exposed) {
 function bucketFinding(b, subject) {
   if (b.public === false) return null;
   const name = lit(b.id);
-  const fix = `update storage.buckets set public = false where id = ${name};\n-- Serve files with signed URLs (createSignedUrl) or add storage.objects policies limited to the owner.`;
+  // making it private breaks every page that shows these files by their public address
+  const fix = `-- First decide: may anyone who has the address see every file in this bucket?\n-- YES (pictures on a public page): keep it public, or those pictures stop loading. Put nothing private in it, and record this item as an accepted risk.\n-- NO: run the line below. Public addresses stop working at once, so change the app to use signed URLs (createSignedUrl) or storage.objects policies limited to the owner.\nupdate storage.buckets set public = false where id = ${name};`;
   const verify = `${APPLY} Open an old public file address in a private browser window and confirm it no longer downloads. ${RERUN}`;
   if (b.public && !b.unknownId && PUBLIC_BUCKET.has(b.id)) return null;
   if (b.public && !b.unknownId && PRIVATE_BUCKET.test(b.id)) {
@@ -359,7 +371,7 @@ function bucketFinding(b, subject) {
     title: `Could not verify: whether storage bucket ${name} should be public`,
     description: b.public === null || b.unknownId ? 'VSG cannot read from the SQL which bucket this is or whether it ends up public.' : 'The bucket is public: anyone with a file address can download from it. Its name does not say whether the files are meant for everyone.',
     impact: 'If the files are private, anyone who gets or guesses a file address can download them without signing in.',
-    fix: `If the files are private:\n${fix}`,
+    fix,
     verify: 'Look at what the bucket holds. If every file may be seen by anyone, accept this item; otherwise make the bucket private and run VSG again.',
   });
 }

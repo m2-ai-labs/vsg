@@ -302,7 +302,7 @@ export async function run(ctx) {
   }
 
   const problems = [...bad].sort();
-  return { status: 'ran', reason: problems.length ? `degraded: could not read or parse ${problems.map(shown).join(', ')}` : '', findings, subjects, evidence: {} };
+  return { status: 'ran', degraded: problems.length > 0, reason: problems.length ? `degraded: could not read or parse ${problems.map(shown).join(', ')}` : '', findings, subjects, evidence: {} };
 }
 
 const NOT_A_CHECK = /^(?:next(?:\/|$)|react|express$|zod$|h3$|nuxt|@remix-run\/|@sveltejs\/|hono(?:\/|$)|jsonwebtoken|jose|@auth\/|next-auth|@supabase\/|stripe|resend|next-turnstile)/;

@@ -40,7 +40,8 @@ async function retest(from, to) {
 
 // ---- route handlers ----
 
-const ROUTE = 'app/api/projects/route.ts';
+// under admin/, so that a change nobody is checked for blocks: see _lib/exposure.mjs
+const ROUTE = 'app/api/admin/projects/route.ts';
 const INSERT = "const { data } = await db.insert(projects).values(await req.json());\n  return Response.json(data);";
 const route = (body, head = '') => `${head}\nexport async function POST(req: Request) {\n  ${body}\n}\n`;
 const open = route(INSERT);
@@ -157,8 +158,8 @@ const at = (findings) => findings.map((f) => `${f.blocking ? 'block' : 'ask'} ${
 
 test('a very long expression costs one file, not the whole check', async () => {
   const long = `const x = ${Array.from({ length: 60000 }, (_, i) => `a${i % 10}`).join(' + ')};`;
-  const routes = await once(project({ 'app/api/long/route.ts': route(`${long}\n  ${INSERT}`), 'app/api/open/route.ts': open }), 'route-auth');
-  assert.deepEqual(at(routes.findings), ['ask app/api/long/route.ts', 'block app/api/open/route.ts']);
+  const routes = await once(project({ 'app/api/long/route.ts': route(`${long}\n  ${INSERT}`), 'app/api/admin/open/route.ts': open }), 'route-auth');
+  assert.deepEqual(at(routes.findings), ['ask app/api/long/route.ts', 'block app/api/admin/open/route.ts']);
   assert.equal(routes.coverage.status, 'ran');
   assert.match(routes.coverage.reason, /^degraded: could not follow app\/api\/long\/route\.ts/);
   assert.match(routes.findings.find((f) => !f.blocking).description, /too deeply/);
@@ -196,7 +197,8 @@ test('an insert into a public-sounding table asks, until the project lists it as
 test('middleware lowers a block only when it looks up the caller, turns someone away and covers the route', async () => {
   const run = async (middleware) => at((await once(project({ [ROUTE]: open, 'middleware.ts': middleware }), 'route-auth')).findings);
   const block = [`block ${ROUTE}`];
-  const ask = [`ask ${ROUTE}`];
+  // a middleware that looks up the caller and covers the route: VSG cannot tell, which its note says; nothing is listed
+  const ask = [];
   const starter = (test) => `export async function middleware(request) { const { data: { user } } = await supabase.auth.getUser(); if (!user && ${test}) return NextResponse.redirect(new URL('/login', request.url)); return NextResponse.next(); }\n`;
   assert.deepEqual(await run(starter("!request.nextUrl.pathname.startsWith('/login') && !request.nextUrl.pathname.startsWith('/auth')")), ask);
   assert.deepEqual(await run(starter("request.nextUrl.pathname.startsWith('/dashboard')")), block);

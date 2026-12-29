@@ -4,7 +4,7 @@ Checks whether installing packages in your project is protected against a malici
 
 ## What it finds
 
-- A `package.json` that asks for packages with no lockfile (the file that records the exact version of each package), one finding per project.
+- A `package.json` that asks for packages with no lockfile (the file that records the exact version of each package), one finding per project. A folder another project installs by path (`file:vendor/kit`) is covered by that project's lockfile.
 - Automated build workflows that install packages with no dependency firewall (a guard that blocks known bad packages).
 - pnpm set to let every package run its own install script.
 - npm not set to ignore install scripts.

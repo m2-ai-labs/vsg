@@ -1,7 +1,9 @@
 // route-auth: a Next.js route handler that writes data, sends mail or charges without checking who is calling.
 // Behavior spec: docs/checks/route-auth.md. Reads source text and syntax trees only; the judgment lives in ../_lib/auth-flow.mjs.
+import { CHECK_LIMIT, limitedFinding, worksSignedOut } from '../_lib/signed-out.mjs';
+import { COULD_NOT_TELL, couldNotTell, DECIDE, openFinding, privilegedPlace, protection, reachable, routeArea, strongSignal, unsettledTitle, VERIFY_CALLER, whoMayCall } from '../_lib/exposure.mjs';
 import path from 'node:path';
-import { createAnalyzer, explain, helperFindings, signInAdvice, verdictOf } from '../_lib/auth-flow.mjs';
+import { createAnalyzer, CREDENTIAL_HEADER, explain, helperFindings, signInAdvice, verdictOf } from '../_lib/auth-flow.mjs';
 import { isFunction, lineOf, unwrap, walk } from '../_lib/js-ast.mjs';
 import { isDeclarationFile, isTestPath } from '../_lib/test-files.mjs';
 import { followHandler } from '../stripe-webhook/flow.mjs';
@@ -144,7 +146,7 @@ function guardSigns(program) {
       if (REJECTS.test(name ?? '')) signs.rejects = true;
       if (name === 'NextAuth') signs.nextAuth = true;
     } else if (n.type === 'ObjectProperty' && n.key?.name === 'status' && (n.value.value === 401 || n.value.value === 403)) signs.rejects = true;
-    else if (isString(n) && /^authorization$/i.test(n.value)) signs.readsCredential = true;
+    else if (isString(n) && CREDENTIAL_HEADER.test(n.value) && n.value.toLowerCase() !== 'cookie') signs.readsCredential = true;
     else if (isMember(n) && isMember(n.object) && n.object.object.name === 'process' && /SECRET|PASSWORD|KEY|TOKEN/.test(propName(n) ?? '')) signs.serverSecret = true;
     return true;
   });
@@ -254,30 +256,33 @@ const VERIFY = 'Send the same request while signed out (for example with curl an
 const handlerName = (method, isPages) => (isPages ? 'The API route handler' : `The ${method} handler`);
 const inSentence = (method, isPages) => handlerName(method, isPages).replace(/^The/, 'the');
 
-function vulnerableFinding(file, subject, method, isPages, line, write, advice) {
+function vulnerableFinding(file, subject, method, isPages, line, write, advice, signal) {
   return {
     category: 'code', severity: 'high', confidence: 'high', cwe: ['CWE-862'], ruleId: RULE, tool: 'vsg', subject, key: `${RULE}:${subject}`,
     location: { file, line },
     title: `${handlerName(method, isPages)} in ${file} changes data without checking who is calling it.`,
-    description: `The handler reaches ${write.label} on line ${write.line} of ${file} and no sign-in check, signature check or secret comparison stops a stranger before it. ${PUBLIC_URL}`,
+    description: `The handler reaches ${write.label} on line ${write.line} of ${file} and no sign-in check, signature check or secret comparison stops a stranger before it. ${signal} ${PUBLIC_URL}`,
     impact: IMPACT,
-    fix: `In ${file}, at the start of ${inSentence(method, isPages)}, before line ${write.line}, look up the signed-in user on the server and answer 401 if there is none. ${advice} `
-      + 'Then limit the change to records that user owns. If only another system calls this URL (a cron job or a webhook), check its signature, or compare a secret header with a server environment variable, and answer 401 when it does not match.',
-    verify: VERIFY,
+    fix: `In ${file}, in ${inSentence(method, isPages)}, put a check before line ${write.line}. ${whoMayCall(advice)}`,
+    verify: VERIFY_CALLER,
     evidence: `${file}:${write.line} calls ${write.label}`,
   };
 }
 
-function ambiguousFinding(file, subject, method, isPages, line, write, text, name) {
+/** What the route is for when it has to work for somebody who is not signed in, by the last part of its address. */
+const opensTo = (file, method, isPages) => (method === 'POST' || method === 'ANY' ? worksSignedOut(urlPath(file, isPages).split('/').at(-1)) : null);
+
+function ambiguousFinding(file, subject, method, isPages, line, write, text, name, onPurpose) {
   const at = write ? `The handler reaches ${write.label} on line ${write.line} of ${file}. ` : '';
+  const open = onPurpose || !!opensTo(file, method, isPages);
   return {
     category: 'code', severity: 'medium', confidence: 'low', unverified: true, cwe: ['CWE-862'], ruleId: UNVERIFIED, tool: 'vsg', subject, key: `${UNVERIFIED}:${subject}`,
     location: { file, line },
-    title: `Could not verify: ${inSentence(method, isPages)} in ${file} may change data without checking who is calling it.`,
+    title: unsettledTitle(`${inSentence(method, isPages)} in ${file}`, open),
     description: `${at}${text} ${PUBLIC_URL}`,
-    impact: 'If any request reaches a change without being checked, a stranger can change or delete data.',
-    fix: `In ${file}, check by hand every path through ${inSentence(method, isPages)}. Check the signed-in user (or a signature or secret) at the start, outside any condition, and answer 401 when it fails.`
-      + (name ? ` Open ${name}: it must stop the request when nobody is signed in, and it must be awaited if it is async.` : ''),
+    impact: open ? 'If that is meant, what is left is how often it can be called; if it is not, a stranger can change or delete data.' : 'If any request reaches a change without being checked, a stranger can change or delete data.',
+    fix: opensTo(file, method, isPages) ? `In ${file}, look at ${inSentence(method, isPages)} by hand. ${CHECK_LIMIT}` : `In ${file}, look at every path through ${inSentence(method, isPages)} by hand. ${DECIDE}`
+      + (name ? ` Open ${name} to see what it lets through; if it does its work later, it must be awaited.` : ''),
     verify: VERIFY,
     evidence: write ? `${file}:${write.line} calls ${write.label}` : `${file}:${line} ${method} handler`,
   };
@@ -291,7 +296,7 @@ function unparsedFinding(file) {
     title: 'Could not verify: a route file could not be read as code.',
     description: `The file has a syntax error VSG cannot get past, or is too large to read, so its handlers were not checked. ${PUBLIC_URL}`,
     impact: 'A handler in this file could let a stranger change or delete data, and this scan would not see it.',
-    fix: `Fix the syntax error in ${file}, or split the file if it is very large. Until then, check by hand that every handler in it confirms who is calling before it changes data.`,
+    fix: `Fix the syntax error in ${file}, or split the file if it is very large. Until then, check by hand who can call each handler in it that changes data.`,
     verify: 'Confirm the project builds, then run VSG again.',
     evidence: `${file} could not be parsed`,
   };
@@ -308,7 +313,7 @@ function unfollowedFinding(file, why) {
     title: 'Could not verify: VSG could not follow a route file to the end.',
     description: `${why} ${PUBLIC_URL}`,
     impact: 'A handler in this file could let a stranger change or delete data, and this scan would not see it.',
-    fix: `Check by hand that every handler in ${file} confirms who is calling before it changes data.`,
+    fix: `Check by hand who can call each handler in ${file} that changes data.`,
     verify: 'Run VSG again and confirm this item is gone.',
     evidence: `${file} was not judged`,
   };
@@ -331,6 +336,8 @@ export async function run(ctx) {
   const subjects = [];
   const helperNotes = new Set();
   const badFiles = new Set();
+  const judged = []; // every handler that was followed, for what the project protects
+  const unknown = []; // subjects where VSG could not tell who may call
 
   const gaveUp = new Set();
   const judge = ({ file, isPages }) => {
@@ -358,45 +365,63 @@ export async function run(ctx) {
       if (stripe) continue;
       const entry = module.exports.get(exportName);
       const line = (found.fn && found.module === module ? lineOf(found.fn) : lineOf(entry?.node ?? unwrap(module.bindings.get(entry?.local)?.node))) ?? 1;
-      const unsure = (text, write = null, name = null) => {
+      // where a guard may be there and VSG cannot read it, the check's note names the handler: it is a gap in what VSG saw, not a finding
+      const unsure = (why, write = null, name = null) => {
         subjects.push({ id: subject, file, state: 'unverified' });
-        findings.push(ambiguousFinding(file, subject, method, isPages, line, write, text, name));
+        if (COULD_NOT_TELL.has(why.type)) unknown.push(`${file}#${method}`);
+        else findings.push(ambiguousFinding(file, subject, method, isPages, line, write, explain(why), name, why.type.startsWith('public-')));
       };
 
       if (found.kind === 'opaque' || found.kind === 'call') {
         const source = found.source ?? (found.kind === 'call' ? null : found.name);
         // A GET we cannot read is not worth a question; neither is a ready-made handler from an auth or job package.
         if (method === 'GET' || SELF_GUARDED.test(source ?? '')) continue;
-        unsure(explain({ type: 'wrapper', name: found.name }), null, found.name);
+        unsure({ type: 'wrapper' });
         continue;
       }
       if (!isFunction(found.fn)) continue;
 
-      const { writes, helperNotes: notes, ...read } = analyzer.analyze(found.fn, found.module, {
+      const { writes, helperNotes: notes, tested, looked, ...read } = analyzer.analyze(found.fn, found.module, {
         outer: found.outer, authRequest: found.authRequest, fetchedEvent: !!ctx.detection.stripe && onlyNamesAnEvent(subject),
       });
       for (const note of [...notes, ...found.helperNotes]) helperNotes.add(note);
       const result = verdictOf(writes, { publicTables, guard: found.guard, wrapper: found.wrapper, wrapperExcused: found.excused, ...read });
       // Only creating a payment that takes nothing price-like from the request is public by design, like a contact form.
       const onlyFixedPayments = writes.length > 0 && writes.every((w) => w.fixedPayment);
+      const open = result.verdict === 'vulnerable';
+      const guarded = found.guard === 'checked';
+      const entryFacts = { area: routeArea(file), name: file, looked, writes, guarded, checks: guarded || tested || writes.some((w) => w.st.level === 2), open: open && reachable(writes).length > 0, privileged: privilegedPlace(file) };
+      judged.push(entryFacts);
       if (result.verdict === 'safe' || onlyFixedPayments) { subjects.push({ id: subject, file, state: STATE.safe }); continue; }
-      if (result.verdict === 'ambiguous') { unsure(explain(result.why), result.write, ['unknown', 'wrapper', 'setting'].includes(result.why.type) ? result.why.name : null); continue; }
+      if (result.verdict === 'ambiguous') { unsure(result.why, result.write, result.why.type === 'setting' ? result.why.name : null); continue; }
       const middleware = covering(file, isPages);
-      if (middleware) { unsure(`The handler has no check of its own. ${middleware} runs before this URL and may reject signed-out requests, but VSG cannot prove that it does. Open it and confirm.`, result.write); continue; }
+      if (middleware) { unsure({ type: 'middleware' }); continue; }
       subjects.push({ id: subject, file, state: STATE.vulnerable });
-      findings.push(vulnerableFinding(file, subject, method, isPages, line, result.write, signInAdvice(analyzer, module, 'answer 401')));
+      findings.push(entryFacts);
+      entryFacts.report = (known) => {
+        const where = `${handlerName(method, isPages)} in ${file}`;
+        const reached = `reaches ${result.write.label} on line ${result.write.line} of ${file}`;
+        const common = { where, reached, file, line, ruleId: RULE, subject, key: `${RULE}:${subject}`, evidence: `${file}:${result.write.line} calls ${result.write.label}` };
+        // the last part of the address that has a name: /api/auth/forgot-password
+        const kind = opensTo(file, method, isPages);
+        if (kind) return limitedFinding({ ...common, kind });
+        const signal = strongSignal(entryFacts, known);
+        return signal ? vulnerableFinding(file, subject, method, isPages, line, result.write, signInAdvice(analyzer, module, 'answer 401'), signal) : openFinding(common);
+      };
     }
   };
   for (const route of routeFiles(ctx)) {
     if (isTestPath(route.file) || isDeclarationFile(route.file)) continue;
-    const before = [findings.length, subjects.length];
+    const before = [findings.length, subjects.length, judged.length, unknown.length];
     try { judge(route); } catch (error) {
-      findings.length = before[0];
-      subjects.length = before[1];
+      [findings.length, subjects.length, judged.length, unknown.length] = before;
       gaveUp.add(route.file);
       findings.push(unfollowedFinding(route.file, whyUnfollowed(error)));
     }
   }
+  // what one of them may be rated depends on all the others: each held its place in the list until now
+  const known = protection(judged);
+  findings.forEach((f, i) => { if (f.report) findings[i] = f.report(known); });
   findings.push(...helperFindings(helperNotes, UNVERIFIED));
 
   const problems = [];
@@ -404,7 +429,8 @@ export async function run(ctx) {
   if (unparsed.length) problems.push(`could not parse ${unparsed.join(', ')}`);
   if (gaveUp.size) problems.push(`could not follow ${[...gaveUp].sort().join(', ')} to the end`);
   if (project.unread.size) problems.push(`could not read ${[...project.unread].sort().join(', ')}`);
-  return { status: 'ran', reason: problems.length ? `degraded: ${problems.join('; ')}` : '', findings, subjects, evidence: {} };
+  const note = couldNotTell(unknown, 'route handler');
+  return { status: 'ran', degraded: problems.length > 0, reason: problems.length ? `degraded: ${[...problems, note].filter(Boolean).join('; ')}` : note, findings, subjects, evidence: {} };
 }
 
 export default { id, title, modes, requiredIn, applies, run };

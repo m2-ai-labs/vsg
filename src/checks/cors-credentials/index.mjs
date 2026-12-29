@@ -724,7 +724,7 @@ export async function run(ctx) {
   const problems = [...bad].sort();
   const tests = testNote(ctx, project);
   return {
-    status: 'ran', reason: problems.length ? `degraded: could not read or parse ${problems.map(shown).join(', ')}${tests ? `. ${tests}` : ''}` : tests,
+    status: 'ran', degraded: problems.length > 0, reason: problems.length ? `degraded: could not read or parse ${problems.map(shown).join(', ')}${tests ? `. ${tests}` : ''}` : tests,
     findings, subjects: [...subjects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), evidence: {},
   };
 }

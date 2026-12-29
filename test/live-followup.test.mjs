@@ -122,7 +122,7 @@ test('a correct app: B\'s own address lists only B\'s records, or names A only b
 test('records that say of nobody whose they are and hold A\'s details are "could not verify"', async () => {
   const r = await withOwn(signedIn(() => both.map(({ customer, note }) => ({ customer, note }))));
   assert.equal(r.code, INCOMPLETE, r.text);
-  assert.match(r.text, /Could not verify: who can read GET \/mine/);
+  assert.match(r.text, /Could not verify \(\d+\):\n(?: {2}.*\n)*? {2}Who can read GET \/mine/);
 });
 
 test('an "own" address a visitor reads records at is a leak, whoever they belong to', async () => {
@@ -250,7 +250,7 @@ test('a database table declared public is named right under the result, and a re
     const blocked = await run({ publicTables: ['profiles'] });
     assert.equal(blocked.code, BLOCKED, blocked.text);
     assert.match(blocked.lines.slice(0, 8).join(' ').replace(/\s+/g, ' '), /BLOCKED: .*Not verified: Anyone can read the table public\.profiles/);
-    assert.match(fs.readFileSync(path.join(blocked.out, 'report.md'), 'utf8').split('\n').slice(0, 4).join('\n'), /Anyone can read the table public\.profiles/);
+    assert.match(fs.readFileSync(path.join(blocked.out, 'report.md'), 'utf8').split('\n').slice(0, 10).join('\n'), /Anyone can read the table public\.profiles/);
     const json = await run({ publicTables: ['profiles'] }, null, ['--json']);
     assert.match(JSON.parse(json.lines.find((l) => l.startsWith('{'))).declaredPublicTables[0].title, /public\.profiles/);
   } finally { await site.close(); await db.close(); }

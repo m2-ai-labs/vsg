@@ -6,16 +6,22 @@ import path from 'node:path';
 import { applyAcceptances, loadAcceptances, loadConfig } from '../core/accept.mjs';
 import { UsageError } from '../core/errors.mjs';
 import { dedupe } from '../core/findings.mjs';
-import { applyPolicy, countsOf, isDegraded, requiredFor, verdictFor } from '../core/gate.mjs';
+import { applyPolicy, countsOf, requiredFor, verdictFor } from '../core/gate.mjs';
 import { acquireLock } from '../core/lock.mjs';
-import { vsgVersion } from '../core/pipeline.mjs';
+import { limitedCoverage, vsgVersion } from '../core/pipeline.mjs';
 import { writeOutputs } from '../core/report.mjs';
+import { linkTwins } from '../core/twins.mjs';
 import { makeFinding } from '../core/findings.mjs';
 import { runProcess } from '../core/runner.mjs';
 import { ingestReview, MAX_REPRODUCTIONS, readReviewMeta, reproduce, reviewIdentityError, findingsPath, shownPath } from './ingest.mjs';
 import { describeGroup, groupProblems } from './problems.mjs';
 import { cleanDeep, compareRuns, retestCounts, samePath } from '../core/compare.mjs';
+import { changeSince } from './change.mjs';
 import { retestReview } from './retest.mjs';
+import { withProofs } from './proof-store.mjs';
+import { applySecondLook, restoreOwn, setAsideEarlier, setAsideRefuted } from './challenge.mjs';
+import { addReviewSections } from './review-sections.mjs';
+import { applyPackageAnswers } from './package-pass.mjs';
 import { detect, listFiles } from '../core/detect.mjs';
 import { buildInventory } from '../inventory/index.mjs';
 
@@ -45,15 +51,18 @@ function loadRaw(out) {
  * Runs the confirming tests of an earlier run's review findings against the code as it is now and applies what they show to
  * `findings` (retest.mjs). Nothing is run for an earlier run of another folder. Used by vsg report and by vsg deep --agent-command.
  */
-export async function retestEarlier({ previous, findings, repo, runProcess, note, progress = () => {} }) {
+export async function retestEarlier({ previous, findings, repo, out, runProcess, note, progress = () => {} }) {
   if (previous.project?.root && !samePath(previous.project.root, fs.realpathSync(repo))) return new Map();
   const budget = { left: MAX_REPRODUCTIONS };
   const run = (command) => {
     progress('Running a test of the earlier run again');
     return reproduce({ reproduction: { type: 'test', command } }, { runProcess, repo, budget });
   };
-  return retestReview({ previous, findings, repo, run, note });
+  return withProofs({ repo, out }, () => retestReview({ previous, findings, repo, run, note }));
 }
+
+/** What the review file got wrong, once per cause, so that the terminal can say it first and only once. Null when nothing was refused. */
+export const reviewProblemsOf = (repo, out, problems) => (problems?.length ? { file: shownPath(repo, findingsPath(out)), total: problems.length, causes: groupProblems(problems).map(describeGroup) } : null);
 
 /** Returns { verdict, counts, coverage, findings, outputs, review }, like runPipeline. */
 export async function reportWithAgentFindings({ repo, out, now = () => new Date(), progress = () => {} }) {
@@ -68,6 +77,12 @@ export async function reportWithAgentFindings({ repo, out, now = () => new Date(
     if (!Array.isArray(prevDoc.findings) || !Array.isArray(prevDoc.checks) || !prevCov.detection) throw new UsageError(`The outputs in ${out} are not a complete vsg run. Run vsg deep again.`);
     if (!['deep', 'release'].includes(prevDoc.mode)) throw new UsageError(`The previous run in ${out} was a ${prevDoc.mode} run, which has no agent review. Run vsg deep first.`);
 
+    // what an earlier vsg report set aside is VSG's own finding all the same: every report starts from everything VSG found
+    const known = new Set(prevDoc.findings.map((f) => f?.fingerprint));
+    prevDoc.findings.push(...setAsideEarlier(loadRaw(out)).filter((f) => f.check !== 'agent-review' && !known.has(f.fingerprint)));
+    // judged again from what VSG itself said, not from what an earlier review made of it
+    restoreOwn(prevDoc.findings, loadRaw(out)['agent-review']);
+
     const log = fs.existsSync(path.join(out, 'run.log')) ? fs.readFileSync(path.join(out, 'run.log'), 'utf8').split('\n').filter(Boolean) : [];
     const note = (line) => log.push(`${new Date().toISOString()} ${line}`);
     note(`vsg ${vsgVersion()} report ${repo}`);
@@ -79,7 +94,7 @@ export async function reportWithAgentFindings({ repo, out, now = () => new Date(
     const acceptances = loadAcceptances(repo, { now: now().getTime() });
     const startedAt = now().toISOString();
     let res;
-    if (identityProblem) res = { status: 'not_run', reason: identityProblem };
+    if (identityProblem) res = { status: 'not_run', code: 'project-changed', reason: identityProblem };
     else {
       const detection = detect(repo);
       const built = buildInventory({ repo, detection, out });
@@ -91,15 +106,16 @@ export async function reportWithAgentFindings({ repo, out, now = () => new Date(
     const prior = loadRaw(out).compare?.['earlier-run.json'];
     const kept = prevDoc.findings.filter((f) => f.check !== 'agent-review').map((f) => ({ ...f, status: 'open' }));
     const added = res.status === 'ran' ? res.findings.map((f) => makeFinding(f, 'agent-review')) : [];
+    applyPackageAnswers(kept, res.status === 'ran' ? res.evidence['ingest.json'].packages : []);
     const findings = dedupe([...kept, ...added]);
     let retests = new Map();
     if (prior && res.status === 'ran') {
-      try { retests = await retestEarlier({ previous: cleanDeep(JSON.parse(prior)), findings, repo, runProcess: (o) => runProcess({ log: note, ...o }), note, progress }); } catch (e) { note(`earlier tests could not be run again: ${e.message}`); }
+      try { retests = await retestEarlier({ previous: cleanDeep(JSON.parse(prior)), findings, repo, out, runProcess: (o) => runProcess({ log: note, ...o }), note, progress }); } catch (e) { note(`earlier tests could not be run again: ${e.message}`); }
     }
     // The review's tests ran project commands. If they changed the source or VSG's settings, the review no longer matches the project.
     if (res.status === 'ran') {
       const after = reviewIdentityError({ repo, out });
-      if (after) res = { status: 'not_run', reason: `Something changed while the review's tests were running. ${after}` };
+      if (after) res = { status: 'not_run', code: 'project-changed', reason: `Something changed while the review's tests were running. ${after}` };
     }
     const { required, removed } = requiredFor(prevDoc.mode, prevCov.detection, { config, extended: prevDoc.extended === true, offline: prevDoc.offline === true });
     const raw = loadRaw(out);
@@ -108,15 +124,20 @@ export async function reportWithAgentFindings({ repo, out, now = () => new Date(
     const prevEntry = prevDoc.checks.find((c) => c.id === 'agent-review');
     const entry = {
       id: 'agent-review', status: res.status, reason: res.reason ?? '', required: prevEntry?.required ?? required.includes('agent-review'),
-      degraded: isDegraded({ status: res.status, reason: res.reason ?? '', degraded: res.degraded }),
+      degraded: res.status === 'ran' && res.degraded === true, ...(res.code ? { code: res.code } : {}), ...(res.problems?.length ? { rejected: res.problems.length } : {}),
       toolVersion: res.toolVersion ?? null, dataVersions: res.dataVersions ?? {}, durationMs: prevEntry?.durationMs ?? 0,
     };
     const coverage = [...prevDoc.checks.filter((c) => c.id !== 'agent-review' && !c.id.startsWith('review:')), entry, ...(res.status === 'ran' ? res.areas ?? [] : [])].sort((a, b) => a.id.localeCompare(b.id));
 
+    // the warning about what VSG's own checks cannot see was written before the review: now it has to say what covered that
+    const covered = limitedCoverage(prevDoc.mode, prevCov.detection, coverage);
+    if (covered) prevCov.detection.limitedCoverage = covered; else delete prevCov.detection.limitedCoverage;
     // a source that changed under the tests cancels the review, and what the tests put back with it
-    if (res.status !== 'ran') { findings.length = 0; findings.push(...kept); retests = new Map(); }
+    if (res.status !== 'ran') { applyPackageAnswers(kept, []); findings.length = 0; findings.push(...kept); retests = new Map(); }
+    applySecondLook(findings, raw['agent-review']);
     applyAcceptances(findings, acceptances);
     applyPolicy(findings);
+    linkTwins(findings);
     const previousByFp = new Map(prevDoc.findings.map((f) => [f.fingerprint, f.isNew]));
     for (const f of findings) f.isNew = previousByFp.get(f.fingerprint) ?? null;
     const counts = countsOf(findings);
@@ -125,7 +146,7 @@ export async function reportWithAgentFindings({ repo, out, now = () => new Date(
     const earlier = raw.compare?.['earlier-run.json'];
     if (earlier) {
       try {
-        comparison = compareRuns(JSON.parse(earlier), { vsgVersion: vsgVersion(), runtimeSnapshot: prevDoc.runtimeSnapshot, settings: prevDoc.settings, mode: prevDoc.mode, coverage, findings, project: prevDoc.project }, { repo, scopedFiles: new Set(listFiles(repo, prevCov.detection.nestedRepos ?? [])), acceptances, retests });
+        comparison = compareRuns(JSON.parse(earlier), { vsgVersion: vsgVersion(), runtimeSnapshot: prevDoc.runtimeSnapshot, settings: prevDoc.settings, mode: prevDoc.mode, coverage, findings, project: prevDoc.project }, { repo, scopedFiles: new Set(listFiles(repo, prevCov.detection.nestedRepos ?? [])), acceptances, retests, changed: changeSince({ repo, detection: prevCov.detection, nestedRepos: prevCov.detection.nestedRepos }), files: readReviewMeta(out)?.files ?? prevDoc.sourceSnapshot?.end?.files ?? null });
         const fresh = new Set(comparison.items.filter((x) => x.state === 'new').map((x) => x.current.fingerprint));
         for (const f of findings) f.isNew = fresh.has(f.fingerprint);
       } catch { comparison = null; }
@@ -138,11 +159,11 @@ export async function reportWithAgentFindings({ repo, out, now = () => new Date(
       counts.unverifiedRetest = open;
       if (verdict === 'PASS') verdict = 'INCOMPLETE';
     }
+    if (setAsideRefuted({ findings, comparison, evidence: raw['agent-review'] }).length) Object.assign(counts, countsOf(linkTwins(findings)));
     note(`agent-review: ${entry.status}${entry.reason ? ` (${entry.reason})` : ''}`);
     note(`verdict ${verdict}`);
 
-    // What the review file got wrong, once per cause, so that the terminal can say it first and only once.
-    const reviewProblems = res.problems?.length ? { file: shownPath(repo, findingsPath(out)), total: res.problems.length, causes: groupProblems(res.problems).map(describeGroup) } : null;
+    const reviewProblems = reviewProblemsOf(repo, out, res.problems);
 
     const run = {
       ...(reviewProblems ? { reviewProblems } : {}),
@@ -151,7 +172,8 @@ export async function reportWithAgentFindings({ repo, out, now = () => new Date(
       verdict, counts, coverage, findings, detection: prevCov.detection, acceptances, review: prevDoc.review ?? [], removedChecks: removed, raw, log,
     };
     const outputs = writeOutputs(out, run);
-    return { verdict, counts, coverage, findings, outputs, review: run.review, mode: run.mode, extended: run.extended, offline: run.offline, leftOut: run.leftOut, comparison: run.comparison, settings: run.settings, detection: prevCov.detection, judged: run.judged, observations: run.observations, reviewProblems, afterReview: true };
+    addReviewSections(outputs.details, run);
+    return { verdict, counts, coverage, findings, outputs, review: run.review, mode: run.mode, extended: run.extended, offline: run.offline, leftOut: run.leftOut, comparison: run.comparison, settings: run.settings, detection: prevCov.detection, limits: run.limits, judged: run.judged, observations: run.observations, reviewProblems, afterReview: true };
   } finally {
     lock.release();
   }

@@ -1,6 +1,7 @@
 // Every place where a project puts a value into a page as HTML or as an address, with where that value comes from. unsafe-html and
 // ai-output-html both read this list and each reports only the sinks it owns, so one sink is never reported twice.
 import { cleanLine } from '../../core/findings.mjs';
+import { BudgetExceeded, leftUnfinished } from '../_lib/budget.mjs';
 import { dottedName, isFunction, lineOf, unwrap, walk } from '../_lib/js-ast.mjs';
 import { keyName, projectFor } from '../_lib/resolve.mjs';
 import { projectFiles, readText } from '../_lib/source.mjs';
@@ -429,20 +430,32 @@ const cache = new WeakMap();
  * { sinks, problems }. Each sink: { file, line, component, sink, kind, subject, value: {url, stored, model, unknown}, owner, verdict }.
  * owner is 'unsafe', 'ai' or 'both' (a safe sink, which either check may list as examined).
  */
+/** A test or browser harness under scripts/: run by hand or by tests, never served to a visitor. */
+const HARNESS = /(^|\/)scripts\/(?:[^/]*\/)*[^/]*(?:test|fixture|harness|e2e|smoke)[^/]*(?:\/|\.)/i;
+
 export function collectSinks(ctx) {
   const at = ctx.reads ?? ctx;
   if (cache.has(at)) return cache.get(at);
   const aiProject = usesAi(ctx);
-  const tracer = createTracer(ctx, { aiProject });
+  const tracer = createTracer(ctx, { aiProject, ...ctx.traceLimits });
   const project = projectFor(ctx);
   const sinks = [];
   const failed = tracer.failed;
-  let writers = null;
-  const all = projectFiles(ctx).filter(isJudged).sort();
+  const writers = new Map(); // field -> where the app writes it, or null
+  let unfinished = [];
+  const all = projectFiles(ctx).filter((f) => isJudged(f) && !HARNESS.test(f)).sort();
+  const harnesses = projectFiles(ctx).filter((f) => SOURCE.test(f) && HARNESS.test(f) && isJudged(f)).length;
   const skipped = projectFiles(ctx).filter((f) => SOURCE.test(f) && isThirdParty(f)).length;
 
-  for (const file of all) {
-    const text = project.text(file);
+  for (const [index, file] of all.entries()) {
+    let text;
+    try {
+      text = project.text(file);
+    } catch (e) {
+      if (!(e instanceof BudgetExceeded)) throw e;
+      unfinished = all.slice(index);
+      break;
+    }
     if (text === null) { failed.add(file); continue; }
     // a Pug template is not read, so one that can write raw HTML counts as not understood
     if (/<template\b[^>]*\blang=["']pug["']/i.test(text) && /v-html|!=|!\{/.test(text)) failed.add(file);
@@ -467,8 +480,13 @@ export function collectSinks(ctx) {
         const judged = judge(tracer, mod, raw, locals, aiFile, aiProject);
         // stored text blocks only when VSG can also see the app writing that text without cleaning it
         if (raw.kind !== 'link' && judged.verdict === 'bad' && judged.value.stored && !judged.value.url && !judged.value.model) {
-          writers ??= findWriters(tracer, project, all);
-          const written = (judged.value.db ?? []).map((field) => writers.get(field.toLowerCase())).find(Boolean);
+          const fields = (judged.value.db ?? []).map((field) => field.toLowerCase());
+          const wanted = new Set(fields.filter((field) => !writers.has(field)));
+          if (wanted.size) {
+            const found = findWriters(tracer, project, all, wanted);
+            for (const field of wanted) writers.set(field, found.get(field) ?? null);
+          }
+          const written = fields.map((field) => writers.get(field)).find(Boolean);
           if (written) judged.written = written;
         }
         sinks.push({ file, line: raw.line, component: cleanLine(raw.component), sink: raw.sink, kind: raw.kind, script: !!(raw.script || judged.value.script), subject: n > 1 ? `${base}:${n}` : base, ...judged });
@@ -481,20 +499,30 @@ export function collectSinks(ctx) {
           seen.set(id, 1);
         }
       }
-    } catch {
+    } catch (e) {
+      if (e instanceof BudgetExceeded) {
+        unfinished = all.slice(index);
+        break;
+      }
       failed.add(file);
     }
   }
 
-  const problems = failed.size ? [`could not read or understand ${[...failed].sort().map(cleanLine).join(', ')}`] : [];
-  const result = { sinks, problems, skipped };
+  const listed = (files) => [...files].sort().map(cleanLine).join(', ');
+  const problems = failed.size ? [`could not read or understand ${listed(failed)}`] : [];
+  if (tracer.gaveUp.files.size) problems.push(`stopped following some values after too many steps in ${listed(tracer.gaveUp.files)}`);
+  if (unfinished.length) {
+    leftUnfinished(unfinished);
+    problems.push(`ran out of time and did not finish ${unfinished.length} file${unfinished.length === 1 ? '' : 's'}: ${listed(unfinished.slice(0, 10))}${unfinished.length > 10 ? `, and ${unfinished.length - 10} more` : ''}`);
+  }
+  const result = { sinks, problems, skipped, harnesses };
   cache.set(at, result);
   return result;
 }
 
 /** The check result both checks share: findings from `report`, and every sink this check is responsible for as a subject. */
 export function resultFor(ctx, me, report) {
-  const { sinks, problems, skipped } = collectSinks(ctx);
+  const { sinks, problems, skipped, harnesses } = collectSinks(ctx);
   const findings = [];
   const subjects = [];
   for (const sink of sinks) {
@@ -503,6 +531,7 @@ export function resultFor(ctx, me, report) {
     if (finding) findings.push(finding);
     subjects.push({ id: sink.subject, file: sink.file, state: !finding ? 'safe' : finding.unverified ? 'unverified' : 'vulnerable' });
   }
-  const left = skipped ? `not judged: ${skipped} minified, vendored or Storybook file${skipped === 1 ? '' : 's'}` : '';
-  return { status: 'ran', reason: problems.length ? `degraded: ${[...problems, left].filter(Boolean).join('; ')}` : left, findings, subjects, evidence: {} };
+  const set = [[skipped, 'minified, vendored or Storybook file'], [harnesses, 'test script']].filter(([count]) => count).map(([count, what]) => `${count} ${what}${count === 1 ? '' : 's'}`);
+  const left = set.length ? `not judged: ${set.join(' and ')}` : '';
+  return { status: 'ran', degraded: problems.length > 0, reason: problems.length ? `degraded: ${[...problems, left].filter(Boolean).join('; ')}` : left, findings, subjects, evidence: {} };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@m2-ai/vsg",
-  "version": "2.0.0-alpha.1",
+  "version": "2.0.0-alpha.2",
   "license": "Apache-2.0",
   "description": "Vibe Security Gate: checks apps built with AI coding tools for common security problems and helps you fix them. The default check needs only Node.",
   "keywords": [

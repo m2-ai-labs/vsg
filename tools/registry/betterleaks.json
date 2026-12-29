@@ -1,6 +1,7 @@
 {
   "name": "betterleaks",
   "version": "1.9.0",
+  "downloadMB": 11,
   "license": "MIT",
   "homepage": "https://github.com/betterleaks/betterleaks",
   "releaseUrl": "https://github.com/betterleaks/betterleaks/releases/tag/v1.9.0",

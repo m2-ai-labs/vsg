@@ -36,7 +36,7 @@ test('a package version in two lockfiles with several advisories is one finding 
   assert.match(f.fix, /Upgrade pkg to 1\.3\.0 or later/, 'lowest version that fixes both');
   assert.match(f.fix, /each of its lockfiles/);
   assert.doesNotMatch(f.fix, /major-version/);
-  assert.deepEqual([f.blocking, f.blockReason], [true, 'High dependency vulnerability with a fixed version']);
+  assert.deepEqual([f.blocking, f.blockReason], [false, ''], 'a High hole that nothing shows the app reaches does not block');
   assert.equal(findings.find((x) => x.location.package === 'other').blocking, false, 'a Low advisory does not block');
 });
 
@@ -52,17 +52,17 @@ test('the fix prefers the installed major version and says so when a major jump 
   assert.deepEqual(recommendFix([{ fixed: [] }], '1.0.0'), { version: '', majorJump: false, unfixed: [{ fixed: [] }] });
 });
 
-test('a group blocks when any advisory in it would block; a High with no fix does not', () => {
+test('a group is rated by its worst advisory; only Critical blocks, and the fix is given either way', () => {
   const noFix = mapGated(osvFor(['package-lock.json'], [{ version: '1.0.0', vulns: [advisory('GHSA-n-1', 'HIGH', null), advisory('GHSA-n-2', 'MODERATE', '1.0.1')] }]))[0];
   assert.equal(noFix.severity, 'high');
-  assert.equal(noFix.fix, '', 'no High advisory is fixable, so the policy input stays empty');
+  assert.match(noFix.fix, /Upgrade pkg to 1\.0\.1/);
   assert.equal(noFix.blocking, false);
   assert.match(noFix.description, /Upgrade pkg to 1\.0\.1/, 'the available fix is still described');
   assert.match(noFix.description, /No fixed version is published yet for GHSA-n-1/);
   const crit = mapGated(osvFor(['package-lock.json'], [{ version: '1.0.0', vulns: [advisory('GHSA-n-3', 'CRITICAL', null), advisory('GHSA-n-4', 'LOW', '1.0.1')] }]))[0];
   assert.deepEqual([crit.severity, crit.blocking, crit.blockReason], ['critical', true, 'Critical dependency vulnerability']);
   const mixed = mapGated(osvFor(['package-lock.json'], [{ version: '1.0.0', vulns: [advisory('GHSA-n-5', 'MODERATE', '1.0.1'), advisory('GHSA-n-6', 'HIGH', '1.0.2')] }]))[0];
-  assert.equal(mixed.blocking, true);
+  assert.equal(mixed.blocking, false);
 });
 
 test('different versions of one package are separate findings, and MAL- findings stay separate per lockfile', () => {

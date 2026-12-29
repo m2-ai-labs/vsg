@@ -62,7 +62,7 @@ test('hard stop 1: a finding with an invalid citation is never accepted', async 
     const doc = completeReview(p, { findings: [invoiceFinding(p.repo, { severity: 'critical', citations, reproduction: nodeTest('yes.mjs') })] });
     const run = await submit(p, doc);
     assert.equal(reviewFindings(run).length, 0, citations.join(' '));
-    assert.equal(run.findings.some((f) => f.confidence === 'confirmed'), false);
+    assert.equal(run.findings.some((f) => f.review?.reproduction === 'reproduced'), false);
     assert.equal(rejectedFindings(run).length, 1);
     assert.match(rejectedFindings(run)[0].description, /citation .* was rejected/);
     assert.deepEqual(ingestRecord(p.out).reproductions, [], 'the test of a rejected finding is not run');
@@ -100,14 +100,13 @@ test('hard stop 3: no confirmed finding without this run\'s proof token', async 
     const result = await run(name);
     const [f] = reviewFindings(result);
     assert.equal(f.confidence, 'high', name);
-    assert.equal(f.review.reproduction, 'did-not-run', name);
+    assert.equal(f.review.reproduction, name === 'both.mjs' ? 'inconclusive' : 'did-not-run', name);
     assert.equal(f.blocking, false, name);
   }
   // the token of an earlier run is worth nothing in the next one
   write(p.repo, 'test/security/replay.mjs', "import fs from 'node:fs';\nconsole.log('VSG-PROOF ' + fs.readFileSync('test/security/token.txt', 'utf8') + ' reproduced');\n");
   const replayed = await run('replay.mjs');
   assert.equal(reviewFindings(replayed)[0].review.reproduction, 'did-not-run');
-  assert.notEqual(reviewFindings(replayed)[0].confidence, 'confirmed');
 });
 
 // ---------------------------------------------------------------- citations
@@ -191,7 +190,7 @@ test('the template submitted unchanged is rejected by the schema', async () => {
 test('a schemaVersion 1 file is rejected with the upgrade message', async () => {
   const p = await project();
   const run = await submit(p, { schemaVersion: 1, agent: { name: 'a', version: '1', model: 'm' }, findings: [] });
-  assertFileRefused(run, /schemaVersion 1 review files are from an older VSG\. This version needs schemaVersion 2/);
+  assertFileRefused(run, /schemaVersion 1 review files are from an older VSG\. This version needs schemaVersion 3/);
 });
 
 // ---------------------------------------------------------------- reproductions
@@ -205,11 +204,10 @@ async function reproduction(script, severity = 'high') {
 }
 
 function assertDidNotRun({ p, run, f }) {
-  assert.notEqual(f.confidence, 'confirmed');
   assert.equal(f.review.reproduction, 'did-not-run');
   assert.equal(ingestRecord(p.out).reproductions[0].state, 'did-not-run');
   assert.match(f.evidence, /Reproduction did not run/);
-  assert.match(reportText(run), /Reported with a cited location, no test \(its test did not run\)/);
+  assert.match(reportText(run), /Reported from code, no test \(its test did not run\)/);
 }
 
 test('a reproduction with a syntax error did not run: a High does not block and is listed apart', async () => {
@@ -217,7 +215,7 @@ test('a reproduction with a syntax error did not run: a High does not block and 
   assertDidNotRun(result);
   assert.equal(result.f.blocking, false);
   assert.equal(result.run.verdict, 'INCOMPLETE');
-  assert.match(reportText(result.run), /## Reported with a cited location, no test/);
+  assert.match(reportText(result.run), /## Serious, and no test showed it/);
 });
 
 test('a reproduction with a syntax error leaves a Critical blocking as needing confirmation', async () => {
@@ -239,14 +237,16 @@ test('a reproduction that prints a proof line with a made-up token did not run',
   assertDidNotRun(await reproduction(`console.log('VSG-PROOF ${'ab'.repeat(16)} reproduced');\n`));
 });
 
-test('a reproduction that prints both outcomes did not run', async () => {
-  assertDidNotRun(await reproduction("const t = process.env.VSG_PROOF_TOKEN;\nconsole.log(`VSG-PROOF ${t} reproduced`);\nconsole.log(`VSG-PROOF ${t} not-reproduced`);\n"));
+test('a reproduction that prints both outcomes decides nothing', async () => {
+  const { f, run } = await reproduction("const t = process.env.VSG_PROOF_TOKEN;\nconsole.log(`VSG-PROOF ${t} reproduced`);\nconsole.log(`VSG-PROOF ${t} not-reproduced`);\n");
+  assert.equal(f.review.reproduction, 'inconclusive');
+  assert.equal(run.verdict, 'INCOMPLETE');
 });
 
 test('a reproduction that prints the right proof line confirms the finding', async () => {
   const { p, run, f } = await reproduction(INVOICE_PROOF);
-  assert.equal(f.confidence, 'confirmed');
   assert.equal(f.review.reproduction, 'reproduced');
+  assert.equal(f.confidence, 'high');
   assert.equal(f.blocking, true);
   assert.equal(run.verdict, 'BLOCKED');
   assert.equal(ingestRecord(p.out).reproductions[0].state, 'reproduced');

@@ -7,14 +7,17 @@ import cite from './cite.mjs';
 import deep from './deep.mjs';
 import doctor from './doctor.mjs';
 import portfolio from './portfolio.mjs';
+import proof from './proof.mjs';
 import report from './report.mjs';
+import review from './review.mjs';
 import release from './release.mjs';
+import rules from './rules.mjs';
 import scan from './scan.mjs';
 import setup from './setup.mjs';
 import url from './url.mjs';
 import verify from './verify.mjs';
 
-const byName = new Map([setup, doctor, scan, deep, cite, report, url, verify, release, portfolio].map((c) => [c.name, c]));
+const byName = new Map([setup, doctor, scan, deep, review, rules, cite, proof, report, url, verify, release, portfolio].map((c) => [c.name, c]));
 export const COMMANDS = [...byName.values()].map((c) => [c.name, c.summary]);
 export const EXIT = { PASS: 0, BLOCKED: 1, INCOMPLETE: 2, USAGE: 3 };
 

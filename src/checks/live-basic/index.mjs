@@ -130,7 +130,7 @@ export async function run(ctx) {
   // an exposed file found earlier that was not asked for now must not read as fixed
   const unconfirmed = !mayGuess && earlierNeededProbes(ctx);
   return {
-    status: 'ran', reason: unconfirmed ? `degraded: the earlier run found files or source maps that this run did not ask for, because ownership of the site is not proven. Run "vsg verify ${session.origin}" and compare again` : '', findings: findings.map((f) => sealFinding(id, safeNames({ ...f, ...retestSentence(ctx) }))),
+    status: 'ran', degraded: Boolean(unconfirmed), reason: unconfirmed ? `degraded: the earlier run found files or source maps that this run did not ask for, because ownership of the site is not proven. Run "vsg verify ${session.origin}" and compare again` : '', findings: findings.map((f) => sealFinding(id, safeNames({ ...f, ...retestSentence(ctx) }))),
     evidence: { 'summary.json': { url: displayUrl, entryStatus: page.status, sensitiveFilesProbed: files.probed.map((f) => (f.error ? { ...f, error: writeText(f.error) } : f)), soft404BaselineStatus: files.baselineStatus, ...(mayGuess ? {} : { skippedForLackOfProof: [...SENSITIVE_FILES.map((f) => f.path), 'source map files'] }), mapsProbed: maps.probed, requestsSoFar: session.requests.length } },
   };
 }

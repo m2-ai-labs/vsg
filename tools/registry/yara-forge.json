@@ -1,6 +1,7 @@
 {
   "name": "yara-forge",
   "version": "20260927",
+  "downloadMB": 2,
   "license": "Per-rule licenses (each rule's license and license_url metadata); YARA Forge tooling is GPL-3.0",
   "homepage": "https://github.com/YARAHQ/yara-forge",
   "releaseUrl": "https://github.com/YARAHQ/yara-forge/releases/tag/20260927",

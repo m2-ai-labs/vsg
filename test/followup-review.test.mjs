@@ -51,20 +51,24 @@ test('the first line of a Deep verdict says how many answers rest on the assista
   const p = await project();
   const r = submit(p, completeReview(p, { findings: [] }));
   assert.equal(r.code, 0, r.out);
-  const said = /; (\d+) answers rest on your assistant's judgment, which VSG did not check/.exec(r.first);
-  assert.ok(said && Number(said[1]) > 5, r.first);
-  assert.ok(fs.readFileSync(path.join(p.out, 'report.md'), 'utf8').split('\n')[0].includes(said[0]));
+  // the first line stays short; how much is the assistant's opinion is said once, lower down
+  assert.match(r.first, /^PASS: passed the \d+ Deep checks that ran$/);
+  const report = fs.readFileSync(path.join(p.out, 'report.md'), 'utf8');
+  const said = /(\d+) answers in this result are this assistant's own opinion/.exec(report);
   writeReview(p.out, completeReview(p, { findings: [] }));
   const json = JSON.parse(vsg(['report', p.repo, '--out', p.out, '--json'], env()).stdout);
-  assert.equal(json.restsOnAssistant.answers, Number(said[1]));
-  assert.ok(json.headline.includes(said[0]));
+  assert.ok(json.restsOnAssistant.answers > 5);
+  assert.match(json.restsOnAssistant.note, /your assistant's own opinion, which VSG did not check/);
+  if (said) assert.equal(json.restsOnAssistant.answers, Number(said[1]));
+  assert.match(r.out, /That is your assistant's opinion about those parts of your app/);
 });
 
 test('a high finding without a confirming test is not a pass; a medium one still is', async () => {
   const p = await project();
   const high = submit(p, completeReview(p, { findings: [invoiceFinding(p.repo)] }));
   assert.equal(high.code, 2, high.out);
-  assert.match(high.first, /^INCOMPLETE: 1 serious finding was reported but not proven; prove it with a test, fix it, or have the owner accept it; /);
+  assert.equal(high.first, 'INCOMPLETE: 1 serious finding was reported but not proven');
+  assert.match(high.out.replace(/\s+/g, ' '), /For the unproven one: prove it with a test, fix it, or have the owner accept it\./);
   const medium = submit(p, completeReview(p, { findings: [invoiceFinding(p.repo, { severity: 'medium' })] }));
   assert.equal(medium.code, 0, medium.out);
 });
@@ -79,7 +83,8 @@ test('the owner can accept a serious unproven finding, and the first line names 
   run('deep', p.repo, '--out', out, '--offline');
   const r = submit({ repo: p.repo, out }, completeReview({ repo: p.repo, out }, { findings: [invoiceFinding(p.repo)] }));
   assert.equal(r.code, 0, r.out);
-  assert.match(r.first, /resting on 1 accepted must-fix finding, the highest rated high \(1 high\), accepted by Claude Monet \(VSG records the name given and cannot confirm that a person wrote it\)/);
+  assert.equal(r.first, 'PASS: resting on 1 accepted must-fix finding');
+  assert.match(r.out.replace(/\s+/g, ' '), /The highest rated of them is high \(1 high\)\. Accepted by Claude Monet \(VSG records the name given and cannot confirm that a person wrote it\)/);
 });
 
 test('"protected" must point at code, not at a blank line or a comment', async () => {
@@ -138,7 +143,7 @@ test('retest: a real repair reads Fixed when the earlier test, unchanged, no lon
   const r = retest(p, clean(p.repo));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /Fixed: Invoice read does not check/);
-  assert.match(r.first, /rest on your assistant's judgment/);
+  assert.match(r.out, /your assistant's opinion/);
 });
 
 test('retest: a rewritten, removed or missing test cannot show a repair', async () => {

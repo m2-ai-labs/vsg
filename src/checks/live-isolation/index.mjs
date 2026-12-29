@@ -28,7 +28,7 @@ const HOW_ACCOUNTS = 'Create two test accounts in your app and set VSG_ACCOUNT_A
 export function applies(ctx) {
   const active = ctx.live?.active;
   if (!active) return { applies: false, reason: 'The cross-account test was not run. It needs a proven site: vsg release --url <url> --active.' };
-  if (!active.hasAccount('A') && !active.hasAccount('B')) return { applies: false, reason: `The cross-account test was not run: no test accounts were provided. ${HOW_ACCOUNTS}` };
+  if (!active.hasAccount('A') && !active.hasAccount('B')) return { applies: false, code: 'no-test-accounts', reason: `The cross-account test was not run: no test accounts were provided. ${HOW_ACCOUNTS}` };
   return true;
 }
 
@@ -560,7 +560,7 @@ export async function run(ctx) {
   if (unconfirmed) gaps.push('the earlier run tested another site, address or list, so some items are not confirmed fixed');
   const subjects = [...examined].map(([subject, state]) => ({ id: subject, file: null, state })).sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
   return {
-    status: 'ran', reason: `${degraded ? 'degraded: ' : ''}${[...gaps, ...list.notes].map(sentence).join('. ')}`, findings: findings.map((f) => sealFinding(id, f)), subjects,
+    status: 'ran', degraded, reason: `${degraded ? 'degraded: ' : ''}${[...gaps, ...list.notes].map(sentence).join('. ')}`, findings: findings.map((f) => sealFinding(id, f)), subjects,
     evidence: { 'summary.json': { resources: rows, notRun: untested, requestsInRun: session.used, siblingRequests } },
   };
 }

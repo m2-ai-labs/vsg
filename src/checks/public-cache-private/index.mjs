@@ -708,7 +708,7 @@ export async function run(ctx) {
   for (const f of used.filter((f) => f.file)) notes.push(`could not verify ${f.name}: this check does not read its handlers, and ${shown(f.file)} sets caching`);
   const quiet = used.filter((f) => !f.file).map((f) => f.name);
   return {
-    status: 'ran', reason: notes.length ? `degraded: ${notes.join('. ')}` : quiet.length ? `this check does not read ${quiet.join(', ')} handlers; none of their server files set caching` : '',
+    status: 'ran', degraded: notes.length > 0, reason: notes.length ? `degraded: ${notes.join('. ')}` : quiet.length ? `this check does not read ${quiet.join(', ')} handlers; none of their server files set caching` : '',
     findings, subjects: [...subjects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), evidence: {},
   };
 }

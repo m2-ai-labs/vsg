@@ -276,7 +276,8 @@ test('an Edge Function is not protected by citing its import line', async () => 
 });
 
 test('an entry-point item needs every named file cited, and "not applicable" with only a reason is not enough', async () => {
-  const server = (name) => `import express from 'express';\nconst app = express();\napp.get('/${name}', (req, res) => res.send('${name}'));\n`;
+  // Hono: its routes are not listed one by one, so one item names the files
+  const server = (name) => `import { Hono } from 'hono';\nconst app = new Hono();\napp.get('/${name}', (req, res) => res.send('${name}'));\n`;
   const p = await project({ files: { 'server/a.js': server('a'), 'server/b.js': server('b') } });
   const id = 'area:entry-points';
   assert.deepEqual(p.inventory.items.find((i) => i.id === id).detail.files, ['server/a.js', 'server/b.js']);
@@ -298,7 +299,7 @@ test('a problem whose test did not show it has its own list in the report, and a
   const run = await submit(p, completeReview(p, { findings }));
   assert.equal(run.verdict, 'BLOCKED');
   const report = reportText(run);
-  const section = report.slice(report.indexOf('## Reported, test did not show it'), report.indexOf('## Judged by'));
+  const section = report.slice(report.indexOf('## Reported from code, test did not show it'), report.indexOf('## Judged by'));
   assert.match(section, /1\. \*\*Critical\*\*[^\n]*Listed under Must fix\.[\s\S]*2\. \*\*High\*\*/);
-  assert.doesNotMatch(report, /## Reported with a cited location, no test/);
+  assert.doesNotMatch(report, /## Serious, and no test showed it/);
 });

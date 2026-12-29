@@ -589,7 +589,7 @@ export async function run(ctx) {
   for (const { file, why } of skippedCode(ctx, files, RELEVANT)) findings.push(skippedFinding(file, why));
 
   const reason = bad_.size ? `degraded: could not read or parse ${[...bad_.keys()].map((f) => safeText(f)).join(', ')}` : records.length ? `checked ${records.length} XML parser call(s)` : `found no parser call VSG can read in ${files.length} code file(s); this is not a statement that there is none`;
-  return { status: 'ran', reason, findings, subjects, evidence: { calls: records.length, unread: [...bad_.keys()] } };
+  return { status: 'ran', degraded: bad_.size > 0, reason, findings, subjects, evidence: { calls: records.length, unread: [...bad_.keys()] } };
 }
 
 export default { id, title, modes, requiredIn, applies, run };
