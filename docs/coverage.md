@@ -90,7 +90,7 @@ This page helps you decide how far to trust a `PASS`. A `PASS` means VSG found n
 
 - **Mistakes in your app's rules.** For example using a discount twice, or skipping a paid step. Only the expert review looks for these, and it can miss them.
 - **One user reaching another user's data through your own code.** Automated code checks can see that a sign-in check exists, not that the record belongs to the person asking. The expert review looks at this. The live cross-account test tries only the addresses you list.
-- **Rate limiting and abuse.** No check makes sure there is a limit on sign-ups, password guesses, emails sent or paid AI calls.
+- **Bots, rate limits and abuse.** No automated check makes sure there is a limit on sign-ups, password guesses, contact forms, emails sent or paid AI calls. The `turnstile-server` check only finds a bot check widget whose answer the server ignores. The expert review asks, for every form and address a stranger can call without signing in, whether a script could use it without end. It reads your code only, so it cannot see a limit or a bot filter set at your hosting provider, a CDN (the network in front of your site) or your sign-in service, and it cannot tell whether bots are using your app today.
 - **Denial of service.** No check tests whether someone can overload your app until it stops working.
 - **Hosting, database, cloud and payment accounts.** VSG does not review the settings in these dashboards. The few exceptions are optional: some GitHub settings, the live database test and the Supabase security advice import.
 - **People.** Fake emails that trick you (phishing), stolen or reused passwords, who on your team has access and whether they use two-step sign-in.

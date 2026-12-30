@@ -195,7 +195,7 @@ function serverNames(project, info) {
   // only what the flagged code itself uses: naming a list it never touches would send the builder to the wrong place
   const text = project.textOf(info.file) ?? '';
   const around = info.fn?.start === undefined ? text : text.slice(info.fn.start, info.fn.end);
-  const uses = (name) => new RegExp(`(?<![.\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(around);
+  const uses = (name) => new RegExp(`(?<![.\\w$])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$])`).test(around);
   const settings = [around, ...[...(info.mod.bindings ?? [])].filter(([name, node]) => node?.start !== undefined && uses(name)).map(([, node]) => text.slice(node.start, node.end))];
   return { maps: [...maps].filter(uses).sort().slice(0, 2), env: [...env].filter((name) => settings.some((part) => part.includes(name))).sort().slice(0, 2) };
 }

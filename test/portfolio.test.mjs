@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blockingFinding, cleanStubs, makeSecrets, rm, tmp, writeMarkerRepo, writeStubChecks } from './helpers/index.mjs';
-import { loadPortfolio, prune, worst } from '../src/portfolio/index.mjs';
+import { loadPortfolio, prune, summaryMarkdown, worst } from '../src/portfolio/index.mjs';
 
 // These tests cover the tool-backed checks, which are part of the extended profile (--extended).
 process.env.VSG_EXTENDED = '1';
@@ -159,4 +159,13 @@ test('--offline runs the code scans offline and checks no URL', () => {
   assert.equal(row.url.status, 'not run');
   assert.match(row.url.reason, /--offline/);
   assert.equal(row.verdict, 'INCOMPLETE', r.stderr);
+});
+
+test('a table cell keeps pipes and backslashes from breaking the summary table', () => {
+  const row = (name) => summaryMarkdown({ verdict: 'PASS', date: '2026-01-01', exitCode: 0, products: [{ name, mode: 'scan', verdict: 'PASS', mustFix: 0, notRun: [], report: null, url: null, error: null }] })
+    .split('\n').find((l) => l.endsWith('| none |'));
+  const cellOf = (name) => row(name).slice(2, row(name).indexOf(' | scan |'));
+  assert.equal(cellOf('a|b'), String.raw`a\|b`);
+  assert.equal(cellOf(String.raw`a\|b`), String.raw`a\\\|b`, 'the backslash is escaped, so it cannot free the pipe');
+  assert.equal(cellOf(String.raw`C:\work\app`), String.raw`C:\work\app`, 'an ordinary Windows path is unchanged');
 });

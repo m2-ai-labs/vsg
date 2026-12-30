@@ -93,12 +93,17 @@ export function withAnswer(rule, owner) {
 }
 
 /** What a finding says about the rule it rests on, in one or two plain sentences. */
+/** How the rule of a question begins when the reviewer gave none of its own (pass-answers.mjs). */
+export const OPEN_QUESTION = 'This is not meant to be so: ';
 export function ruleLine(rule) {
   if (!rule || rule.provenance === GENERAL) return '';
   const said = `"${rule.statement.replace(/[.\s]+$/, '')}"`;
   if (rule.outdated) return `You changed the rule this rests on. VSG had assumed ${said}. Run vsg review again to have the code judged against your words.`;
   if (rule.provenance === 'owner_recorded') return rule.answer === 'no' ? `You said this is not a rule here: ${said}.` : `It breaks a rule you confirmed: ${said}.`;
   if (rule.provenance === 'documented') return `It breaks a rule your app states${rule.where?.length ? ` (${rule.where[0]})` : ''}: ${said}.`;
+  if (rule.statement.startsWith(OPEN_QUESTION)) return 'Your assistant could not tell whether this is meant to be so. If it is meant, say so with vsg rules and this goes away.';
+  // a rule written as a question cannot be "assumed": it is asked
+  if (rule.statement.trim().endsWith('?')) return `Your assistant asks: ${said} When that is no rule for your app, say so with vsg rules and this goes away.`;
   return `VSG assumed this rule: ${said}. If that is wrong, say so with vsg rules and this goes away.`;
 }
 

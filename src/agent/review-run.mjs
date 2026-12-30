@@ -575,7 +575,7 @@ async function review({ repo, out, found, model = null, say, board = null, signa
     return names[key];
   };
   const folderOf = (id) => nameOnce(`folder:${id}`, (n) => `${runner.folder}/${id}${n > 1 ? `-${n}` : ''}`);
-  const shared = { inventory, own: openOwn, reach, map, rules, owner, runner, engine, codex };
+  const shared = { inventory, own: openOwn, questions, reach, map, rules, owner, runner, engine, codex };
   const folders = new Map(which.map((r) => [r.id, folderOf(r.id)]));
   const passes = reviewPasses({ ...shared, which, folders, earlier: pendingAll.map((f, n) => ({ n: n + 1, f })), kept: keep?.part.findings ?? [], only: again, changed: carried?.changed ?? [] });
   if (runner.missing) {

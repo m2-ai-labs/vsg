@@ -11,13 +11,34 @@ import { declaredPublic } from './compare.mjs';
 import { cleanLine, scrubText, scrubUrl, severityRank } from './findings.mjs';
 import { closedByRule, coverageGaps, evidenceStrength, fixFirstOrder, headline, headlineDetails, isDegraded, isReviewEntry, levelOf, losesMoney, needsDecision, onePerPackage, remarks, seriousBusiness, settingsLines, smallQuestion, unverifiedLines } from './gate.mjs';
 import { limitLines, limitsOf } from './limits.mjs';
-import { assumedLines, bareTitle, byHand, cutLine, decisionLine, DETAILS, fixFirst, fixLines, labelOf, LATER_WHY, laterFirst, md, notCheckedLines, OFFLINE_LINE, proofCommand, shortReason, skippedAdvisories, unreadFiles, UNREAD_ACTION, UNREAD_WHY, updateWhenYouCan, warningOf, whereOf } from './report.mjs';
+import { assumedLines, bareTitle, byHand, decisionLine, DETAILS, fixFirst, fixLines, labelOf, LATER_WHY, laterFirst, md, notCheckedLines, OFFLINE_LINE, proofCommand, shortReason, skippedAdvisories, unreadFiles, UNREAD_ACTION, UNREAD_WHY, updateWhenYouCan, warningOf, whereOf } from './report.mjs';
 import { shownOnce } from './twins.mjs';
 
 const SEV = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Info' };
 const LISTED = 20;
 /** With more Medium entries than this, each keeps its line and leaves its repair to the long version. */
 const WITH_REPAIR = 15;
+/** With more entries than this holding the release back, the report is long: each keeps what it is and the first steps, the rest is in the long version. */
+const MANY = 8;
+const STEPS_SHOWN = 2;
+
+/**
+ * A text in at most about `max` characters, never cut in the middle of what it says: whole sentences, or whole items of a list, and then a
+ * note where the rest is. A single sentence that is longer stays whole.
+ */
+export function whole(text, max = 400) {
+  const line = String(text).replace(/\s+/g, ' ').trim();
+  if (line.length <= max) return line;
+  const head = line.slice(0, max);
+  const stop = [...head.matchAll(/[.!?](?=\s+[A-Z0-9`"'(])/g)].filter((m) => !/\b(?:e\.g|i\.e|etc|vs)$/.test(head.slice(0, m.index))).at(-1);
+  if (stop && stop.index >= 40) return `${line.slice(0, stop.index + 1)} The rest is in ${DETAILS}.`;
+  const comma = head.lastIndexOf(', ');
+  // only a list of names (routes, packages) may end between two of them: a sentence with commas is kept whole
+  const parts = line.split(', ').slice(1);
+  if (parts.length > 2 && parts.filter((p) => !p.includes(' ')).length > parts.length / 2 && comma >= 40) return `${line.slice(0, comma)}, and more (all of them are in ${DETAILS}).`;
+  const next = line.slice(max).search(/[.!?]\s+[A-Z0-9`"'(]/);
+  return next < 0 ? line : `${line.slice(0, max + next + 1)} The rest is in ${DETAILS}.`;
+}
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const dot = (s) => (/[.!?]["')]?$/.test(String(s).trim()) ? String(s).trim() : `${String(s).trim()}.`);
@@ -47,33 +68,37 @@ const evidenceOf = (f) => (f.evidenceType === 'live-test' ? 'seen on the live si
 export function stepsOf(fix) {
   const [first] = String(fix).split('\n');
   const steps = [];
-  for (const part of cleanLine(first).split(/(?<=[a-z0-9`)"'\]][.;])\s+(?=[A-Z`"])/)) {
+  const line = cleanLine(first);
+  const numbered = /(?:^|\s)\(?1[.)]\s/.test(line) && /\s\(?2[.)]\s/.test(line);
+  for (const part of numbered ? line.split(/(?:^|\s+)\(?\d{1,2}[.)]\s+/).filter(Boolean) : line.split(/(?<=[a-z0-9`)"'\]][.;])\s+(?=[A-Z`"])/)) {
     // a scrap such as "Yes." or a sentence after "e.g." stays with what it belongs to
-    if (steps.length && (part.length < 25 || /\b(?:e\.g|i\.e|etc|vs)\.$/.test(steps.at(-1)))) steps[steps.length - 1] += ` ${part}`; else steps.push(part);
+    if (!numbered && steps.length && (part.length < 25 || /\b(?:e\.g|i\.e|etc|vs)\.$/.test(steps.at(-1)))) steps[steps.length - 1] += ` ${part}`; else steps.push(part);
   }
   return steps.map((x) => x.replace(/^(?:\(?\d{1,2}[.)]|[-*])\s+/, ''));
 }
-function repairLines(f) {
+function repairLines(f, short = false) {
   const steps = stepsOf(f.fix);
   const word = f.blocking ? 'Fix' : 'Repair';
   if (String(f.fix).includes('\n') || steps.length < 2) return fixLines(word, f.fix);
-  return [`   - ${word}:`, ...steps.map((x, i) => `     ${i + 1}. ${md(dot(x.replace(/;$/, '')))}`)];
+  const shown = short && steps.length > STEPS_SHOWN + 1 ? steps.slice(0, STEPS_SHOWN) : steps;
+  const left = steps.length - shown.length;
+  return [`   - ${word}:`, ...shown.map((x, i) => `     ${i + 1}. ${md(dot(x.replace(/;$/, '')))}`), ...(left ? [`     ${shown.length + 1}. Then ${left} more steps, in ${DETAILS}. Do all of them.`] : [])];
 }
 
 /** One serious entry, whole: what, where, who and how, what is lost, the repair, how it is known and how to see it. */
-function entry(f, n, others) {
+function entry(f, n, others, short = false) {
   if (f.holes) return packageLine(f, `${n}. **${labelOf(f)}, ${SEV[f.severity]}**: `);
   const places = placesOf(f);
   const L = [`${n}. **${labelOf(f)}, ${SEV[f.severity]}**: ${md(bareTitle(f))} (${md(f.id)})`];
   if (places.length) L.push(`   - Where: ${placeText(places, 1)}`);
   L.push(...harmLines(f));
-  if (f.fix) L.push(...repairLines(f));
+  if (f.fix) L.push(...repairLines(f, short));
   if (warningOf(f)) L.push(`   - Take care: ${md(warningOf(f))}`);
   const related = f.review?.relatedTo && others.find((x) => x.id === f.review.relatedTo);
   L.push(...assumedLines(f.review?.holds));
   L.push(`   - Evidence: ${evidenceOf(f)}${related ? `. Relates to ${md(related.id)}` : ''}.`);
   const hand = byHand(f);
-  if (hand) L.push(`   - No test shows it: ${md(cutLine(hand.why, 250))} See it by hand: ${md(cutLine(hand.steps, 900))}`);
+  if (hand) L.push(`   - Not yet shown on your app: ${md(whole(hand.why, 250))} ${short ? `How to see it by hand is in ${DETAILS}.` : `See it by hand: ${md(whole(hand.steps, 900))}`}`);
   return L.join('\n');
 }
 
@@ -82,7 +107,7 @@ function shortEntry(f, n) {
   const places = placesOf(f);
   const lost = f.review?.attacker?.gets ?? f.impact;
   return [`${n}. **${SEV[f.severity]}**: ${md(bareTitle(f))} (${md(f.id)}${places.length ? `, ${placeText(places, 1)}` : ''})`,
-    ...(lost ? [`   - What is lost: ${md(cutLine(dot(lost), 300))}`] : []), ...(f.fix ? [`   - Repair: ${md(cutLine(dot(cleanLine(f.fix)), 450))}`] : []), ...(warningOf(f) ? [`   - Take care: ${md(cutLine(dot(warningOf(f)), 250))}`] : [])].join('\n');
+    ...(lost ? [`   - What is lost: ${md(whole(dot(lost), 300))}`] : []), ...(f.fix ? [`   - Repair: ${md(whole(dot(cleanLine(f.fix)), 450))}`] : []), ...(warningOf(f) ? [`   - Take care: ${md(whole(dot(warningOf(f)), 250))}`] : [])].join('\n');
 }
 
 /** The groups under "Worth fixing", worst first. */
@@ -108,7 +133,14 @@ function packageLine(f, start = '- ') {
   const holes = f.holes ?? [f];
   const used = holes.some((x) => x.exploited?.kev) ? ', and attackers are using one of them' : '';
   const what = `${codeSpan(cleanLine(`${f.location.package}${f.location.version ? `@${f.location.version}` : ''}`))}: ${plural(holes.length, 'known hole')}, the worst is ${SEV[f.severity]}${used}.`;
-  return `${start}${start.startsWith('-') ? '' : 'Update '}${what} ${md(cutLine(dot(String(f.fix ?? '').split('\n')[0] || 'Update it.'), 160))} (${md(f.id)}${holes.length > 1 ? ` and ${holes.length - 1} more` : ''})`;
+  return `${start}${start.startsWith('-') ? '' : 'Update '}${what} ${md(whole(dot(String(f.fix ?? '').split('\n')[0] || 'Update it.'), 220))} (${md(f.id)}${holes.length > 1 ? ` and ${holes.length - 1} more` : ''})`;
+}
+
+/** Packages that do not block: a line each with its repair, or, when there are many, their names together. */
+function packageList(list) {
+  if (list.length <= MANY) return list.map((f) => packageLine(f));
+  const named = list.slice(0, LISTED).map((f) => `${codeSpan(cleanLine(`${f.location.package}${f.location.version ? `@${f.location.version}` : ''}`))} (${SEV[f.severity]}${(f.holes ?? [f]).some((x) => x.exploited?.kev) ? ', used by attackers' : ''})`);
+  return [`${named.join(', ')}${list.length > LISTED ? `, and ${list.length - LISTED} packages more` : ''}. How to update each one is in ${DETAILS}.`];
 }
 
 /** One line for each finding of the review, and one for several of the same kind from one of VSG's own rules. */
@@ -118,8 +150,8 @@ function oneLiners(list, { repair = false } = {}) {
     const same = group.length >= 3;
     for (const f of same ? group.slice(0, 1) : group) {
       const places = [...new Set((same ? group : [f]).flatMap(placesOf))];
-      const more = labelOf(f) === 'Decide' ? ` ${md(cutLine(decisionLine(f), 200))}` : repair && f.fix ? ` Repair: ${md(cutLine(dot(stepsOf(f.fix)[0]), 150))}` : '';
-      out.push(`${md(cutLine(dot(bareTitle(f)), 200))}${same ? ` And ${group.length - 1} more of the same kind.` : ''}${more} (${md(f.id)}${places.length ? `, ${placeText(places, same ? 3 : 1)}` : ''})`);
+      const more = labelOf(f) === 'Decide' ? ` ${md(whole(decisionLine(f), 300))}` : repair && f.fix ? ` Repair: ${md(whole(dot(stepsOf(f.fix)[0]), 150))}` : '';
+      out.push(`${md(whole(dot(bareTitle(f)), 200))}${same ? ` And ${group.length - 1} more of the same kind.` : ''}${more} (${md(f.id)}${places.length ? `, ${placeText(places, same ? 3 : 1)}` : ''})`);
     }
   }
   return out;
@@ -130,9 +162,9 @@ const kindOf = (title) => cleanLine(title).replace(/`[^`]*`|"[^"]*"|\S*[/\\[\]_#
 /** Several that say the same of different places are one line. */
 function together(list, start, titleOf, idOf, reasonOf = () => '') {
   return [...byKey(list, (x) => kindOf(titleOf(x))).values()].map((same) => {
-    const title = md(cutLine(cleanLine(titleOf(same[0])).replace(/^(?:Could not verify:\s*)+/i, ''), 160));
+    const title = md(whole(cleanLine(titleOf(same[0])).replace(/^(?:Could not verify:\s*)+/i, '').replace(/\.$/, ''), 160));
     const ids = same.map(idOf).filter(Boolean);
-    return `- ${start(same[0])}: ${title}${same.length > 1 ? `, and ${same.length - 1} more of the same kind` : ''}${ids.length ? ` (${ids.slice(0, 6).map((id) => codeSpan(cleanLine(id))).join(', ')}${ids.length > 6 ? ` and ${ids.length - 6} more` : ''})` : ''}${same.length === 1 && reasonOf(same[0]) ? `. ${md(cutLine(dot(cleanLine(reasonOf(same[0]))), 160))}` : ''}`;
+    return `- ${start(same[0])}: ${title}${same.length > 1 ? `, and ${same.length - 1} more of the same kind` : ''}${ids.length ? ` (${ids.slice(0, 6).map((id) => codeSpan(cleanLine(id))).join(', ')}${ids.length > 6 ? ` and ${ids.length - 6} more` : ''})` : ''}${same.length === 1 && reasonOf(same[0]) ? `. ${md(whole(dot(cleanLine(reasonOf(same[0]))), 160))}` : ''}`;
   });
 }
 /** What does not count, by its title: the reasons are in the long version. */
@@ -153,7 +185,7 @@ function comparisonLines(comparison) {
   const out = ['## Since the earlier run', '', `Fixed: ${c.fixed}. Still present: ${c.still_present}. New: ${c.new}. Cannot verify: ${c.cannot_verify}.${c.accepted ? ` Accepted or checked by hand: ${c.accepted}.` : ''} Every one is in ${DETAILS}, with the reason.`, ''];
   for (const n of comparison.notes) out.push(`Note: ${md(n)}`, '');
   const serious = comparison.items.filter((i) => { const f = i.current ?? i.previous; return f.blocking || severityRank(f.severity) >= severityRank('high'); });
-  const lines = ['fixed', 'accepted', 'still_present', 'new', 'cannot_verify'].flatMap((state) => serious.filter((i) => i.state === state).map((i) => { const f = i.current ?? i.previous; return `- ${TITLE[state]}: ${md(f.title)} (${md(f.id)}). ${md(cutLine(i.reason, 200))}`; }));
+  const lines = ['fixed', 'accepted', 'still_present', 'new', 'cannot_verify'].flatMap((state) => serious.filter((i) => i.state === state).map((i) => { const f = i.current ?? i.previous; return `- ${TITLE[state]}: ${md(f.title)} (${md(f.id)}). ${md(whole(i.reason, 200))}`; }));
   if (lines.length) out.push(...capped(lines, LISTED, 'serious one'), '');
   return out;
 }
@@ -174,7 +206,7 @@ function coverageSection(run, findings, record) {
   const unread = unreadFiles(detection, coverage);
   for (const c of coverage.filter((x) => x.status === 'not_run')) out.push(`- ${md(builderName(c.id))}: did not run${c.required ? ' (required, so the verdict cannot be PASS)' : ''}. ${md(c.reason)}`);
   for (const c of coverage.filter(isDegraded)) out.push(`- ${md(builderName(c.id))}: ran, but ${md(`with reduced coverage: ${shortReason(c.reason, unread)}`)}${c.required ? ' (required, so the verdict cannot be PASS)' : ''}`);
-  for (const c of remarks(coverage)) out.push(`- ${md(builderName(c.id))}: ${md(dot(cutLine(c.reason, 300)))}`);
+  for (const c of remarks(coverage)) out.push(`- ${md(builderName(c.id))}: ${md(dot(whole(c.reason, 300)))}`);
   if (judged) out.push(...limitLines(run.limits ?? limitsOf(run)).map((l) => `- ${md(l)}`));
   out.push(...notCheckedLines(run).map((l) => `- ${md(l)}`), '');
   if (active) out.push('### Active tests', '', ...activeLines(active).map((l) => `- ${md(l)}`), ...active.notTested.map((l) => `- Never looked at: ${md(l)}`), '');
@@ -183,11 +215,11 @@ function coverageSection(run, findings, record) {
   const unsure = findings.filter((f) => f.unverified && f.status !== 'accepted' && !declaredPublic(f));
   if (unsure.length) out.push('### Could not be decided', '', `VSG saw these ${plural(unsure.length, 'thing')} and could not tell either way. They are not counted as problems and do not block.`, '', ...capped(oneLiners(unsure).map((l) => `- ${l}`), 8, 'kind'), '');
   if (judged?.noDatabaseRules?.length) out.push('### Look at these in your database dashboard', '', 'No Supabase SQL in this project creates these tables or buckets, so their rules cannot be seen from the code:', '', placeText(judged.noDatabaseRules.map((i) => cleanLine(i.item)), 40), '');
-  if (record?.notChecked?.length) out.push('### What the reviewer could not judge', '', ...capped(record.notChecked.map((x) => `- ${md(cutLine(dot(cleanLine(x)), 180))}`), 6, 'point'), '');
+  if (record?.notChecked?.length) out.push('### What the reviewer could not judge', '', ...capped(record.notChecked.map((x) => `- ${md(whole(dot(cleanLine(x)), 180))}`), 6, 'point'), '');
   const notRead = detection.notLookedAt ?? [];
   if (notRead.length) out.push('### Not looked at', '', 'This result says nothing about what is in these. (Installed packages, tool caches, images, fonts and other media are never read either.)', '', ...capped(notRead.map((u) => `- ${md(u.path)}: ${md(u.why)}`), LISTED, 'path'), '');
   const refused = notAcceptedOf(run.raw?.['agent-review']?.['ingest.json']);
-  if (refused.length) out.push('### Parts of the review file VSG did not accept', '', ...capped(refused.map((l) => `- ${md(cutLine(l, 300))}`), LISTED, 'part'), '');
+  if (refused.length) out.push('### Parts of the review file VSG did not accept', '', ...capped(refused.map((l) => `- ${md(whole(l, 300))}`), LISTED, 'part'), '');
   const notes = [
     ...findings.filter((f) => f.status === 'expired-acceptance').map((f) => `Acceptance expired, finding is open again: ${f.title} (${f.id}).`),
     ...run.acceptances.invalid.map((a) => `Ignored invalid acceptance (${a.problem}); it suppresses nothing.`),
@@ -198,9 +230,46 @@ function coverageSection(run, findings, record) {
   return out;
 }
 
+// The review's own texts name other problems by the numbers or ids of the assistant's list, which the owner never sees. Each such name is
+// put aside while the report is built, and then written as the number the problem has here.
+const OPEN = '\u27e6';
+const CLOSE = '\u27e7';
+/** The first number of the list a review id belongs to, less one: "problem 2" there means id base + 2. Null when that cannot be told. */
+const baseOf = (id) => { const n = Number(/^F(\d+)$/.exec(id ?? '')?.[1]); if (!n) return 100; return n < 1000 ? 100 : n < 200_000 ? 100_000 : n < 300_000 ? 200_000 + Math.floor((n - 200_001) / 10_000) * 10_000 : null; };
+// "problem 2" (the second of the reviewer's list), "F103" or "Problem F103" (an id). One pass, so that a name put aside is not read again.
+const NAMED_PROBLEM = /\b([Pp])roblems? (\d{1,3})\b(?![.,]?\d)|\b(?:([Pp])(?:roblem|inding) )?F(\d{3,6})\b/g;
+function marked(text, base) {
+  if (typeof text !== 'string') return text;
+  return text.replace(NAMED_PROBLEM, (m, p, k, word, id) => {
+    if (id) return `${OPEN}${word ?? 'p'}:F${id}${CLOSE}`;
+    return base === null ? m : `${OPEN}${p}:F${base + Number(k)}${CLOSE}`;
+  });
+}
+function readyToRefer(f) {
+  const base = baseOf(f.review?.id);
+  const m = (t) => marked(t, base);
+  const all = (o, keys) => (o ? { ...o, ...Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, m(o[k])])) } : o);
+  const out = all(f, ['title', 'description', 'impact', 'fix', 'warning', 'verify']);
+  if (f.review) out.review = { ...all(f.review, ['warning', 'noTest']), ...(f.review.attacker ? { attacker: all(f.review.attacker, ['who', 'before', 'gets']) } : {}), ...(f.review.holds ? { holds: all(f.review.holds, ['limits', 'assumed', 'check', 'confirm']) } : {}) };
+  return out;
+}
+/** Writes each name put aside as "problem 7", the number in this report, or by the problem's title when it has no number here. */
+function referred(text, findings, record) {
+  const numbers = new Map([...text.matchAll(/^(\d+)\. (.*)$/gm)].flatMap(([, n, line]) => { const id = [...line.matchAll(/\((VSG-[\w-]+)/g)].at(-1)?.[1]; return id ? [[id, n]] : []; }));
+  const joined = new Map((record?.method?.merged ?? []).map((x) => [x.from, x.into]));
+  const byId = new Map(findings.map((f) => [f.id, f]));
+  const find = (ref) => { const f = findings.find((x) => x.review?.id === (joined.get(ref) ?? ref)); return f?.sameAs ? byId.get(f.sameAs) : f; };
+  return text.replace(new RegExp(`${OPEN}([Pp]):(F\\d+)${CLOSE}`, 'g'), (m, p, ref) => {
+    const f = find(ref);
+    const word = `${p}roblem`;
+    if (f && numbers.has(f.id)) return `${word} ${numbers.get(f.id)}`;
+    return f ? `the ${p === 'P' ? 'Problem' : 'problem'} "${md(cleanLine(f.title).replace(/\u27e6[^\u27e7]*\u27e7/g, 'another one').replace(/\.$/, ''))}" (in ${DETAILS})` : `another ${word.toLowerCase()} in ${DETAILS}`;
+  });
+}
+
 export function renderReport(run) {
   const { verdict, counts, coverage, mode, target } = run;
-  const findings = shownOnce(run.findings);
+  const findings = shownOnce(run.findings).map(readyToRefer);
   const record = parse(run.raw?.['agent-review']?.['ingest.json']);
   const shownTarget = /^https?:\/\//i.test(String(target)) ? scrubUrl(target) : String(target);
   const noAdvisories = skippedAdvisories(mode, run.offline, coverage);
@@ -208,7 +277,7 @@ export function renderReport(run) {
   // a table declared public is named at the top whatever the verdict, and a pass says at once what it could not decide
   const publicTables = unverifiedLines(findings.filter(declaredPublic)).map((l) => `- ${md(l)}`);
   const undecidable = verdict === 'PASS' ? unverifiedLines(findings.filter((f) => !declaredPublic(f))) : [];
-  const notVerified = [...publicTables, ...undecidable.slice(0, 3).map((l) => `- ${md(cutLine(l, 300))}`), ...(undecidable.length > 3 ? [`- And ${undecidable.length - 3} more that could not be verified, under "What this result covers".`] : [])];
+  const notVerified = [...publicTables, ...undecidable.slice(0, 3).map((l) => `- ${md(whole(l, 300))}`), ...(undecidable.length > 3 ? [`- And ${undecidable.length - 3} more that could not be verified, under "What this result covers".`] : [])];
   const out = [`# ${headline(...said)}`, '', ...headlineDetails(...said).flatMap((l) => [md(l), '']), ...(notVerified.length ? [...notVerified, ''] : []), ...(noAdvisories ? [OFFLINE_LINE, ''] : []),
     `Level: ${levelOf(mode).name}`, '', `Mode: ${mode}. Target: ${md(shownTarget, { links: true })}. Finished: ${run.finishedAt}.`, ...(run.authorization ? [`Authorized by: ${md(scrubText(run.authorization), { links: true })}`] : []), '',
     `The full text of every finding, every place and every reason is in ${DETAILS} beside this file.`, ''];
@@ -235,13 +304,14 @@ export function renderReport(run) {
   out.push('## Must fix before release', '');
   if (!holding.length) out.push('Nothing blocks this release.', '');
   else out.push(`${holding.length === 1 ? 'This entry holds' : `These ${holding.length} entries hold`} the release back. ${holding.length === 1 ? 'It has' : 'Each has'} a repair brief in ${DETAILS} that you can copy into your coding assistant.`, '');
-  for (const f of holding) out.push(entry(f, ++n, findings), '');
+  const short = holding.length > MANY;
+  for (const f of holding) out.push(entry(f, ++n, findings, short), '');
   if (unshown.length) {
     out.push('## Serious, and nobody has shown it yet', '', '**Verify** means: prove it with a test, repair it, or have the owner accept it in vsg.accept.json.', '');
-    for (const f of unshown) out.push(entry(f, ++n, findings), '');
+    for (const f of unshown) out.push(entry(f, ++n, findings, short), '');
   }
   const gaps = coverageGaps(coverage);
-  if (gaps.length) out.push(`Unfinished work${verdict === 'BLOCKED' ? ' also' : ''} keeps this result from being a pass:`, '', ...capped(gaps.map((c) => `- ${isReviewEntry(c) ? 'The expert review' : md(builderName(c.id))}: ${md(cutLine(dot(shortReason(c.reason || 'It did not finish', unreadFiles(run.detection, coverage))), 260))}`), LISTED, 'gap'), '');
+  if (gaps.length) out.push(`Unfinished work${verdict === 'BLOCKED' ? ' also' : ''} keeps this result from being a pass:`, '', ...capped(gaps.map((c) => `- ${isReviewEntry(c) ? 'The expert review' : md(builderName(c.id))}: ${md(whole(dot(shortReason(c.reason || 'It did not finish', unreadFiles(run.detection, coverage))), 260))}`), LISTED, 'gap'), '');
   if (business.length) {
     out.push('## Serious, though nobody attacks', '', 'These cost real money or do not work in ordinary use. They do not change the security verdict. Repair them before launch all the same.', '');
     for (const f of business) out.push(shortEntry(f, ++n), '');
@@ -253,12 +323,13 @@ export function renderReport(run) {
   }
   if (questions.length) out.push('## Questions for you', '', `Only you know whether these are meant so. Run ${codeSpan('vsg rules')} to answer.${questions.some(needsDecision) ? ' Until the serious ones are answered, the result cannot be a pass.' : ' None of them holds the release back.'}`, '', ...questions.map((f) => `${++n}. **${labelOf(f)}, ${SEV[f.severity]}**: ${oneLiners([f])[0]}`), '');
   const low = rest.filter((f) => f.severity === 'low');
-  const small = low.filter((f) => isSecurity(f));
+  // a small security weakness, or a small loss of money, is named by its title
+  const small = low.filter((f) => isSecurity(f) || (f.review && f.review.about !== 'question' && losesMoney(f)));
   const others = [low.length - small.length ? `${low.length - small.length}${small.length ? ' other' : ''} Low` : '', ((i) => (i ? `${i} Info` : ''))(rest.filter((f) => f.severity === 'info').length)].filter(Boolean).join(' and ');
   if (small.length || others) out.push('## Low', '', ...oneLiners(small).map((l) => `- ${l}`), ...(small.length && others ? [''] : []), ...(others ? [`${small.length ? 'Not listed here' : 'There are'}: ${others}. They are in ${DETAILS}.`] : []), '');
   if (later.length) {
     const dev = later.filter(criticalForDevelopment).length;
-    out.push('## Update when you can', '', `${LATER_WHY}${laterFirst(later)}${dev ? ` ${plural(dev, 'is', 'are')} rated Critical in something only used for development, so start there.` : ''}`, '', ...capped(onePerPackage(later, { keepOrder: true }).map((f) => packageLine(f)), LISTED, 'package'), '');
+    out.push('## Update when you can', '', `${LATER_WHY}${laterFirst(later)}${dev ? ` ${plural(dev, 'is', 'are')} rated Critical in something only used for development, so start there.` : ''}`, '', ...packageList(onePerPackage(later, { keepOrder: true })), '');
   }
   if (run.observations) out.push(`Your assistant also made ${plural(run.observations.items.length + (run.observations.more ?? 0), 'suggestion')} that ${run.observations.items.length === 1 ? 'is' : 'are'} not counted as findings. See ${DETAILS}.`, '');
 
@@ -266,5 +337,5 @@ export function renderReport(run) {
   if (aside.length) out.push(`## ${ASIDE_HEADING}`, '', `None of these counts as a problem. VSG did not check the reasons. They are in ${DETAILS}.`, '', ...aside, '');
   out.push(...coverageSection(run, findings, record));
   out.push(`Checked with vsg ${run.vsgVersion}. The version and the time of every check are in ${DETAILS}.`);
-  return `${out.join('\n')}\n`;
+  return referred(`${out.join('\n')}\n`, run.findings, record);
 }

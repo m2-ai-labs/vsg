@@ -118,7 +118,7 @@ test('a problem that holds the release back and has no test says why, and how to
   const lines = [];
   const io = { env: assistant.env, cwd: repo, stdout: (l) => lines.push(l), stderr: () => {} };
   assert.equal(await main(['review', repo, '--offline'], io), 1, lines.join('\n'));
-  const said = /No test shows it: It is a rule inside the database, and this project has no database that a test could start\. See it by hand: As a second signed-in user, run: select \* from invoices\./;
+  const said = /Not yet shown on your app: It is a rule inside the database, and this project has no database that a test could start\. See it by hand: As a second signed-in user, run: select \* from invoices\./;
   assert.match(fs.readFileSync(path.join(repo, '.vsg', 'report.md'), 'utf8'), said);
   assert.match(fs.readFileSync(path.join(repo, '.vsg', 'report-details.md'), 'utf8'), said);
   const { id } = readJson(path.join(repo, '.vsg', 'findings.json')).findings.find((f) => f.check === 'agent-review');

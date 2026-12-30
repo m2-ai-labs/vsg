@@ -13,7 +13,8 @@ import { boundFacts, HOLDS, levelFor, onlySturdier } from '../src/agent/rating.m
 import { applySecondLook, restoreOwn } from '../src/agent/challenge.mjs';
 import { runProcess } from '../src/core/runner.mjs';
 import { main } from '../src/cli/index.mjs';
-import { renderReport } from '../src/core/short-report.mjs';
+import { renderReport, stepsOf, whole } from '../src/core/short-report.mjs';
+import { ruleLine } from '../src/agent/rules.mjs';
 import { BASE_FILES, INVOICE, INVOICE_FILE, readJson, write } from './helpers/review.mjs';
 import { standInAssistant } from './helpers/stand-in-assistant.mjs';
 
@@ -248,4 +249,50 @@ test('a command that runs past its time ends itself, and a child that let go of 
   assert.match(r.stdout, /the time for this command was over/);
   const res = await runProcess({ command: process.execPath, args: ['-e', "const c = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }); c.unref(); console.log(c.pid);"], endAll: true, timeoutMs: 20_000 });
   assert.ok(await gone(Number(res.stdout)));
+});
+
+// ---- a long report ----
+
+const told = (id, review = {}, over = {}) => own(id, { evidenceType: 'assistant-review', evidence: 'x', description: 'What happens.', impact: 'A loss.', fix: 'Stop it.', verify: 'Try again.', review: { id: `F${id}`, reproduction: 'shown-on-copy', rating: { who: 'anyone', gets: 'others_data', much: 'some', often: 'once' }, ...review }, ...over });
+
+test('other problems are named by their number in this report, never by an id of the assistant\'s list', () => {
+  const a = told('101', { attacker: { who: 'a visitor', before: 'an id, which problem 2 hands out', gets: 'an order' } }, { severity: 'critical', blocking: true, blockReason: 'x', fix: 'Fix F102 first. Then check the other one.' });
+  const b = told('102', {}, { severity: 'critical', blocking: true, blockReason: 'x', fix: 'See F103 and F199.' });
+  const c = told('103', { rating: { who: 'anyone', gets: 'small', much: 'some', often: 'once' } }, { severity: 'low', title: 'The sign-in page tells whether an address has an account.' });
+  const text = renderReport(base([a, b, c]));
+  assert.match(text, /which problem 2 hands out/);
+  assert.match(text, /Fix problem 2 first\./);
+  assert.match(text, /See the problem "The sign-in page tells whether an address has an account" \(in report-details\.md\) and another problem in report-details\.md\./);
+  assert.doesNotMatch(text, /\bF1\d\d\b|\u27e6|\u27e7/);
+});
+
+test('a long report keeps every entry, shows the first steps, leaves the by-hand steps to the long version and cuts no sentence', () => {
+  const fix = 'Refuse the request when nobody is signed in. Check the owner of the record before reading it. Write the refusal to the log as well. Then add a test for both of these cases.';
+  const hole = (k) => own(`p${k}`, { category: 'dependency-vuln', severity: 'medium', location: { package: `pkg-${k}`, version: '1.0.0' }, fix: `Update pkg-${k} to 2.0.0.` });
+  const findings = [...Array.from({ length: 9 }, (_, k) => told(`${110 + k}`, {}, { blocking: true, blockReason: 'x', fix })), ...Array.from({ length: 9 }, (_, k) => hole(k))];
+  const text = renderReport(base(findings));
+  assert.equal(text.match(/\*\*Fix, High\*\*/g).length, 9);
+  assert.match(text, /3\. Then 2 more steps, in report-details\.md\. Do all of them\./);
+  assert.match(text, /How to see it by hand is in report-details\.md\./);
+  assert.match(text, /`pkg-0@1\.0\.0` \(Medium\), `pkg-1@1\.0\.0`/);
+  assert.doesNotMatch(text, / \.\.\.(?: |$)/m);
+  assert.match(whole(`${'One sentence of the repair. '.repeat(30)}`, 100), /repair\. The rest is in report-details\.md\.$/);
+  const prose = `The hosted settings (email confirmation, address changes, mail limits, captcha, ${'and the other switches '.repeat(12)}) were not seen.`;
+  assert.equal(whole(prose, 100), prose);
+  const routes = whole(`guarded, not traced: ${Array.from({ length: 40 }, (_, k) => `app/api/r${k}/route.ts#GET`).join(', ')}.`, 200);
+  assert.match(routes, /route\.ts#GET, and more \(all of them are in report-details\.md\)\.$/);
+});
+
+test('a numbered repair keeps its numbers in order, and a question without a rule of its own is not said twice', () => {
+  assert.deepEqual(stepsOf('1. Refuse an unsigned request. 2. Check the owner of the record. 3. Add a test.'), ['Refuse an unsigned request.', 'Check the owner of the record.', 'Add a test.']);
+  const line = ruleLine({ provenance: 'inferred', statement: 'This is not meant to be so: Anybody can read a report' });
+  assert.doesNotMatch(line, /VSG assumed|This is not meant/);
+  assert.match(line, /could not tell whether this is meant to be so/);
+  const asked = ruleLine({ provenance: 'inferred', statement: 'Does your host overwrite the address headers?' });
+  assert.match(asked, /^Your assistant asks: "Does your host overwrite the address headers\?" When/);
+});
+
+test('a small loss of money is named by its title', () => {
+  const low = told('120', { about: 'money', rating: { who: 'by_itself', gets: 'money_lost', much: 'little', often: 'every_time' } }, { severity: 'low', title: 'A part refund takes nothing back' });
+  assert.match(renderReport(base([low])), /## Low\n\n- A part refund takes nothing back\./);
 });

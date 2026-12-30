@@ -102,7 +102,13 @@ export async function runPortfolio(products, { home, checks, registry, offline =
   return { summary, dir, pruned, exitCode: summary.exitCode };
 }
 
-const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+// Markdown reads a backslash before punctuation as an escape, so those are doubled, before the pipes are escaped. Any other
+// backslash is plain text and stays single, so a Windows path reads as it was.
+const ESCAPABLE = /[!-/:-@[-`{-~]/;
+const cell = (s) => String(s)
+  .replace(/\\/g, (slash, at, all) => (ESCAPABLE.test(all.charAt(at + 1)) ? '\\\\' : slash))
+  .replace(/\|/g, '\\|')
+  .replace(/\r?\n/g, ' ');
 
 export function summaryMarkdown(s) {
   const lines = [`# Portfolio ${s.verdict}: ${s.date}`, '', `${s.products.length} product(s). Exit code ${s.exitCode}.`, '',

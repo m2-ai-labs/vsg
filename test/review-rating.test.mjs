@@ -8,9 +8,10 @@ import { after, test } from 'node:test';
 import { settleChallenges } from '../src/agent/challenge.mjs';
 import { applyPackageAnswers, reachable } from '../src/agent/package-pass.mjs';
 import { mergeAgain, mergeAnswers, mergeReview, readChallenges } from '../src/agent/pass-answers.mjs';
-import { challengePasses, packagePass, provable } from '../src/agent/passes.mjs';
+import { challengePasses, gapPasses, packagePass, provable, questionLines } from '../src/agent/passes.mjs';
+import { proofRunner } from '../src/agent/proof-examples.mjs';
 import { drivesProblem, needsDatabase } from '../src/agent/proof-kind.mjs';
-import { factsProblem, GETS, levelFor, MUCH, OFTEN, RATING_EXAMPLE, WHO } from '../src/agent/rating.mjs';
+import { boundFacts, BOUNDS, EVENT, factsProblem, GETS, levelFor, MUCH, OFTEN, RATING_EXAMPLE, RATING_GUIDE, WHO } from '../src/agent/rating.mjs';
 import { runReview } from '../src/agent/review-run.mjs';
 import { makeFinding } from '../src/core/findings.mjs';
 import { comesIn } from '../src/checks/_lib/reach.mjs';
@@ -315,4 +316,58 @@ test('a corrected rating in a review file is worked out from its facts', () => {
   });
   assert.equal(res.rated.get('F1'), 'critical');
   assert.deepEqual(res.facts.get('F1'), RATING_EXAMPLE);
+});
+
+// ---- 6. harm that stays small does not hold a release, money is routine, bots are asked about ----
+
+test('harm that a limit, a rightful way or the owner\'s switch keeps small does not hold a release, except where it is wrong in every app', () => {
+  const repo = path.join(work, 'bounds');
+  write(repo, 'a.js', 'one();\n');
+  const holds = (bound) => ({ target: 'F101', who: 'a member', before: 'an account', gets: 'the listings', reachable: 'yes', steps: 'yes', beyond: 'yes', harm: 'yes', bound, worst: 'listing text of one shop', limits: 'The shop publishes this text by link itself.', lines: ['a.js:1'] });
+  const read = (bound, over = {}) => readChallenges(repo, { targets: [{ id: 'F101', severity: 'high', weakness: 'access-not-revoked', rating: { who: 'certain_account', gets: 'others_data', much: 'some', often: 'unlimited' }, ...over }], findingIds: ['F101'], rate: ['F101'] }, { outcomes: [{ target: 'F101', outcome: 'upheld', reason: 'The code does this.' }], holds: [holds(bound)] }).challenges[0];
+  for (const bound of ['limit', 'anyway', 'switch']) {
+    const c = read(bound);
+    assert.deepEqual([c.outcome, c.severity, c.holds.harm], ['rerated', 'medium', 'no'], bound);
+    assert.equal(c.holds.worst, 'listing text of one shop');
+  }
+  assert.equal(read('none').holds.harm, 'yes');
+  assert.equal(read(undefined).holds.harm, 'yes');
+  // wrong in every app, everybody's, or a takeover: no bound lowers it
+  for (const over of [{ weakness: 'server-side-request-forgery' }, { weakness: 'missing-signature-verification' }, { weakness: 'insecure-storage-policy', rating: { who: 'anyone', gets: 'others_data', much: 'some', often: 'unlimited' } }, { rating: { who: 'certain_account', gets: 'others_data', much: 'everybody', often: 'once' } }, { rating: { who: 'unusual', gets: 'takeover', much: 'some', often: 'unlimited' } }]) assert.equal(read('anyway', over).holds.harm, 'yes', JSON.stringify(over));
+});
+
+test('the second look is asked for the size of the harm and what bounds it', () => {
+  const f = { id: 'F101', item: 'route:GET /x', title: 'x', severity: 'high', weakness: 'other', scenario: '', impact: '', fix: 'Repair.', foundBy: ['lead'], citations: [`cite1:1-2:${'a'.repeat(20)}:a.js`], reproduction: { type: 'none' } };
+  const { brief } = challengePasses([f], {})[0];
+  assert.match(brief, /"worst" say the realistic worst as a size/);
+  for (const word of Object.keys(BOUNDS)) assert.ok(brief.includes(`\`${word}\``), word);
+  assert.match(brief, /disputes and failed saves in a payment are `routine`/);
+});
+
+test('refunds and disputes are routine, and what works for nobody is High', () => {
+  assert.match(EVENT.routine, /a payment dispute/);
+  assert.doesNotMatch(EVENT.exception, /dispute/);
+  assert.equal(levelFor({ who: 'by_itself', gets: 'money_lost', much: 'some', often: 'every_time', event: 'routine' }), 'high');
+  for (const often of ['every_time', 'unlimited']) assert.equal(levelFor({ who: 'by_itself', gets: 'core_broken', much: 'everybody', often }), 'high');
+  assert.equal(levelFor({ who: 'by_itself', gets: 'core_broken', much: 'everybody', often: 'once' }), 'medium');
+  assert.equal(levelFor({ who: 'by_itself', gets: 'core_broken', much: 'some', often: 'unlimited' }), 'medium');
+  assert.match(RATING_GUIDE.join('\n'), /refund, dispute or cancellation does not take back what was sold/);
+});
+
+test('one fixed question looks for what a script can do without limit, and only what costs money or lets passwords be guessed is High', () => {
+  const asked = questionLines({ items: [] }).filter((q) => /bots included/.test(q));
+  assert.equal(asked.length, 1);
+  for (const words of [/sign-up/, /sign-in/, /password reset/, /contact/, /newsletter/, /invite/, /text messages/, /paid AI/, /without end/, /bot check or limit counts only if the server enforces it/, /not the browser/, /one entry per area/i]) assert.match(asked[0], words);
+  const by = (gets) => levelFor({ who: 'anyone', gets, much: 'some', often: 'unlimited' });
+  assert.equal(by('owner_money'), 'high');
+  assert.equal(by('hardening'), 'medium');
+  assert.equal(by('app_messages'), 'medium');
+  assert.equal(levelFor(boundFacts({ who: 'anyone', gets: 'takeover', much: 'some', often: 'unlimited' }, { weakness: 'missing-rate-limit', noLimit: true })), 'high');
+});
+
+test('a part about code not seen to be read lists what VSG\'s own checks say about its files, with the open ones marked', () => {
+  const own = [{ id: 'VSG-00000001', check: 'route-auth', title: 'x', description: 'y', severity: 'medium', location: { file: 'a.js', line: 1 } }];
+  const items = [{ id: 'route:GET /a', kind: 'route', name: 'GET /a', file: 'a.js', line: 1, areas: [] }];
+  const [part] = gapPasses(items, { inventory: { items }, own, questions: own, rules: [], owner: [], runner: proofRunner(work), folders: () => 'test/vsg-proofs/gap-1' });
+  assert.match(part.brief, /VSG-00000001.*\[open\]/);
 });

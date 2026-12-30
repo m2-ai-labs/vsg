@@ -9,7 +9,7 @@
 
 VSG is a security checker for apps and websites built with AI coding tools. It is for people who are not security experts: it reads your project, explains the problems it finds in plain words and tells you how to fix them.
 
-This is version `2.0.0-alpha.2`, an early (alpha) version. It is on npm (the public package store) under the tag `next`, so include `@next` when you get it from there.
+This is version `2.0.0-alpha.3`, an early (alpha) version. It is on npm (the public package store) under the tag `next`, so include `@next` when you get it from there.
 
 ## Try it
 

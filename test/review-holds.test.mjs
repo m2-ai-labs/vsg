@@ -86,7 +86,7 @@ for (const [what, facts, answers, level, code, place] of ROWS) {
 test('what the second look took for granted stands in the entry, with what the owner can check, and nothing calls it a question', async () => {
   const r = await review({ findings: [{ ...FLAW, attacker: ATTACKER, rating: RATING }], holds: { all: { reachable: 'cannot_tell', assumed: 'The server can reach other hosts.', check: 'the network rules at your host.', confirm: 'As the second test user, open /api/invoices/1. The hole is there when the invoice comes back. A safe app answers 404.' } } });
   assert.match(r.report, /   - Assumed: The server can reach other hosts\. To clear it, check: the network rules at your host\./);
-  assert.match(r.report, /   - No test shows it: [^\n]+ See it by hand: As the second test user, open \/api\/invoices\/1\./);
+  assert.match(r.report, /   - Not yet shown on your app: [^\n]+ See it by hand: As the second test user, open \/api\/invoices\/1\./);
   assert.match(r.details, /the project does not show it, so it was judged as such a set-up normally is/);
   assert.doesNotMatch(r.report, /Decide/);
   // an answer that says nothing more still tells the owner that something was assumed

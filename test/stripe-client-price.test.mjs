@@ -157,6 +157,7 @@ test('the advice uses the names the flagged code itself uses, or none', async ()
   assert.match(await fix(LIST, 'TIER_PRICES[tier] ?? priceId'), /`TIER_PRICES`/);
   assert.match(await fix('const x = process.env.STRIPE_PRICE_TEAM;', 'priceId || x'), /`STRIPE_PRICE_TEAM`/);
   assert.doesNotMatch(await fix(LIST), /TIER_PRICES|STRIPE_PRICE/, 'a list the flagged code never touches is not named');
+  assert.match(await fix('const $TIER$PRICES = { solo: 500 };', '$TIER$PRICES[tier] ?? priceId'), /`\$TIER\$PRICES`/, 'a $ in a name is matched as text, not as a pattern');
   assert.doesNotMatch(await fix(''), /basic|`pro`/);
   assert.match(await fix(''), /fine for the browser to say which product or plan/);
 });

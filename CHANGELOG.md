@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0-alpha.3 (2026-12-30)
+
+Known limits of `vsg review` in this version, measured on real apps:
+
+- Ratings still lean to caution. In one measured run two apps with nothing serious in them came out BLOCKED, each by one entry that rests on something the code does not show (how a provider is set up, what sits in front of a server). Read the entry: fix it, or answer it with `vsg rules` if it is meant so.
+- On a large app `report.md` can still run to about 4,000 words, and a review takes 15 to 35 minutes of your assistant's time.
+- The review uses the model your assistant picks by default. With the most capable model a review can cost several times more. `--model <name>` chooses another.
+- The review has been measured with Claude Code on Windows only.
+
+- Fixed: a review could end with an internal error, and no result, when the reviewer had left code unread and one of VSG's own checks reported on the same file.
+- A limited problem holds a release back less often. The second look now has to say how much can really be lost and what keeps it there. Harm that a limit or a price keeps small, that the person could get or pass on in a rightful way anyway, or that you can switch off with little lost, is Medium at most. This never applies to a mistake that is wrong in every app, to harm that reaches everybody, or to taking over accounts or running code.
+- A payment dispute now counts as ordinary use, like a declined card or a refund. A refund or dispute that leaves the buyer with what was sold is rated as money lost. A core part of the app that fails for everybody again and again can be High. A small loss of money is named by its title in `report.md`.
+- The review asks one fixed question about bots and scripts: every form and address a stranger can call without signing in, and whether a script could use it without end. A limit set at your hosting provider or CDN cannot be seen from the code.
+- `report.md`: other problems are named by the numbers in the report. A long report shows the first steps of each repair, keeps the by-hand steps in `report-details.md` and lists many packages by name only. Lines are no longer cut off with "...". "No test shows it" is now "Not yet shown on your app". Numbered repair steps are numbered once. A question for you is no longer worded as an assumed rule.
+
 ## 2.0.0-alpha.2 (2026-12-29)
 
 Known limits of `vsg review` in this version, measured on real apps:

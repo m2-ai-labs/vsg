@@ -31,13 +31,13 @@ export const GETS = {
 export const MUCH = {
   everybody: 'every customer or everything, also when it goes one id after another. For money: enough to matter to the whole business, one loss alone or all of them together',
   some: 'one person, one team or one purchase at a time, and the others cannot be reached at will',
-  little: 'a harmless detail or small change: next to nothing is lost. For money, count what it can really add up to: what one time is worth, how often somebody would do it, and what stops them. When that stays small it is `little`, whoever does it, also with a free account: a few seats or uses above the plan, a promotion used twice, the bookkeeping of a refund',
+  little: 'a harmless detail or small change: next to nothing is lost. For money, count what it can really add up to: what one time is worth, how often somebody would do it, and what stops them. When that stays small it is `little`, whoever does it, also with a free account: a few seats or uses above the plan, a promotion used twice, a wrong date on an invoice. So is a loss that a limit in the code keeps small, or one the person could cause or get anyway in a rightful way. A refund or a dispute that leaves the buyer with what was sold is not little: the money and the goods are both gone',
 };
 export const OFTEN = { unlimited: 'again and again, nothing stops it', every_time: 'when nobody attacks: each time the event comes up, however often that is', limited: 'a limit, a price or real effort stops it after a few', once: 'one time' };
 /** Only for `by_itself`: how often the event comes up at all. How surely it then does harm is `often`. */
 export const EVENT = {
-  routine: 'a business with a few hundred payments a month meets it in most months: a checkout, a renewal, a sign-up, a card that is declined, a payment given up or sent twice, a refund, a message that arrives late or twice, a save that fails in the middle of a payment, a slip that everyday work invites',
-  exception: 'such a business meets it a few times a year or less: a payment dispute, an inquiry of a bank, a provider that is down for hours, a server that stops at one exact moment, a hand-made change at a provider',
+  routine: 'a business with a few hundred payments a month meets it in most months: a checkout, a renewal, a sign-up, a card that is declined, a payment given up or sent twice, a refund, a payment dispute, a message that arrives late or twice, a save that fails in the middle of a payment, a slip that everyday work invites',
+  exception: 'such a business meets it a few times a year or less: an inquiry of a bank, a provider that is down for hours, a server that stops at one exact moment, a hand-made change at a provider',
 };
 const FACTS = { who: WHO, gets: GETS, much: MUCH, often: OFTEN };
 
@@ -65,6 +65,8 @@ export function levelFor({ who, gets, much, often: said, event }) {
   if (who === 'others_mistake') return much === 'little' ? 'low' : 'medium';
   const serious = SERIOUS.has(gets);
   const open = who === 'anyone' || who === 'any_account';
+  // something the app cannot do without that works for nobody, again and again, is not small because nobody attacks
+  if (who === 'by_itself' && gets === 'core_broken' && much === 'everybody' && often === 'unlimited' && event !== 'exception') return 'high';
   if (who === 'unusual' || who === 'by_itself') {
     if (much === 'little') return 'low';
     if (who === 'by_itself' && event === 'exception') return much === 'everybody' && (serious || (gets === 'money_lost' && often === 'unlimited')) ? 'high' : 'medium';
@@ -120,14 +122,28 @@ export const HOLDS = {
   reachable: 'somebody can make the code do it today, with the rights, the settings and the code that exist. This asks only whether it can happen. How much harm it then does belongs under `harm`. "no" when it needs a change nobody has made',
   steps: 'every step it takes is in that person\'s own hands, or is something others do in ordinary use anyway, such as opening a page. "no" when somebody else has to choose to do something for it: staff who promote or invite the wrong person, an administrator who acts wrongly, a victim who hands over a secret, a second failure at the same moment',
   beyond: 'they get something that matters and that they were never entitled to. Compare with what this person may do, and with what they were once given: a former member who still opens what they could have copied while they were a member gets nothing new, and new private material after they left is new. "no" also when it only makes the app sturdier. "intended" when the app does this on purpose and tells the people it affects',
-  harm: 'the harm is serious the first time, also when it hits one person, or it credibly adds up to that. When you know that it can happen and not how far it goes, judge the worst that is realistic for an app like this one, and say so. For money: what one time is worth, what stops repeating it, and what it comes to in total. "no" when the total stays small, when it takes sheer volume, or when a limit or a price ends it',
+  harm: 'the harm is serious the first time, also when it hits one person, or it credibly adds up to that. State the realistic worst as a size first, in "worst", and name in "bound" what keeps it there. When you know that it can happen and not how far it goes, judge the worst that is realistic for an app like this one, and say so. For money: what one time is worth, what stops repeating it, and what it comes to in total. "no" when the total stays small, when it takes sheer volume, or when `bound` is anything but `none`',
+};
+/**
+ * What keeps the harm small, said beside `harm`. Anything but `none` answers `harm` with no, except where the weakness is wrong in any app, or
+ * the harm reaches everybody, takes over accounts or runs code (pass-answers.mjs).
+ */
+export const BOUNDS = {
+  none: 'nothing keeps it small',
+  limit: 'a limit or a count in the code, or a price paid each time, keeps what is lost small, also when the limit starts again every day. The price of a smaller product is no limit on getting a bigger one',
+  anyway: 'the person could already get the same thing, or pass it on, in a rightful way: a buyer who can forward the file they paid for, a former member who reads what they could have copied, text the app publishes to anybody who has the link',
+  switch: 'the owner can switch it off in the app, and what is lost until they do is small',
+};
+/** Said to the owner when a bound takes a problem out of the way of the release. */
+export const BOUND_WORDS = {
+  limit: 'A limit or a price keeps what is lost small.', anyway: 'The person could get or pass on the same thing in a rightful way anyway.', switch: 'The owner can switch it off, and little is lost until then.',
 };
 /** The answers to each of the four. "owner" is how older review files wrote "cannot_tell". */
 const ANSWERS = new Set(['yes', 'no', 'cannot_tell', 'owner', 'intended']);
 /** An answer the repository cannot give. It is judged at the ordinary default of the platform, and the entry says what the owner can check. */
 export const isOpenAnswer = (answer) => answer === 'cannot_tell' || answer === 'owner';
 /** What goes beside the four answers: what limits the harm, what was assumed and how the owner clears it, and how to see the problem by hand. */
-export const HOLDS_TEXTS = ['limits', 'assumed', 'check', 'confirm'];
+export const HOLDS_TEXTS = ['worst', 'limits', 'assumed', 'check', 'confirm'];
 /** Words older review files used in the place of the four answers. They still can be read. */
 export const OLD_NEEDS = ['nothing', 'accident', 'someone_else', 'hardening', 'flood', 'bounded', 'rare', 'small_money', 'intended'];
 export const LOWERED_BY_NEED = new Set(OLD_NEEDS.slice(2));
@@ -156,7 +172,9 @@ export const RATING_GUIDE = [
   '- When what they need is another failing (a mistake by somebody else, a leaked secret, an administrator who acts wrongly), `who` is `others_mistake`.',
   '- When a signed-in user could only write more, or oftener, than they should, and nobody else and no money is touched, `gets` is `hardening`. So is a missing attempt limit in the app, unless the code shows that nothing limits attempts anywhere, the sign-in service\'s own limits included.',
   '- `shared_limit` is only for a real limit that you can name and that others then miss. When it takes sheer volume to slow or stop the app, `gets` is `flood`; when each request costs the owner money at an outside service, it is `owner_money`.',
-  '- When nobody attacks and the harm ends with the person who runs into it (a lost credit, a failed step), `who` is `by_itself` and `gets` is `wrong_result`, even when it can happen to anybody. When real money or a promised right is lost, `gets` is `money_lost`, and `often` is `every_time` when it is lost each time this comes up. How often it comes up goes into `event`. Ask how often a business with a few hundred payments a month would meet it: declined cards, refunds and failed saves are `routine`, a payment dispute is an `exception`, however surely it goes wrong then.',
+  '- Bots and scripts: when anybody can make a script call a form or a route that costs the owner real money each time (a paid AI or other paid API, a text message, mail that is charged for each one), and nothing on the server stops it, that is `owner_money`, `anyone`, `unlimited`. Spam, many empty accounts or a flooded inbox with no such cost is `hardening` or `app_messages`.',
+  '- When nobody attacks and the harm ends with the person who runs into it (a lost credit, a failed step), `who` is `by_itself` and `gets` is `wrong_result`, even when it can happen to anybody. When real money or a promised right is lost, `gets` is `money_lost`, and `often` is `every_time` when it is lost each time this comes up. How often it comes up goes into `event`. Ask how often in a month a business with a few hundred payments would meet it: declined cards, refunds, payment disputes and failed saves in a payment are `routine`. They are no exceptions. A provider that is down for hours is one.',
+  '- When the app\'s own refund, dispute or cancellation does not take back what was sold, or takes back more than was refunded, that is not somebody gaining a small thing: `who` is `by_itself`, `gets` is `money_lost`, `often` is `every_time`, `event` is `routine`, and `much` goes by the price times how often in a month.',
   '- A missing limit on signing up, on signing in, on codes or on reset mail is `hardening` when an outside sign-in service handles these: it has limits of its own.',
   '- Rate money by what it can really add up to, and say in "harm" what one time is worth and what stops repeating it. A small gain is `little`, also for a free account and also when nothing limits it, unless somebody would credibly repeat it until it is a lot. For money lost in routine events, multiply: what one time costs, times how often it comes up in a month. `everybody` is for losing what the business lives on.',
   '- An outage that nobody triggers on purpose is `by_itself`. After a crash or a rare failure `often` is `once` or `limited`. Something the app cannot do without that fails for every user, every time, is `core_broken`, `everybody` and `every_time`: mail nobody can use, a sign-up that never works, a main page that stays empty. A page or a feature that was never built is neither: its `gets` is `wrong_result`.',

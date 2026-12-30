@@ -245,3 +245,9 @@ test('the same folder typed with another drive letter case is not another projec
   await vsg(['scan', `${other}${repo.slice(1)}`, '--out', out, '--compare', first]);
   assert.doesNotMatch(findingsOf(out).comparison.notes.join(' '), /different folder/);
 });
+
+test('a backslash just before a web address cannot break the address out of its code span', () => {
+  const out = md('x\\http://a.test/p');
+  assert.ok(out.startsWith('x\\\\`'), out);
+  assert.equal(md('one\\two\\three'), 'one\\two\\three');
+});

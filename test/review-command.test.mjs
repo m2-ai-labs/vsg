@@ -428,7 +428,7 @@ test('an assistant that will not write tests is not asked for more of them, and 
   assert.equal(a.doc().findings.length, 2);
   assert.ok(a.assistant.calls().some((c) => c.kind === 'challenge'));
   assert.match(a.text(), /declined this part of the review, and VSG did not ask again: Tests for serious problems/);
-  assert.match(a.text(), /No test shows it: The assistant declined to write tests\. See it by hand: /);
+  assert.match(a.text(), /Not yet shown on your app: The assistant declined to write tests\. See it by hand: /);
 });
 
 test('a reviewer that crashes twice or hangs without a word is left open, never counted as done', async () => {

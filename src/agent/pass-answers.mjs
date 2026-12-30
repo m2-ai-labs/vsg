@@ -10,8 +10,8 @@ import { isOwnPlace } from './proof-store.mjs';
 import { tokenize } from './tokenize.mjs';
 import { wrongInAnyApp } from '../core/review-policy.mjs';
 import { canBeRefuted } from './challenge.mjs';
-import { boundFacts, factsOf, factsProblem, failing, GETS, HOLDS, HOLDS_TEXTS, isBusiness, isOpenAnswer, levelFor, onlySturdier } from './rating.mjs';
-import { FILE_PROVENANCE, GENERAL, RULE_KINDS, RULE_TOPICS } from './rules.mjs';
+import { BOUND_WORDS, boundFacts, factsOf, factsProblem, failing, GETS, HOLDS, HOLDS_TEXTS, isBusiness, isOpenAnswer, levelFor, onlySturdier } from './rating.mjs';
+import { FILE_PROVENANCE, GENERAL, OPEN_QUESTION, RULE_KINDS, RULE_TOPICS } from './rules.mjs';
 import { ABOUTS, AGENT_CONFIDENCES, AGENT_SEVERITIES, ATTACKER, MAX_CITATIONS, MAX_LINKS, PACKAGE_ANSWERS, REVIEW_SCHEMA_VERSION, validateReview, WEAKNESSES } from './schema.mjs';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -206,7 +206,7 @@ function readProblem(repo, pass, p, n, { file, runner, usable, taken, rules }, p
   if (covers.length) finding.covers = covers;
   // a question needs a sentence the owner can say yes or no to. A rule of the documents is no answer of the owner, so it does not stand for one
   const owners = finding.about === 'question' && !/^O\d+$/.test(say(p.rule)) && (say(p.rule).length < 8 || pass.ruleIds.has(say(p.rule)) || p.rule === GENERAL);
-  const asked = { statement: `This is not meant to be so: ${finding.title}`.slice(0, 400), question: `Is this wrong for your app? ${finding.title}`.slice(0, 400) };
+  const asked = { statement: `${OPEN_QUESTION}${finding.title}`.slice(0, 400), question: `Is this wrong for your app? ${finding.title}`.slice(0, 400) };
   const rule = ruleOf(repo, owners && !isObject(p.rule) ? asked : small && p.rule === undefined ? GENERAL : p.rule, id, pass.ruleIds, rules);
   if (rule !== undefined) finding.rule = rule;
   if (say(p.test)) {
@@ -469,6 +469,9 @@ const MISSING = {
   beyond: 'It gives nobody more than they were entitled to.', harm: 'What it costs stays limited.',
 };
 const ON_PURPOSE = 'The app does this on purpose and says so to the people it affects.';
+/** Whether what the second look named as the bound of the harm counts. Never for what is wrong in any app, or reaches everybody, or is Critical. */
+const keptSmall = (bound, weakness, rating, level) => Object.hasOwn(BOUND_WORDS, bound ?? '') && !wrongInAnyApp({ weakness, rating })
+  && level !== 'critical' && rating?.much !== 'everybody' && rating?.gets !== 'takeover' && rating?.gets !== 'run_code';
 /** Said when the second look could not tell something from the repository and did not say how it judged it. */
 const ASSUMED = 'The project does not show how a part of this is set up, so it was judged as such a set-up normally is.';
 /** Checks the challenge pass. Returns { challenges, duplicates: [{ target, of, reason }], open: ids of serious problems without a whole answer about what may hold a release back, problems }. */
@@ -545,6 +548,9 @@ export function readChallenges(repo, pass, raw) {
     }
     // no app does on purpose what is wrong in any app: then nobody can say what was meant, and it stays as it is
     const answers = Object.fromEntries(Object.keys(HOLDS).map((k) => [k, isOpenAnswer(t[k]) || (t[k] === 'intended' && (k !== 'beyond' || wrongInAnyApp({ weakness: target.weakness, rating: ratingNow(t.target) }))) ? 'cannot_tell' : t[k]]));
+    // harm that a limit, the person's own rights or the owner's switch keeps small does not hold a release back, whatever was said beside it
+    const bounded = keptSmall(t.bound, target.weakness, ratingNow(t.target), levelNow(t.target));
+    if (bounded) answers.harm = 'no';
     const fails = failing(answers);
     if (!fails) { if (!free(t.target)) problems.push({ at, why: `its entry in "holds" needs ${Object.keys(HOLDS).join(', ')}, each "yes", "no" or "cannot_tell"`, soft: true }); continue; }
     const own = tokensFor(repo, t.lines, at, []);
@@ -558,7 +564,7 @@ export function readChallenges(repo, pass, raw) {
     if (said?.outcome === 'refuted') { said.holds = holds; continue; }
     const now = levelNow(t.target);
     const level = answers.beyond === 'intended' ? 'low' : serious(now) ? 'medium' : now;
-    const reason = cut(`${fails.map((k) => (answers[k] === 'intended' ? ON_PURPOSE : MISSING[k])).join(' ')} ${say(t.limits)}${said && !say(t.limits) ? ` ${said.reason}` : ''}`, 1000);
+    const reason = cut(`${fails.map((k) => (answers[k] === 'intended' ? ON_PURPOSE : k === 'harm' && bounded ? BOUND_WORDS[t.bound] : MISSING[k])).join(' ')} ${say(t.limits)}${said && !say(t.limits) ? ` ${said.reason}` : ''}`, 1000);
     const entry = { ...said, target: t.target, outcome: 'rerated', reason, severity: level, ...(target.own ? {} : { holds }), citations: tokens };
     if (said) Object.assign(said, entry); else res.challenges.push(entry);
   }

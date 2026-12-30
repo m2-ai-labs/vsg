@@ -38,7 +38,8 @@ function retainedSnapshot(outDir, key) {
 // table, a list, a quote, a comment or a code block. Web addresses are shown as text, except the address the user asked VSG to check.
 const ADDRESS = /\b(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>"'`\\)\]]+/gi;
 const escapePart = (s) => s
-  .replace(/\\(?=[!-/:-@[-`{-~])/g, '\\\\')
+  // a backslash before punctuation, or at the end of the part (a code span may follow it), is doubled
+  .replace(/\\/g, (slash, at, all) => (/^(?:[!-/:-@[-`{-~]|$)/.test(all.charAt(at + 1)) ? '\\\\' : slash))
   .replace(/`/g, '\\`')
   .replace(/<(?=[A-Za-z/!?])/g, '\\<')
   .replace(/\](?=[([:])/g, '\\]');
@@ -131,7 +132,7 @@ export function byHand(f) {
 }
 /** The four answers of the second look, and the rating the reviewer gave when they took it down. */
 const holdsLines = (h, severity) => [
-  `   - What may hold a release back: ${Object.keys(HOLDS).map((k) => `${ASKED[k]}: ${SAID[h[k]]}.`).join(' ')}${h.limits ? ` What limits it: ${md(dot(h.limits))}` : ''}${h.where?.length ? ` Code it cites: ${h.where.map((w) => codeSpan(cleanLine(w))).join(', ')}.` : ''}`,
+  `   - What may hold a release back: ${Object.keys(HOLDS).map((k) => `${ASKED[k]}: ${SAID[h[k]]}.`).join(' ')}${h.worst ? ` The most that is lost: ${md(dot(h.worst))}` : ''}${h.limits ? ` What limits it: ${md(dot(h.limits))}` : ''}${h.where?.length ? ` Code it cites: ${h.where.map((w) => codeSpan(cleanLine(w))).join(', ')}.` : ''}`,
   ...assumedLines(h),
   ...(h.was && h.was !== severity ? [`   - The reviewer rated it ${SEV[h.was]}. It is ${SEV[severity]} because of the answers above.`] : []),
 ];
@@ -168,7 +169,7 @@ function findingBlock(f, n, withReason, links = {}, run = {}) {
   if (f.fix) lines.push(...fixLines(f.unverified ? 'What to look at' : 'How to fix', f.fix));
   if (warningOf(f)) lines.push(`   - Take care: ${md(warningOf(f))}`);
   const hand = byHand(f);
-  if (hand && f.evidenceType === 'assistant-review') lines.push(`   - No test shows it: ${md(hand.why)} See it by hand: ${md(hand.steps)}`);
+  if (hand && f.evidenceType === 'assistant-review') lines.push(`   - Not yet shown on your app: ${md(hand.why)} See it by hand: ${md(hand.steps)}`);
   if (withReason || f.verify) lines.push(`   - How to verify: ${md(f.verify || DEFAULT_VERIFY)}`);
   if (f.evidenceType === 'assistant-review') {
     // the test is the assistant's: saying who wrote it keeps "confirmed" from reading as VSG's own judgment of the test
